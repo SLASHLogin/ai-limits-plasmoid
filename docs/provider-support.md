@@ -19,6 +19,7 @@ Official usage pages remain available from each popup row:
 - [Claude usage](https://claude.ai/settings/usage)
 - [Copilot usage limits](https://docs.github.com/en/copilot/concepts/usage-limits)
 - [Mistral subscriptions and billing](https://admin.mistral.ai/subscriptions)
+- [Antigravity](https://antigravity.google/)
 
 ## Claude Code
 
@@ -121,11 +122,11 @@ rather than a wrong number.
 
 ## Antigravity
 
-Antigravity's allowances come from the usage report the `agy` CLI prints with `-p /usage --output-format json`. It is the same quota summary Antigravity's Model Quota view shows. agy answers it from the login it already holds, so the widget never reads or copies a token, and print mode sends no model prompt.
+Antigravity's allowances come from the usage report the `agy` CLI prints with `-p /usage --output-format json`. It is the same quota summary Antigravity's Model Quota view shows. `agy` answers it from the Google account login it already holds, so the widget never reads or copies a token, and print mode sends no model prompt.
 
-The report has one group, Gemini models, with one weekly allowance. It shows as one window, Gemini 7D, so the panel draws a single column. Where agy still reports the Claude and GPT group, its weekly and 5-hour allowances are read too. Each window shows the percentage remaining with its reset. The 5-hour allowance is left out while it does not apply: the CLI prints it as `disabled` with no reset time once the weekly cap is spent.
+As of `agy 1.5.21`, the report carries one group, `Gemini Models`, with a single weekly allowance tied to your individual tier (consumed proportionally to token cost across Gemini models). It renders as `Gemini 7D` in the popup and a single column in the panel. Older `agy` versions that still report a `Claude and GPT models` group or a `5h` bucket continue to be read too, with disabled `5h` buckets omitted when the weekly cap is spent. Google AI Credits (`/credits`) and `GEMINI_API_KEY` sessions are not included in `/usage`.
 
-A refresh runs agy with `AGY_CLI_DISABLE_AUTO_UPDATE=true`, and with `open` and `xdg-open` shadowed by launchers that fail, so a sign-in that asks for a browser opens none on every refresh. A report that does not return `SUCCESS`, or a run that passes 60 seconds, is an error row, never a zero. Anything agy leaves running in its process group is killed.
+A refresh runs `agy` inside an isolated empty temporary working directory with `AGY_CLI_DISABLE_AUTO_UPDATE=true`, `BROWSER=/bin/false`, and `open`/`xdg-open` shadowed by launchers that fail. If `agy` prompts for OAuth sign-in on `stderr` or exits reporting a `GEMINI_API_KEY` / authentication error, the helper aborts immediately instead of waiting for `agy`'s 60-second login timeout and reports `unauthenticated` (so `limits.json` fallback and panel hiding still work). Any other non-`SUCCESS` report or a run passing 20 seconds becomes an error row, never a zero. Anything `agy` leaves running in its process group (such as its language server) is killed with `SIGKILL`.
 
 ## Normalized source contract
 

@@ -10,8 +10,13 @@
   `"disabled": true` with a full balance instead of an empty one; the
   collector now leaves it out either way.
 - Changed: Antigravity follows agy 1.5.21's single weekly Gemini allowance, so
-  it is one window and one panel column, with no 5-hour row. Claude/GPT
-  allowances are still read wherever agy reports them.
+  it is one window (`Gemini 7D` in the popup) and one panel column, with no
+  5-hour row. Legacy Claude/GPT and 5h buckets are still read if reported by
+  older agy versions.
+- Fixed: a signed-out or API-key `agy` CLI no longer blocks the whole refresh
+  for 60 seconds or shows as an error row; OAuth sign-in prompts and API-key
+  quota errors abort promptly and report as unauthenticated, and `agy` runs in
+  an isolated temporary working directory with a 20-second timeout.
 - Fixed: Copilot came and went when GitHub CLI held several logins, because
   it followed gh's active account. Pin one with
   `{"providers": {"copilot": {"user": "octocat"}}}` in `providers.json`; its

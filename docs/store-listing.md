@@ -53,18 +53,18 @@ is already Plasma 6 Applets, so they would spend slots on reach you have.
 
 ```
 AI subscription usage limits in a monochrome panel widget: ChatGPT,
-Claude Code, GitHub Copilot, and Mistral Vibe in one view.
+Claude Code, GitHub Copilot, Mistral Vibe, and Antigravity in one view.
 
 Install: download the .plasmoid, then
-  kpackagetool6 --type Plasma/Applet --install ai-limits-1.1.0.plasmoid
+  kpackagetool6 --type Plasma/Applet --install ai-limits-1.6.1.plasmoid
 Add "AI Limits" via Edit Panel -> Add Widgets. Needs only Plasma 6 and
 Python 3 - the collector ships inside the package, so nothing has to be on
 PATH.
 
 Collection is entirely local. It reads the sign-ins the Codex, Claude Code,
-GitHub, and Vibe CLIs already store and contacts only those providers
-directly. No telemetry, no server of its own. Unknown values stay "-", never
-zero.
+GitHub, and Vibe CLIs already store (and runs agy -p /usage --output-format
+json for Antigravity) and contacts only those providers directly. No telemetry,
+no server of its own. Unknown values stay "-", never zero.
 
 Claude usage is read live from the endpoint behind Claude Code's /usage, so
 nothing needs to be running. Mistral's monthly allowances are read from the

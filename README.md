@@ -87,11 +87,15 @@ After installation, the helper automatically tries:
   windows as of every refresh. The session expires, so re-paste when the row
   notes it.
 - **Antigravity:** the weekly Gemini allowance from the `agy` CLI's own `/usage`
-  report. Install the `agy` CLI and sign in once with `agy`. The widget
-  never reads or copies that login, and nothing needs to be running: each
-  refresh runs the report in print mode, which sends no model prompt. Where
-  agy still reports Claude/GPT allowances, they are read too, and their 5-hour
-  allowance shows only while it applies.
+  report. Install the `agy` CLI and sign in once with `agy` using your Google
+  account (`GEMINI_API_KEY` sessions have no account quota). In `agy` 1.5.21+,
+  Antigravity reports one shared weekly Gemini quota pool tied to your
+  individual tier (consumed proportionally to token cost across Gemini models);
+  if an older `agy` release still reports `Claude/GPT` or `5h` buckets, those
+  are read too while applicable. Google AI Credits (`/credits`) are not
+  included in `/usage`. The widget never reads or copies `agy`'s login, and
+  nothing needs to be running: each refresh runs `/usage` in print mode, which
+  sends no model prompt.
 
 If the helper cannot read a Claude login, a status-line bridge can cache the
 same windows instead:
@@ -202,8 +206,8 @@ codexbar config enable --provider cursor
 
 The widget runs `codexbar usage --format json` only if `codexbar` is on `PATH`.
 It contributes providers this widget has no native collector for; Codex,
-Claude, Copilot, and Mistral keep their built-in ones, so nothing breaks if you
-remove the binary. Extra providers appear in the popup and are kept out of the
+Claude, Copilot, Mistral, and Antigravity keep their built-in ones, so nothing
+breaks if you remove the binary. Extra providers appear in the popup and are kept out of the
 panel, which would otherwise grow past the width of the screen. Turn it off
 with:
 
@@ -241,6 +245,10 @@ rows already carry their reset time.
   Vibe CLI stores. Those endpoints are not documented as a public API, and the
   key needs billing scope. The Vibe Code monthly-plan window needs a browser
   session, supplied as a pasted Cookie header, and the session expires.
+- **Antigravity:** the helper invokes `agy -p /usage --output-format json` in
+  print mode, reusing `agy`'s own Google sign-in. Each refresh starts `agy`
+  briefly (about 1.5 seconds). `GEMINI_API_KEY` sessions have no account quota
+  in `/usage`, and Google AI Credits (`/credits`) are not exposed in `/usage`.
 
 The popup links to each provider's official usage page. See
 [`docs/provider-support.md`](docs/provider-support.md) for the support matrix
@@ -269,6 +277,10 @@ no server belonging to this project.
   and `console.mistral.ai`, never anywhere else. When the Vibe Code window
   falls back to the console route, only the `csrftoken` and `ory_session_*`
   cookies cross; every other cookie stays origin-bound.
+- For **Antigravity**, the collector runs `agy -p /usage --output-format json`
+  locally inside an isolated temporary working directory. It never reads or
+  copies `~/.gemini/antigravity-cli` credentials; `agy` itself contacts Google
+  using its own sign-in, with auto-update disabled and browser openers blocked.
 - If a provider is not signed in, its row shows a setup message. Unknown values
   stay `—` and are never shown as zero.
 
@@ -323,10 +335,10 @@ those earlier commits keeps their MIT rights to them; relicensing applies going
 forward, not retroactively.
 
 The provider logos are **not** covered by the GPL grant. They are trademarks of
-OpenAI, Anthropic, GitHub, and Mistral AI, used only to identify which service
-each row refers to, and excluded as an additional term under GPL-3.0 section
-7(e). See [`TRADEMARKS.md`](TRADEMARKS.md) for the notice and
+OpenAI, Anthropic, GitHub, Mistral AI, and Google, used only to identify which
+service each row refers to, and excluded as an additional term under GPL-3.0
+section 7(e). See [`TRADEMARKS.md`](TRADEMARKS.md) for the notice and
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for each file's origin.
 
 This project is not affiliated with, endorsed by, or sponsored by OpenAI,
-Anthropic, GitHub, or Mistral AI.
+Anthropic, GitHub, Mistral AI, or Google.

@@ -57,7 +57,7 @@ Your GPL rights in the code do not extend to the logos. If you distribute a
 modified version, especially under a different name, you are responsible for
 your own trademark position. In particular:
 
-- OpenAI, Anthropic, GitHub, and Mistral AI all publish brand guidelines
+- OpenAI, Anthropic, GitHub, Mistral AI, and Google all publish brand guidelines
   covering their marks. OpenAI's ask third parties to obtain written consent
   before using their assets and not to alter the logo. This project has not
   obtained that consent, and the widget renders every icon as a mask recolored
