@@ -82,7 +82,9 @@ USER_AGENT = "limit-widget/0.3"
 # view shows. It answers from the login agy already holds, so no token is read
 # here, and print mode sends no model prompt.
 ANTIGRAVITY_USAGE_ARGS = ("-p", "/usage", "--output-format", "json")
-ANTIGRAVITY_TIMEOUT_SECONDS = 60
+ANTIGRAVITY_TIMEOUT_SECONDS = 20
+ANTIGRAVITY_AUTH_DETAIL = "Sign in with agy to read usage"
+ANTIGRAVITY_API_KEY_DETAIL = "Antigravity API key sessions have no account quota"
 # Period labels in the widget's convention: the popup capitalises them, and the
 # panel treats a label ending in "7d" as a weekly window.
 ANTIGRAVITY_PERIODS = {"5h": "5h", "weekly": "7d"}
@@ -1067,6 +1069,48 @@ def antigravity_program() -> str | None:
     return None
 
 
+def _antigravity_auth_error(text: str) -> str | None:
+    """Return an unauthenticated detail when agy asks for sign-in or uses an API key."""
+    lowered = text.lower()
+    if any(marker in lowered for marker in (
+        "authentication required",
+        "waiting for authentication",
+        "authentication failed",
+        "not authenticated",
+        "not logged in",
+    )):
+        return ANTIGRAVITY_AUTH_DETAIL
+    if "api key" in lowered or "gemini_api_key" in lowered:
+        return ANTIGRAVITY_API_KEY_DETAIL
+    return None
+
+
+def _antigravity_json_auth_error(report: Any) -> str | None:
+    """Extract an unauthenticated detail from a parsed agy JSON error payload."""
+    if isinstance(report, dict) and isinstance(report.get("error"), str):
+        return _antigravity_auth_error(report["error"])
+    return None
+
+
+def _wait_antigravity_process(
+    process: subprocess.Popen[Any], stderr_file: Any, timeout: float
+) -> tuple[int | None, bool, str | None]:
+    """Wait for agy, aborting early if it blocks prompting for OAuth sign-in."""
+    deadline = time.monotonic() + timeout
+    while True:
+        returncode = process.poll()
+        if returncode is not None:
+            return returncode, False, None
+        stderr_file.seek(0)
+        auth_detail = _antigravity_auth_error(stderr_file.read())
+        if auth_detail is not None:
+            return None, False, auth_detail
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None, True, None
+        time.sleep(min(0.05, remaining))
+
+
 def antigravity_report(program: str) -> tuple[dict[str, Any] | None, str | None]:
     """Run agy's usage report and return it, or the reason it is missing."""
     with tempfile.TemporaryDirectory(prefix="limit-widget-agy-") as launchers:
@@ -1080,15 +1124,19 @@ def antigravity_report(program: str) -> tuple[dict[str, Any] | None, str | None]
         env["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true"
         env["BROWSER"] = "/bin/false"
         env["PATH"] = launchers + os.pathsep + os.environ.get("PATH", os.defpath)
-        # The report is read from a file rather than a pipe: a process agy leaves
+        # Reports are read from files rather than pipes: a process agy leaves
         # behind can keep a pipe open and stall the read, but it cannot stall a file.
-        with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as output:
+        with (
+            tempfile.TemporaryFile(mode="w+", encoding="utf-8") as output,
+            tempfile.TemporaryFile(mode="w+", encoding="utf-8") as stderr_output,
+        ):
             try:
                 process = subprocess.Popen(
                     [program, *ANTIGRAVITY_USAGE_ARGS],
                     stdin=subprocess.DEVNULL,
                     stdout=output,
-                    stderr=subprocess.DEVNULL,
+                    stderr=stderr_output,
+                    cwd=launchers,
                     env=env,
                     # agy starts a language server of its own. Its own process
                     # group lets the cleanup below reach anything it leaves behind.
@@ -1096,25 +1144,39 @@ def antigravity_report(program: str) -> tuple[dict[str, Any] | None, str | None]
                 )
             except OSError:
                 return None, "Antigravity CLI could not be started"
-            try:
-                returncode = process.wait(timeout=ANTIGRAVITY_TIMEOUT_SECONDS)
-            except subprocess.TimeoutExpired:
+            returncode, timed_out, auth_detail = _wait_antigravity_process(
+                process, stderr_output, ANTIGRAVITY_TIMEOUT_SECONDS
+            )
+            if timed_out:
                 _kill_session(process)
                 process.wait()
                 return None, "Antigravity usage report timed out"
+            if auth_detail is not None:
+                _kill_session(process)
+                process.wait()
+                return None, auth_detail
             # The report runs on every refresh, so a language server left behind
             # would pile up one per refresh.
             _kill_session(process)
             output.seek(0)
             stdout = output.read()
-    if returncode != 0:
-        return None, "Antigravity usage report failed"
+            stderr_output.seek(0)
+            stderr_text = stderr_output.read()
     try:
         report = json.loads(stdout)
     except (ValueError, TypeError):
+        report = None
+        valid_json = False
+    else:
+        valid_json = True
+    if returncode != 0:
+        auth_detail = _antigravity_auth_error(stderr_text) or _antigravity_json_auth_error(report)
+        return None, auth_detail or "Antigravity usage report failed"
+    if not valid_json:
         return None, "Antigravity returned invalid usage JSON"
     if not isinstance(report, dict) or report.get("status") != "SUCCESS":
-        return None, "Antigravity usage report failed"
+        auth_detail = _antigravity_json_auth_error(report)
+        return None, auth_detail or "Antigravity usage report failed"
     return report, None
 
 
@@ -1168,7 +1230,7 @@ def antigravity_windows(report: dict[str, Any]) -> list[dict[str, Any]]:
                 "id": bucket_id,
                 "label": label,
                 "unit": "percent",
-                "used_percentage": (1 - min(1.0, fraction)) * 100,
+                "used_percentage": round((1 - min(1.0, fraction)) * 100, 6),
                 "resetAt": reset_at,
             }, bucket_id, label)
             if window:
@@ -1185,7 +1247,12 @@ def antigravity_source() -> dict[str, Any]:
         return {"state": "unauthenticated", "detail": "Antigravity CLI (agy) is not installed"}
     report, error = antigravity_report(program)
     if report is None:
-        return {"state": "error", "detail": error}
+        state = (
+            "unauthenticated"
+            if error in {ANTIGRAVITY_AUTH_DETAIL, ANTIGRAVITY_API_KEY_DETAIL}
+            else "error"
+        )
+        return {"state": state, "detail": error}
     windows = antigravity_windows(report)
     if not windows:
         return {"state": "unknown", "detail": "Antigravity returned no quota buckets"}

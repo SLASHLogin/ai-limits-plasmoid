@@ -910,6 +910,55 @@ class AntigravityTest(unittest.TestCase):
         self.assertEqual(record["state"], "ok")
         self.assertEqual([w["label"] for w in record["windows"]], ["Gemini 7d"])
 
+    def test_fractional_remaining_avoids_binary_float_noise(self):
+        report = fixture("antigravity-usage-single-bucket.json")
+        report["command"]["data"]["groups"][0]["buckets"][0]["remaining_fraction"] = 0.7
+        windows = self.helper.antigravity_windows(report)
+        self.assertEqual(windows[0]["remaining"], 70.0)
+        self.assertEqual(windows[0]["used"], 30.0)
+
+    def test_signed_out_agy_aborts_auth_wait_and_reports_unauthenticated(self):
+        """Signed-out agy waits 60s for OAuth callback; abort as soon as it prompts."""
+        program, _ = self.fake_agy(
+            "",
+            body=(
+                "echo 'Authentication required. Please visit the URL to log in:' >&2\n"
+                "echo 'Waiting for authentication (timeout 60s)...' >&2\n"
+                "sleep 30"
+            ),
+        )
+        self.helper.antigravity_program = lambda: program
+        started = time.monotonic()
+        record = self.helper.antigravity_source()
+        self.assertLess(time.monotonic() - started, 10)
+        self.assertEqual(record["state"], "unauthenticated")
+        self.assertEqual(record["detail"], self.helper.ANTIGRAVITY_AUTH_DETAIL)
+
+    def test_api_key_agy_reports_unauthenticated(self):
+        """GEMINI_API_KEY sessions exit 2 without account quota; treat as unauthenticated."""
+        program, _ = self.fake_agy(
+            "",
+            returncode=2,
+            body="echo '/usage is not available with a GEMINI_API_KEY' >&2",
+        )
+        self.helper.antigravity_program = lambda: program
+        record = self.helper.antigravity_source()
+        self.assertEqual(record["state"], "unauthenticated")
+        self.assertEqual(record["detail"], self.helper.ANTIGRAVITY_API_KEY_DETAIL)
+
+    def test_agy_runs_in_isolated_temp_cwd(self):
+        cwd_file = self.root / "cwd.txt"
+        program, _ = self.fake_agy(
+            json.dumps(fixture("antigravity-usage-single-bucket.json")),
+            body=f"pwd > {shlex.quote(str(cwd_file))}",
+        )
+        report, error = self.helper.antigravity_report(program)
+        self.assertIsNone(error)
+        self.assertIsNotNone(report)
+        recorded_cwd = Path(cwd_file.read_text(encoding="utf-8").strip())
+        self.assertNotEqual(recorded_cwd, Path.cwd())
+        self.assertTrue(recorded_cwd.name.startswith("limit-widget-agy-"))
+
 
 class NoNetworkTest(unittest.TestCase):
     """The guard is only worth having if it actually refuses a connection."""
