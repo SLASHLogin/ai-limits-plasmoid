@@ -86,11 +86,12 @@ After installation, the helper automatically tries:
   holds a session cookie. The widget shows both allowances as counted EUR
   windows as of every refresh. The session expires, so re-paste when the row
   notes it.
-- **Antigravity:** the Gemini and Claude/GPT allowances from the `agy` CLI's own
-  `/usage` report. Install the `agy` CLI and sign in once with `agy`. The widget
+- **Antigravity:** the weekly Gemini allowance from the `agy` CLI's own `/usage`
+  report. Install the `agy` CLI and sign in once with `agy`. The widget
   never reads or copies that login, and nothing needs to be running: each
-  refresh runs the report in print mode, which sends no model prompt. The
-  5-hour allowance shows only while it applies.
+  refresh runs the report in print mode, which sends no model prompt. Where
+  agy still reports Claude/GPT allowances, they are read too, and their 5-hour
+  allowance shows only while it applies.
 
 If the helper cannot read a Claude login, a status-line bridge can cache the
 same windows instead:

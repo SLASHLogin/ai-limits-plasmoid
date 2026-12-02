@@ -9,6 +9,9 @@
   weekly cap was spent. agy 1.5.14 marks the inapplicable 5-hour bucket as
   `"disabled": true` with a full balance instead of an empty one; the
   collector now leaves it out either way.
+- Changed: Antigravity follows agy 1.5.21's single weekly Gemini allowance, so
+  it is one window and one panel column, with no 5-hour row. Claude/GPT
+  allowances are still read wherever agy reports them.
 - Fixed: Copilot came and went when GitHub CLI held several logins, because
   it followed gh's active account. Pin one with
   `{"providers": {"copilot": {"user": "octocat"}}}` in `providers.json`; its

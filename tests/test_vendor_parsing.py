@@ -887,6 +887,29 @@ class AntigravityTest(unittest.TestCase):
         self.helper.antigravity_program = lambda: None
         self.assertEqual(self.helper.antigravity_source()["state"], "unauthenticated")
 
+    def test_single_weekly_bucket_is_one_window(self):
+        """agy 1.5.21 reports only a weekly Gemini bucket, which is then the one window."""
+        windows = self.helper.antigravity_windows(fixture("antigravity-usage-single-bucket.json"))
+        self.assertEqual([w["label"] for w in windows], ["Gemini 7d"])
+        self.assertAlmostEqual(windows[0]["remaining"], 100.0)
+        self.assertEqual(windows[0]["resetAt"], "2026-12-09T04:19:04Z")
+
+    def test_spent_single_bucket_stays_visible_at_zero(self):
+        """A spent weekly cap still carries its reset, so it shows at 0%, not dropped."""
+        report = fixture("antigravity-usage-single-bucket.json")
+        report["command"]["data"]["groups"][0]["buckets"][0]["remaining_fraction"] = 0
+        windows = self.helper.antigravity_windows(report)
+        self.assertEqual([w["label"] for w in windows], ["Gemini 7d"])
+        self.assertAlmostEqual(windows[0]["remaining"], 0.0)
+        self.assertAlmostEqual(windows[0]["used"], 100.0)
+
+    def test_source_reports_the_single_gemini_window(self):
+        program, _ = self.fake_agy(json.dumps(fixture("antigravity-usage-single-bucket.json")))
+        self.helper.antigravity_program = lambda: program
+        record = self.helper.antigravity_source()
+        self.assertEqual(record["state"], "ok")
+        self.assertEqual([w["label"] for w in record["windows"]], ["Gemini 7d"])
+
 
 class NoNetworkTest(unittest.TestCase):
     """The guard is only worth having if it actually refuses a connection."""
