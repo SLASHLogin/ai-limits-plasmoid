@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.6.1
+
+- Fixed: Copilot keeps showing its allowance once usage passes the plan limit.
+  GitHub reports spending past the allowance as a negative balance, which the
+  collector rejected as unreadable, so the row went blank. It now shows 0 left.
+- Fixed: Antigravity showed a third, full "Claude/GPT 5H" bar while the
+  weekly cap was spent. agy 1.5.14 marks the inapplicable 5-hour bucket as
+  `"disabled": true` with a full balance instead of an empty one; the
+  collector now leaves it out either way.
+- Changed: Antigravity follows agy 1.5.21's single weekly Gemini allowance, so
+  it is one window (`Gemini 7D` in the popup) and one panel column, with no
+  5-hour row. Legacy Claude/GPT and 5h buckets are still read if reported by
+  older agy versions.
+- Fixed: a signed-out or API-key `agy` CLI no longer blocks the whole refresh
+  for 60 seconds or shows as an error row; OAuth sign-in prompts and API-key
+  quota errors abort promptly and report as unauthenticated, and `agy` runs in
+  an isolated temporary working directory with a 20-second timeout.
+- Fixed: Copilot came and went when GitHub CLI held several logins, because
+  it followed gh's active account. Pin one with
+  `{"providers": {"copilot": {"user": "octocat"}}}` in `providers.json`; its
+  token is used without switching gh. An account with no Copilot is now named
+  as such instead of "no premium-request quota".
+
+## 1.6.0
+
+- New: Antigravity's Gemini and Claude/GPT allowances, read from the `agy`
+  CLI's own `/usage` report. Install `agy` and sign in once; the widget never
+  reads or copies the login. The 5-hour allowance appears only while it
+  applies, and is left out while the CLI reports it as disabled.
+- New: a panel setting, "Show segment meters instead of percentages", draws
+  each provider's values as monochrome, LCD-style segment columns. Every
+  percentage the text would show gets a column, so Claude and Antigravity get
+  two (session and weekly) and Copilot gets one. Segments fill from the
+  bottom; unlit ones stay ghosted. Off by default.
+- Changed: the panel shows an exhausted window's remaining percentage, like
+  every other window, instead of only the time until its reset. The reset
+  stays in the popup's R hint.
+- Changed: "Hide providers with no usage yet" also hides them from the taskbar
+  tooltip.
+
 ## 1.4.1
 
 - Fixed: a Codex login whose refresh token CLIProxyAPI had already rotated

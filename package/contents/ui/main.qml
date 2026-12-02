@@ -28,6 +28,15 @@ PlasmoidItem {
     readonly property bool showUnsupported: Plasmoid.configuration.showUnsupported !== false
     readonly property bool hideEmptyProviders: Plasmoid.configuration.hideEmptyProviders === true
     readonly property bool showExhaustedReset: Plasmoid.configuration.showExhaustedReset !== false
+    readonly property bool segmentMeters: Plasmoid.configuration.segmentMeters === true
+    // Segment meter geometry. The horizontal panel has the height for five
+    // segments; the vertical one is 38 px wide, so its columns are narrower
+    // and shorter. compactProviderWidth sums these, so they must match the
+    // widths SegmentMeters lays out.
+    readonly property int meterSegments: root.horizontalPanel ? 5 : 4
+    readonly property int meterSegmentHeight: root.horizontalPanel ? 3 : 2
+    readonly property int meterColumnWidth: root.horizontalPanel ? 6 : 5
+    readonly property int meterColumnGap: 2
     // What the popup's reset hint contains: the short duration until the
     // reset, the absolute date, or both. Anything unknown falls back to the
     // absolute date, which is what the hint has always shown.
@@ -98,7 +107,8 @@ PlasmoidItem {
         defaultProvider("codex", "ChatGPT", "C", "codex-symbolic.svg", "https://chatgpt.com/settings/usage"),
         defaultProvider("claude", "Claude Code", "A", "claude-symbolic.svg", "https://claude.ai/settings/usage"),
         defaultProvider("copilot", "GitHub Copilot", "G", "copilot-symbolic.svg", "https://github.com/settings/copilot"),
-        defaultProvider("mistral", "Mistral Vibe", "M", "mistral-symbolic.svg", "https://admin.mistral.ai/subscriptions")
+        defaultProvider("mistral", "Mistral Vibe", "M", "mistral-symbolic.svg", "https://admin.mistral.ai/subscriptions"),
+        defaultProvider("antigravity", "Antigravity", "V", "antigravity-symbolic.svg", "https://antigravity.google/")
     ]
 
     // A provider with nothing to show: no live sign-in, a plan without any
@@ -141,8 +151,9 @@ PlasmoidItem {
         }
         return root.showUnsupported || provider.state === "ok" || provider.state === "stale";
     })
-    // The panel alone honors "hide providers with no usage yet" — the popup is
-    // the place to look a provider up in, so it keeps listing every row.
+    // The panel and the tooltip alone honor "hide providers with no usage yet":
+    // the popup is the place to look a provider up in, so it keeps listing
+    // every row.
     // Providers discovered through the optional CodexBar CLI are also shown in
     // the popup but kept out of the panel. There can be dozens of them, and
     // the panel representation grows with every row it draws, so including
@@ -165,13 +176,12 @@ PlasmoidItem {
         }
         return String(known) + " / " + String(providers.length) + " available";
     }
-    readonly property string compactSummary: orderedProviders.map(function (provider) {
-        // As in the panel: an exhausted window makes the percentages
-        // unusable, so the tooltip shows the time until the reset alone.
-        var reset = root.panelReset(provider);
-        if (reset) {
-            return provider.name + ": " + reset;
-        }
+    // The one-line summary the tooltip shows. It honors "hide providers with no
+    // usage yet", so an empty provider drops out of it as it drops out of the
+    // panel.
+    readonly property string compactSummary: orderedProviders.filter(function (provider) {
+        return !root.hideEmptyProviders || !root.providerIsEmpty(provider);
+    }).map(function (provider) {
         var value = root.compactValue(provider);
         // The panel itself has no room for a word, so spell the direction out
         // wherever there is: an unlabelled "99%" reads as consumption.
@@ -214,7 +224,8 @@ PlasmoidItem {
     // compact panel representation below intentionally does not render it.
     Plasmoid.icon: "view-statistics"
     toolTipMainText: i18n("AI limits")
-    toolTipSubText: root.compactSummary + " — " + root.statusLine
+    // With every provider hidden there is no summary to lead with.
+    toolTipSubText: root.compactSummary ? root.compactSummary + " — " + root.statusLine : root.statusLine
     Plasmoid.status: root.loading ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
 
     function defaultProvider(id, name, shortName, symbol, url) {
@@ -260,7 +271,12 @@ PlasmoidItem {
         return Math.max(0, Math.min(100, item.remaining / item.limit * 100));
     }
 
-    function compactValue(provider) {
+    // The percentages the panel shows for a provider, in the order it shows
+    // them: the session window first, then the tightest weekly one, or the
+    // second window of a provider with no weekly one. An empty list means no
+    // value. compactValue's text and the segment meters both read this list,
+    // so the two display modes can never disagree about a provider's numbers.
+    function compactPercents(provider) {
         var entries = [];
         if (provider && provider.windows && typeof provider.windows.length === "number") {
             for (var index = 0; index < provider.windows.length; index++) {
@@ -288,7 +304,7 @@ PlasmoidItem {
                 }
             }
             if (weekly.length > 0) {
-                return String(Math.round(entries[0].percent)) + "%/" + String(Math.round(Math.min.apply(null, weekly))) + "%";
+                return [entries[0].percent, Math.min.apply(null, weekly)];
             }
             // With no weekly window, a second window is a separate budget of
             // the same length — Mistral's Vibe Code allowance next to its API
@@ -296,44 +312,36 @@ PlasmoidItem {
             // rather than only the tighter one.
             if (entries.length > 1) {
                 var rest = entries.slice(1).map(function (entry) { return entry.percent; });
-                return String(Math.round(entries[0].percent)) + "%/" + String(Math.round(Math.min.apply(null, rest))) + "%";
+                return [entries[0].percent, Math.min.apply(null, rest)];
             }
-            return String(Math.round(entries[0].percent)) + "%";
+            return [entries[0].percent];
         }
         if (provider && typeof provider.detail === "string" && provider.detail.toLowerCase().indexOf("unlimited") !== -1) {
-            return "100%";
+            return [100];
         }
-        return "—";
+        return [];
+    }
+
+    function compactValue(provider) {
+        var percents = root.compactPercents(provider);
+        if (percents.length === 0) {
+            return "—";
+        }
+        return percents.map(function (percent) {
+            return String(Math.round(percent)) + "%";
+        }).join("/");
     }
 
     // Exactly what the panel draws per provider: the icon, the RowLayout's
-    // 3 px spacing, and the text. No padding beyond that — any slack inside
-    // a cell would land on the widget's right edge and unbalance its
-    // margins.
+    // 3 px spacing, and either the text or, in segment mode, the segment
+    // columns. No padding beyond that — any slack inside a cell would land on
+    // the widget's right edge and unbalance its margins.
     function compactProviderWidth(provider) {
-        return 16 + 3 + Math.ceil(compactFontMetrics.advanceWidth(root.panelValue(provider)));
-    }
-
-    // The value the panel draws for one provider: the compact share, or —
-    // when a rolling window is exhausted and the allowance cannot be used
-    // at all — the time until the closest reset alone. The percentages then
-    // carry no information.
-    function panelValue(provider) {
-        var reset = root.panelReset(provider);
-        return reset ? reset : root.compactValue(provider);
-    }
-
-    // The time until the closest reset of an exhausted rolling window, in
-    // the biggest unit that expresses it: "30min", "3d". An exhausted window
-    // blocks the provider outright — with Claude and ChatGPT, either period
-    // at 0% stops all usage — so naming the window adds nothing, and the
-    // panel has no room for a word besides.
-    function panelReset(provider) {
-        var found = root.closestExhaustedReset(provider);
-        if (!found) {
-            return "";
+        var columns = root.segmentMeters ? root.compactPercents(provider).length : 0;
+        if (columns > 0) {
+            return 16 + 3 + columns * root.meterColumnWidth + (columns - 1) * root.meterColumnGap;
         }
-        return root.formatResetIn(found.reset - Date.now());
+        return 16 + 3 + Math.ceil(compactFontMetrics.advanceWidth(root.compactValue(provider)));
     }
 
     // The time until a reset, in the biggest unit that expresses it:
@@ -524,6 +532,7 @@ PlasmoidItem {
                 delegate: RowLayout {
                     id: horizontalProvider
                     required property var modelData
+                    readonly property var percents: root.compactPercents(horizontalProvider.modelData)
                     Layout.preferredWidth: root.compactProviderWidth(horizontalProvider.modelData)
                     Layout.fillHeight: true
                     spacing: 3
@@ -538,9 +547,21 @@ PlasmoidItem {
                     }
 
                     QQC2.Label {
-                        text: root.panelValue(horizontalProvider.modelData)
+                        // A segment meter stands in for the text, except where there is no value.
+                        visible: !root.segmentMeters || horizontalProvider.percents.length === 0
+                        text: root.compactValue(horizontalProvider.modelData)
                         font.pixelSize: 10
                         color: Kirigami.Theme.textColor
+                    }
+
+                    SegmentMeters {
+                        visible: root.segmentMeters && horizontalProvider.percents.length > 0
+                        Layout.alignment: Qt.AlignVCenter
+                        percents: horizontalProvider.percents
+                        segments: root.meterSegments
+                        segmentHeight: root.meterSegmentHeight
+                        columnWidth: root.meterColumnWidth
+                        columnGap: root.meterColumnGap
                     }
                 }
             }
@@ -557,6 +578,7 @@ PlasmoidItem {
                 delegate: RowLayout {
                     id: verticalProvider
                     required property var modelData
+                    readonly property var percents: root.compactPercents(verticalProvider.modelData)
                     Layout.alignment: Qt.AlignHCenter
                     spacing: 3
 
@@ -570,9 +592,21 @@ PlasmoidItem {
                     }
 
                     QQC2.Label {
-                        text: root.panelValue(verticalProvider.modelData)
+                        // A segment meter stands in for the text, except where there is no value.
+                        visible: !root.segmentMeters || verticalProvider.percents.length === 0
+                        text: root.compactValue(verticalProvider.modelData)
                         font.pixelSize: 9
                         color: Kirigami.Theme.textColor
+                    }
+
+                    SegmentMeters {
+                        visible: root.segmentMeters && verticalProvider.percents.length > 0
+                        Layout.alignment: Qt.AlignVCenter
+                        percents: verticalProvider.percents
+                        segments: root.meterSegments
+                        segmentHeight: root.meterSegmentHeight
+                        columnWidth: root.meterColumnWidth
+                        columnGap: root.meterColumnGap
                     }
                 }
             }

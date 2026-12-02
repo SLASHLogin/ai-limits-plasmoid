@@ -6,8 +6,8 @@ development history. Follow these unless the user explicitly asks otherwise.
 ## Project overview
 
 A Plasma 6 panel widget that shows AI service usage limits (ChatGPT, Claude
-Code, GitHub Copilot, Mistral Vibe) in a compact panel representation with a
-detailed popup. The collector is a Python script shipped inside the widget
+Code, GitHub Copilot, Mistral Vibe, Antigravity) in a compact panel representation
+with a detailed popup. The collector is a Python script shipped inside the widget
 package; the UI is QML.
 
 ```
@@ -15,6 +15,7 @@ package/contents/
 ├── tools/limit-widget-helper     # Python collector (single file)
 ├── ui/main.qml                   # PlasmoidItem — panel + popup
 ├── ui/ProviderRow.qml            # One provider row (popup)
+├── ui/SegmentMeters.qml          # Panel segment meters (monochrome LCD columns)
 ├── ui/config/ConfigGeneral.qml   # Settings page (KCM.SimpleKCM)
 ├── config/config.qml             # Config category definition
 ├── config/main.xml               # Config schema (settings keys)
@@ -70,15 +71,15 @@ These are hard-won preferences from iterative visual review. Respect them.
 
 - Use **short names**. "Codex / ChatGPT" → "ChatGPT". "API Usage" → "API".
   "Vibe Code Usage" → "Vibe Code".
-- Provider short names in the panel are single letters: C, A, G, M.
+- Provider short names in the panel are single letters: C, A, G, M, V.
 
 ### Panel (taskbar) display
 
 - Show **both values** when a provider has multiple windows (e.g. `64%/36%`
   for Mistral's Month/Vibe, `100%/0%` for Codex's 5h/7d).
-- When a rolling window is exhausted (0%), the panel shows **only the time
-  until reset** as a bare duration — no percentages, no "resets" word, no
-  period label. Example: `5H` or `7D` or `30min`.
+- When a rolling window is exhausted (0%), the panel still shows its remaining
+  percentage (`0%`, or `0%/64%` beside a second window). The time until the
+  reset belongs to the popup's `R` hint only, never the panel.
 - Use the **biggest denominator** for durations: `3d`, `6h`, `30min`, `15s`.
 - **Capitalize** period labels: `5h` → `5H`, `7d` → `7D` (including per-model
   variants like `Opus 7D`).
@@ -114,7 +115,7 @@ These are hard-won preferences from iterative visual review. Respect them.
 
 ### "Hide providers with no usage yet" setting
 
-- Applies to the **panel/taskbar only** — the popup always shows all rows.
+- Applies to the **panel/taskbar and its tooltip** — the popup always shows all rows.
 - A provider at **100% (untouched allowance)** counts as "no usage yet" and
   should be hidden.
 - Signed-out (`unauthenticated`) and allowance-less providers are hidden.

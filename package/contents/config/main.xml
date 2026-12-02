@@ -11,10 +11,10 @@
         <entry name="showUnsupported" type="Bool">
             <default>true</default>
         </entry>
-        <!-- Hide in the panel providers that have nothing to show: no live
-             sign-in, a plan without any allowance, or an allowance nothing was
-             consumed from yet. The popup keeps listing every row; transient
-             error rows stay visible everywhere. -->
+        <!-- Hide in the panel and its tooltip the providers that have nothing to
+             show: no live sign-in, a plan without any allowance, or an allowance
+             nothing was consumed from yet. The popup keeps listing every row;
+             transient error rows stay visible everywhere. -->
         <entry name="hideEmptyProviders" type="Bool">
             <default>false</default>
         </entry>
@@ -22,6 +22,13 @@
              window is exhausted. Monthly allowances are excluded. -->
         <entry name="showExhaustedReset" type="Bool">
             <default>true</default>
+        </entry>
+        <!-- Draw the panel's values as monochrome, LCD-style segment columns
+             instead of percentages: one column for each value the text would
+             show, so ChatGPT, Claude, and Mistral get two and Copilot and
+             Antigravity get one. -->
+        <entry name="segmentMeters" type="Bool">
+            <default>false</default>
         </entry>
         <!-- What the popup's reset hint contains: the short duration until
              the reset ("30min"), the absolute date ("14 Oct 12:25"), or

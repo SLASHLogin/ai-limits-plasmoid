@@ -10,7 +10,7 @@ these projects are.
 | Feature | AI Limits | psi | EF | CB |
 | --- | --- | --- | --- | --- |
 | Works with nothing else installed | **yes** | no | no | yes |
-| Providers without an extra binary | **4** | 0 | 0 | 1 |
+| Providers without an extra binary | **5** | 0 | 0 | 1 |
 | Providers with CodexBar installed | ~69 | ~69 | 58 | — |
 | Refresh interval | yes | yes | yes | yes |
 | Choose which providers to show | **yes** | yes | yes | — |
