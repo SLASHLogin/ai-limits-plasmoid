@@ -12,7 +12,8 @@ issue and ask; a rough patch with a question attached is fine. See
 A small Plasma 6 panel widget for keeping ChatGPT, Claude Code, GitHub
 Copilot, Mistral Vibe, and Antigravity limits in one monochrome view. The panel
 representation is a single compact summary (`C  — · A  — · G  — · M  — · V  —`);
-clicking it opens a popup with one symbolic row per provider. A setting can draw the same values as monochrome, LCD-style segment meters instead of percentages.
+clicking it opens a popup with one symbolic row per provider. A setting can draw
+the same values as monochrome, LCD-style segment meters instead of percentages.
 
 The widget uses the local sign-ins already used by the provider CLIs; it does
 not scrape browser dashboards or read browser cookies. Codex, Claude, Copilot,
@@ -207,9 +208,9 @@ codexbar config enable --provider cursor
 The widget runs `codexbar usage --format json` only if `codexbar` is on `PATH`.
 It contributes providers this widget has no native collector for; Codex,
 Claude, Copilot, Mistral, and Antigravity keep their built-in ones, so nothing
-breaks if you remove the binary. Extra providers appear in the popup and are kept out of the
-panel, which would otherwise grow past the width of the screen. Turn it off
-with:
+breaks if you remove the binary. Extra providers appear in the popup and are kept
+out of the panel, which would otherwise grow past the width of the screen. Turn it
+off with:
 
 ```json
 { "providers": { "codexbar": { "enabled": false } } }
@@ -222,10 +223,9 @@ The settings page also lists every provider the widget has seen, so you can
 switch off the ones you do not use, and takes an explicit path to the CodexBar
 CLI if yours is not on `PATH`. Two more toggles live there: hiding providers
 that have no usage yet from the panel and its tooltip (no sign-in, or a plan
-without an allowance), and
-showing the closest reset time when a rolling 5h/weekly window runs out —
-monthly allowances such as Mistral's and Copilot's are excluded, since their
-rows already carry their reset time.
+without an allowance), and showing the closest reset time when a rolling
+5h/weekly window runs out — monthly allowances such as Mistral's and Copilot's are
+excluded, since their rows already carry their reset time.
 
 ## Provider limitations
 

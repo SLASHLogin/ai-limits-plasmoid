@@ -7,11 +7,10 @@ The helper uses the same local sign-ins as the vendor CLIs: Codex's OAuth file,
 GitHub CLI's credential store, and Claude Code's OAuth login, which is read
 through the usage endpoint behind Claude Code's own /usage. Antigravity's quota
 comes from the agy CLI's own usage report, so its login is never read here.
-Mistral exposes a
-plan's allowances only to a browser session, so they are read from an opt-in
-Cookie header pasted into the widget's own configuration. The status-line
-bridge is only a fallback for Claude logins this helper cannot read, and its
-cached values are reported as stale rather than refreshed.
+Mistral exposes a plan's allowances only to a browser session, so they are read
+from an opt-in Cookie header pasted into the widget's own configuration. The
+status-line bridge is only a fallback for Claude logins this helper cannot read,
+and its cached values are reported as stale rather than refreshed.
 
 It ships inside the widget package so a KDE Store install needs nothing on
 PATH, and it is also installed to ~/.local/bin by CMake for command-line use.

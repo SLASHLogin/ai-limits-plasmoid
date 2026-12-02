@@ -52,8 +52,8 @@ integrations would be a poor use of anyone's time.
 So the CodexBar CLI is supported as an optional source. If `codexbar` is on
 `PATH`, the collector runs `codexbar usage --format json` and adds the
 providers it reports that have no native collector here. Codex, Claude,
-Copilot, Mistral, and Antigravity keep their built-in ones, so the zero-install property
-survives.
+Copilot, Mistral, and Antigravity keep their built-in ones, so the zero-install
+property survives.
 
 That gives a strictly better position than the wrappers: works out of the box
 like the Claude-only widgets, reaches CodexBar's coverage like the wrappers do
