@@ -80,6 +80,18 @@ Item {
         return String(label || "").replace(/5h$/, "5H").replace(/7d$/, "7D");
     }
 
+    // Single-window rolling quotas (e.g. Antigravity's "Gemini 7d") keep
+    // their period label so the popup still tells 5H from 7D, while counted
+    // single-window quotas such as Copilot's "Premium" stay bare.
+    function singleWindowValue(item) {
+        var value = row.windowValue(item);
+        var label = item && typeof item.label === "string" ? item.label : "";
+        if (/(?:^|\s)(?:5h|7d)$/i.test(label)) {
+            return row.periodLabel(label) + " " + value;
+        }
+        return value;
+    }
+
     function windowSummary() {
         return row.windows.map(function (item) {
             return row.periodLabel(item.label || qsTr("Window")) + " " + row.windowValue(item);
@@ -158,7 +170,7 @@ Item {
                     }
                     var body = row.windows.length > 1
                         ? row.windowSummary()
-                        : row.windowValue(row.windows.length === 1 ? row.windows[0] : row.provider);
+                        : row.singleWindowValue(row.windows.length === 1 ? row.windows[0] : row.provider);
                     return row.resetHint ? body + " · " + row.resetHint : body + " " + i18n("left");
                 }
                 font.bold: true
