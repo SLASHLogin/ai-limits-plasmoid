@@ -1674,7 +1674,10 @@ def snapshot() -> dict[str, Any]:
             raw, error = run_source(configured_provider["command"])
         else:
             error = None
-            raw = auto_source(provider_id)
+            try:
+                raw = auto_source(provider_id)
+            except Exception as exc:  # one broken provider must not blank the widget
+                raw = {"state": "error", "detail": f"{type(exc).__name__}: {exc}"}
             if raw is None or (raw.get("state") == "unauthenticated" and provider_id in saved):
                 # A saved snapshot is the credential-free source: it is read
                 # only when no live sign-in exists, never to shadow one with
