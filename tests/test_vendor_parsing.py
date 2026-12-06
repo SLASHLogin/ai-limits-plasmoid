@@ -347,6 +347,24 @@ class VendorParsingTest(unittest.TestCase):
         self.assertEqual(record["state"], "unauthenticated")
         self.assertIn("octocat", record["detail"])
 
+    def test_copilot_gh_that_cannot_start_is_not_called_a_timeout(self):
+        h = self.helper
+        h.shutil_which = lambda name: "/usr/bin/gh"
+        missing = FileNotFoundError(2, "No such file or directory")
+        with mock.patch.object(h.subprocess, "run", side_effect=missing):
+            record = h.copilot_source()
+        self.assertEqual(record, {"state": "error",
+                                  "detail": "GitHub CLI could not be started: No such file or directory"})
+
+    def test_copilot_timeout_names_the_gh_step_and_limit(self):
+        h = self.helper
+        h.copilot_user = lambda: "octocat"
+        h.shutil_which = lambda name: "/usr/bin/gh"
+        timeout = subprocess.TimeoutExpired(["gh"], h.COMMAND_TIMEOUT_SECONDS)
+        with mock.patch.object(h.subprocess, "run", side_effect=timeout):
+            record = h.copilot_source()
+        self.assertEqual(record["detail"], f"gh auth token timed out after {h.COMMAND_TIMEOUT_SECONDS}s")
+
     def test_copilot_account_without_access_names_the_account(self):
         h = self.helper
         payload = fixture("copilot-user.json")
@@ -857,7 +875,7 @@ class AntigravityTest(unittest.TestCase):
         started = time.monotonic()
         report, error = self.helper.antigravity_report(program)
         self.assertIsNone(report)
-        self.assertEqual(error, "Antigravity usage report timed out")
+        self.assertEqual(error, "Antigravity usage report timed out after 1s")
         self.assertLess(time.monotonic() - started, 10)
 
     def test_kill_session_ignores_permission_error_from_recycled_pid(self):

@@ -34,6 +34,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 from datetime import datetime, timezone
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -144,6 +145,12 @@ def config_home() -> Path:
 
 def config_dir() -> Path:
     return config_home() / "limit-widget"
+
+
+def run_log_path() -> Path:
+    """Where each widget run is recorded, so its health is readable without the UI."""
+    base = os.environ.get("XDG_CACHE_HOME")
+    return (Path(base) if base else Path.home() / ".cache") / "limit-widget" / "runs.jsonl"
 
 
 def load_json(path: Path) -> Any:
@@ -347,8 +354,12 @@ def run_source(command: Any) -> tuple[Any | None, str | None]:
             timeout=COMMAND_TIMEOUT_SECONDS,
             check=False,
         )
-    except (OSError, subprocess.TimeoutExpired):
-        return None, "Provider command timed out or could not be started"
+    except FileNotFoundError:
+        return None, f"Provider command not found: {command[0]}"
+    except subprocess.TimeoutExpired:
+        return None, f"Provider command timed out after {COMMAND_TIMEOUT_SECONDS}s"
+    except OSError as error:
+        return None, f"Provider command could not be started: {error.strerror or error}"
 
     if completed.returncode != 0:
         return None, "Provider command failed"
@@ -650,20 +661,25 @@ def copilot_source() -> dict[str, Any]:
         )
 
     user = copilot_user()
+    step = "api"
     try:
         env = None
         if user:
             # The pinned account's token goes to gh through its environment,
             # so gh's active account is left alone.
+            step = "auth token"
             token = gh(["auth", "token", "--user", user])
             if token.returncode != 0 or not token.stdout.strip():
                 return {"state": "unauthenticated",
                         "detail": f"Run gh auth login for {user} to read Copilot usage"}
             env = dict(os.environ)
             env["GH_TOKEN"] = token.stdout.strip()
+            step = "api"
         completed = gh(["api", "copilot_internal/user"], env)
-    except (OSError, subprocess.TimeoutExpired):
-        return {"state": "error", "detail": "GitHub usage request timed out"}
+    except subprocess.TimeoutExpired:
+        return {"state": "error", "detail": f"gh {step} timed out after {COMMAND_TIMEOUT_SECONDS}s"}
+    except OSError as error:
+        return {"state": "error", "detail": f"GitHub CLI could not be started: {error.strerror or error}"}
     if completed.returncode != 0:
         return {"state": "unauthenticated", "detail": "Run gh auth login to read Copilot usage"}
     try:
@@ -1141,15 +1157,15 @@ def antigravity_report(program: str) -> tuple[dict[str, Any] | None, str | None]
                     # group lets the cleanup below reach anything it leaves behind.
                     start_new_session=True,
                 )
-            except OSError:
-                return None, "Antigravity CLI could not be started"
+            except OSError as error:
+                return None, f"Antigravity CLI could not be started: {error.strerror or error} ({program})"
             returncode, timed_out, auth_detail = _wait_antigravity_process(
                 process, stderr_output, ANTIGRAVITY_TIMEOUT_SECONDS
             )
             if timed_out:
                 _kill_session(process)
                 process.wait()
-                return None, "Antigravity usage report timed out"
+                return None, f"Antigravity usage report timed out after {ANTIGRAVITY_TIMEOUT_SECONDS}s"
             if auth_detail is not None:
                 _kill_session(process)
                 process.wait()
@@ -1657,7 +1673,7 @@ def codexbar_extra_providers(covered: set[str], program: str | None = None) -> l
     return rows
 
 
-def snapshot() -> dict[str, Any]:
+def snapshot(diagnostics: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     directory = config_dir()
     preferences = load_json(directory / "providers.json")
     configured = provider_records(preferences)
@@ -1668,7 +1684,9 @@ def snapshot() -> dict[str, Any]:
         provider_id = spec["id"]
         raw: Any = None
         error: str | None = None
+        failure: str | None = None
         configured_provider = configured.get(provider_id, {})
+        started = time.monotonic()
 
         if isinstance(configured_provider, dict) and "command" in configured_provider:
             raw, error = run_source(configured_provider["command"])
@@ -1678,6 +1696,7 @@ def snapshot() -> dict[str, Any]:
                 raw = auto_source(provider_id)
             except Exception as exc:  # one broken provider must not blank the widget
                 raw = {"state": "error", "detail": f"{type(exc).__name__}: {exc}"}
+                failure = traceback.format_exc()
             if raw is None or (raw.get("state") == "unauthenticated" and provider_id in saved):
                 # A saved snapshot is the credential-free source: it is read
                 # only when no live sign-in exists, never to shadow one with
@@ -1693,6 +1712,16 @@ def snapshot() -> dict[str, Any]:
         if isinstance(configured_provider.get("url"), str):
             normalized["url"] = configured_provider["url"]
         output.append(normalized)
+        if diagnostics is not None:
+            entry = {
+                "id": provider_id,
+                "state": normalized["state"],
+                "detail": normalized["detail"],
+                "seconds": round(time.monotonic() - started, 2),
+            }
+            if failure:
+                entry["traceback"] = failure
+            diagnostics.append(entry)
 
     # Opt out with {"codexbar": {"enabled": false}} in providers.json.
     codexbar_preference = configured.get("codexbar", {})
@@ -1709,11 +1738,159 @@ def snapshot() -> dict[str, Any]:
     }
 
 
+RUN_LOG_ENTRIES = 200
+
+
+def append_run_log(entry: dict[str, Any]) -> None:
+    """Append one event to the run log, keeping only its most recent entries.
+
+    The log is diagnostics only: failing to write it must never cost the
+    widget its data, so write errors are swallowed.
+    """
+    path = run_log_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a+", encoding="utf-8") as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX)
+            stream.seek(0)
+            lines = stream.read().splitlines()[-(RUN_LOG_ENTRIES - 1):]
+            lines.append(json.dumps(entry, separators=(",", ":")))
+            stream.seek(0)
+            stream.truncate()
+            stream.write("\n".join(lines) + "\n")
+    except OSError:
+        pass
+
+
+def process_name(pid: int) -> str:
+    try:
+        return Path(f"/proc/{pid}/comm").read_text(encoding="utf-8").strip()
+    except OSError:
+        return "?"
+
+
+def collect() -> dict[str, Any]:
+    """Take a snapshot, logging when it started, how it ended, and why."""
+    pid = os.getpid()
+    started = time.monotonic()
+    append_run_log({
+        "event": "start",
+        "pid": pid,
+        "at": datetime.now(timezone.utc).isoformat(),
+        "parent": process_name(os.getppid()),
+    })
+    diagnostics: list[dict[str, Any]] = []
+    finish: dict[str, Any] = {"event": "finish", "pid": pid}
+    try:
+        return snapshot(diagnostics)
+    except BaseException:
+        finish["traceback"] = traceback.format_exc()
+        raise
+    finally:
+        finish["seconds"] = round(time.monotonic() - started, 2)
+        finish["providers"] = diagnostics
+        append_run_log(finish)
+
+
+def read_runs() -> list[dict[str, Any]]:
+    """Pair each logged start with its finish; a start alone never ended."""
+    runs: list[dict[str, Any]] = []
+    open_runs: dict[Any, dict[str, Any]] = {}
+    try:
+        lines = run_log_path().read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return runs
+    for line in lines:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        if event.get("event") == "start":
+            run = {"start": event, "finish": None}
+            open_runs[event.get("pid")] = run
+            runs.append(run)
+        elif event.get("event") == "finish":
+            run = open_runs.pop(event.get("pid"), None)
+            if run is not None:
+                run["finish"] = event
+    return runs
+
+
+def pid_alive(pid: Any) -> bool:
+    if not isinstance(pid, int) or pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def run_age(run: dict[str, Any]) -> str:
+    try:
+        at = datetime.fromisoformat(run["start"]["at"])
+    except (KeyError, TypeError, ValueError):
+        return "?"
+    seconds = max(0, int((datetime.now(timezone.utc) - at).total_seconds()))
+    for unit, size in (("d", 86400), ("h", 3600), ("min", 60)):
+        if seconds >= size:
+            return f"{seconds // size}{unit} ago"
+    return f"{seconds}s ago"
+
+
+def run_outcome(run: dict[str, Any]) -> str:
+    finish = run["finish"]
+    if finish is None:
+        return "running" if pid_alive(run["start"].get("pid")) else "died without finishing"
+    if finish.get("traceback"):
+        return "crashed"
+    failed = [p.get("id", "?") for p in finish.get("providers", []) if p.get("state") == "error"]
+    return "errors: " + ", ".join(failed) if failed else "ok"
+
+
+def print_status() -> int:
+    """Report recorded runs; exit non-zero unless the latest finished run was clean."""
+    runs = read_runs()
+    path = run_log_path()
+    if not runs:
+        print(f"No runs recorded in {path}; the helper has not run since logging began.")
+        return 1
+    print(f"Run log: {path}")
+    print("Recent runs (UTC start, age, duration, caller, outcome):")
+    for run in runs[-10:]:
+        start, finish = run["start"], run["finish"]
+        took = f"{finish.get('seconds', 0):.1f}s" if finish else "-"
+        print(f"  {start.get('at', '?')}  {run_age(run):>10}  {took:>6}  "
+              f"{start.get('parent', '?'):<14} {run_outcome(run)}")
+
+    finished = next((run for run in reversed(runs) if run["finish"] is not None), None)
+    if finished is None:
+        return 1
+    print(f"\nProviders in the last finished run ({run_age(finished)}):")
+    for provider in finished["finish"].get("providers", []):
+        print(f"  {provider.get('id', '?'):<12} {provider.get('state', '?'):<16} "
+              f"{provider.get('seconds', 0):>5.1f}s  {provider.get('detail') or ''}")
+        if provider.get("traceback"):
+            print("    " + provider["traceback"].rstrip().replace("\n", "\n    "))
+    if finished["finish"].get("traceback"):
+        print(finished["finish"]["traceback"].rstrip())
+    if run_outcome(runs[-1]) == "died without finishing":
+        return 1
+    return 0 if run_outcome(finished) == "ok" else 1
+
+
 def main() -> int:
-    if "--json" not in sys.argv[1:]:
-        print("Usage: limit-widget-helper --json", file=sys.stderr)
+    arguments = sys.argv[1:]
+    if "--status" in arguments:
+        return print_status()
+    if "--json" not in arguments:
+        print("Usage: limit-widget-helper --json | --status", file=sys.stderr)
         return 2
-    json.dump(snapshot(), sys.stdout, separators=(",", ":"))
+    json.dump(collect(), sys.stdout, separators=(",", ":"))
     sys.stdout.write("\n")
     return 0
 

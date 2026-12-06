@@ -16,6 +16,22 @@ CLAUDE_BRIDGE = ROOT / "helper/limit-widget-claude-statusline"
 
 
 class HelperTest(unittest.TestCase):
+    def setUp(self):
+        # The run log goes to a scratch cache, never the developer's own.
+        cache = tempfile.TemporaryDirectory()
+        self.addCleanup(cache.cleanup)
+        self.cache_home = Path(cache.name)
+
+    def run_status(self):
+        env = os.environ.copy()
+        env["XDG_CACHE_HOME"] = str(self.cache_home)
+        return subprocess.run(
+            [sys.executable, str(HELPER), "--status"],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+
     def run_helper(self, config_files=None):
         with tempfile.TemporaryDirectory() as temp:
             config_home = Path(temp) / "config"
@@ -27,6 +43,7 @@ class HelperTest(unittest.TestCase):
             env = os.environ.copy()
             env["XDG_CONFIG_HOME"] = str(config_home)
             env["LIMIT_WIDGET_DISABLE_AUTO"] = "1"
+            env["XDG_CACHE_HOME"] = str(self.cache_home)
             completed = subprocess.run(
                 [str(HELPER), "--json"],
                 check=True,
@@ -115,6 +132,59 @@ class HelperTest(unittest.TestCase):
         codex = payload["providers"][0]
         self.assertEqual(codex["state"], "error")
         self.assertIsNone(codex["remaining"])
+        self.assertEqual(codex["detail"], "Provider command not found: definitely-not-a-real-command")
+
+    def test_status_reports_the_failing_provider_and_why(self):
+        self.run_helper({
+            "providers.json": {"providers": {"codex": {"command": ["definitely-not-a-real-command"]}}},
+        })
+        status = self.run_status()
+        self.assertEqual(status.returncode, 1, status.stdout)
+        self.assertIn("errors: codex", status.stdout)
+        self.assertIn("Provider command not found: definitely-not-a-real-command", status.stdout)
+
+    def test_status_of_a_clean_run_succeeds(self):
+        self.run_helper()
+        status = self.run_status()
+        self.assertEqual(status.returncode, 0, status.stdout)
+        self.assertRegex(status.stdout, r"\s+ok\n")
+
+    def test_command_timeout_is_named_as_a_timeout(self):
+        command = [sys.executable, "-c", "import time; time.sleep(30)"]
+        with tempfile.TemporaryDirectory() as temp:
+            helper = Path(temp) / "helper"
+            # A short timeout keeps the test quick; the message must carry it.
+            helper.write_text(HELPER.read_text(encoding="utf-8").replace(
+                "COMMAND_TIMEOUT_SECONDS = 8", "COMMAND_TIMEOUT_SECONDS = 1"), encoding="utf-8")
+            config_home = Path(temp) / "config"
+            (config_home / "limit-widget").mkdir(parents=True)
+            (config_home / "limit-widget" / "providers.json").write_text(
+                json.dumps({"providers": {"codex": {"command": command}}}), encoding="utf-8")
+            env = os.environ.copy()
+            env.update({"XDG_CONFIG_HOME": str(config_home), "XDG_CACHE_HOME": str(self.cache_home),
+                        "LIMIT_WIDGET_DISABLE_AUTO": "1"})
+            completed = subprocess.run([sys.executable, str(helper), "--json"],
+                                       check=True, capture_output=True, text=True, env=env)
+        codex = json.loads(completed.stdout)["providers"][0]
+        self.assertEqual(codex["detail"], "Provider command timed out after 1s")
+
+    def test_status_flags_a_run_that_died_before_finishing(self):
+        """A run killed mid-collection leaves only its start, as a hang would."""
+        self.run_helper()
+        log = self.cache_home / "limit-widget" / "runs.jsonl"
+        dead = subprocess.Popen([sys.executable, "-c", "pass"])
+        dead.wait()
+        with log.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps({"event": "start", "pid": dead.pid,
+                                     "at": "2026-01-01T00:00:00+00:00", "parent": "plasmashell"}) + "\n")
+        status = self.run_status()
+        self.assertEqual(status.returncode, 1, status.stdout)
+        self.assertIn("died without finishing", status.stdout)
+
+    def test_status_without_any_run_fails(self):
+        status = self.run_status()
+        self.assertEqual(status.returncode, 1)
+        self.assertIn("No runs recorded", status.stdout)
 
     def test_antigravity_snapshot_fallback_and_windows_preserved(self):
         payload = self.run_helper({

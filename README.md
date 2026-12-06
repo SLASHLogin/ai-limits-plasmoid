@@ -254,6 +254,23 @@ The popup links to each provider's official usage page. See
 [`docs/provider-support.md`](docs/provider-support.md) for the support matrix
 and endpoint details.
 
+### Checking that it works
+
+Each time the widget runs the collector, the run is logged to
+`~/.cache/limit-widget/runs.jsonl`: when it started, how long it took, which
+process started it, and each provider's state, reason, and duration. Read it
+without opening the popup:
+
+```sh
+python3 ~/.local/share/plasma/plasmoids/dev.slashlogin.ailimits/contents/tools/limit-widget-helper --status
+```
+
+It exits non-zero when the latest finished run had an error row or crashed,
+or when a run died before finishing. A run that should have happened but is
+missing from the list means the widget stopped refreshing. Failures inside the
+widget itself, such as output it could not read, appear in
+`journalctl --user -t plasmashell` with an `AI Limits:` prefix.
+
 ## Privacy
 
 Collection is entirely local. The widget runs one Python collector on your own

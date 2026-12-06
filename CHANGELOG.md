@@ -2,6 +2,14 @@
 
 ## 1.6.1
 
+- Added: `limit-widget-helper --status` reports the widget's recent collector
+  runs from `~/.cache/limit-widget/runs.jsonl` (start time, duration, each
+  provider's state and reason, and runs that died before finishing). It exits
+  non-zero when the latest run failed, so you can check the widget without a
+  screenshot. Unreadable helper output is also logged to the journal.
+- Fixed: error rows say what actually went wrong. A program that cannot be
+  found or started is no longer reported as "timed out", and timeouts name
+  the step and limit (for example `gh api timed out after 8s`).
 - Fixed: the widget could show a Python traceback when `agy` wrote bytes that
   were not valid UTF-8, or when its output was read mid-character; the output
   is now decoded leniently.
