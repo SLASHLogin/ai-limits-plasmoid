@@ -1126,8 +1126,8 @@ def antigravity_report(program: str) -> tuple[dict[str, Any] | None, str | None]
         # Reports are read from files rather than pipes: a process agy leaves
         # behind can keep a pipe open and stall the read, but it cannot stall a file.
         with (
-            tempfile.TemporaryFile(mode="w+", encoding="utf-8") as output,
-            tempfile.TemporaryFile(mode="w+", encoding="utf-8") as stderr_output,
+            tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace") as output,
+            tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace") as stderr_output,
         ):
             try:
                 process = subprocess.Popen(

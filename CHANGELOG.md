@@ -2,6 +2,9 @@
 
 ## 1.6.1
 
+- Fixed: the widget could show a Python traceback when `agy` wrote bytes that
+  were not valid UTF-8, or when its output was read mid-character; the output
+  is now decoded leniently.
 - Fixed: Copilot keeps showing its allowance once usage passes the plan limit.
   GitHub reports spending past the allowance as a negative balance, which the
   collector rejected as unreadable, so the row went blank. It now shows 0 left.
