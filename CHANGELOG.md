@@ -232,6 +232,8 @@
   Cookie header or cURL capture, or browser cookies.
 - New: Sakana AI — 5-hour and weekly quotas and the pay-as-you-go balance,
   from a pasted console Cookie header (SAKANA_COOKIE).
+- New: Abacus AI — monthly ChatLLM/RouteLLM compute credits, from a pasted
+  Cookie header or browser cookies.
 
 ## 1.4.1
 

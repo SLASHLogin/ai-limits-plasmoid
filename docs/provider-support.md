@@ -30,6 +30,7 @@ its setup. A provider can be switched off with `"enabled": false`.
 <!-- BEGIN provider-modules -->
 | Provider | Sign-in | Values shown | Setup | Source |
 | --- | --- | --- | --- | --- |
+| [Abacus AI](https://apps.abacus.ai/chatllm/admin/compute-points-usage) | Browser session | Monthly compute credits | cookie in providers.json (Cookie header from apps.abacus.ai), or browser cookies | GET https://apps.abacus.ai/api/_getOrganizationComputePoints and POST /api/_getBillingInfo |
 | [abliteration.ai](https://abliteration.ai) | API key | Prepaid credit balance (USD) and credits used | apiKey in providers.json, or ABLITERATION_API_KEY | GET https://api.abliteration.ai/v1/credits |
 | [Aerostack](https://app.aerostack.dev) | API key | Monthly AI tokens against the account allowance | apiKey (account JWT) in providers.json, or AEROSTACK_TOKEN | GET https://api.aerostack.dev/api/billing/usage |
 | [ai&](https://console.aiand.com) | API key | Organization spend over the last 30 days | apiKey in providers.json, or AIAND_API_KEY | GET https://api.aiand.com/logs?range=30days (paginated, costs summed) |
