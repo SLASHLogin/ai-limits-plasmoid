@@ -48,6 +48,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/deepseek-symbolic.svg` | DeepSeek logo | DeepSeek |
 | `package/contents/icons/devin-symbolic.svg` | Devin logo | Cognition AI, Inc. |
 | `package/contents/icons/devpass-symbolic.svg` | LLM Gateway logo | LLM Gateway |
+| `package/contents/icons/doubao-symbolic.svg` | Doubao logo | ByteDance |
 | `package/contents/icons/elevenlabs-symbolic.svg` | ElevenLabs logo | ElevenLabs |
 | `package/contents/icons/exa-symbolic.svg` | Exa logo | Exa Labs, Inc. |
 | `package/contents/icons/fal-symbolic.svg` | fal logo | Features & Labels, Inc. |

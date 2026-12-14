@@ -302,6 +302,9 @@
 - New: Xiaomi MiMo — Token Plan credits and console balance with plan
   name, from a Token Plan API key (MIMO_API_KEY, region cn/sgp) or a
   mimo.mi.com session cookie.
+- New: Doubao — Coding Plan and Agent Plan 5h, weekly and monthly windows
+  (or the Ark key's request limit), from arkcli auth login, Volcengine
+  access keys, or an Ark API key.
 
 ## 1.4.1
 

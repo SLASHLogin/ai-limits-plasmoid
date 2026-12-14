@@ -1,0 +1,12 @@
+{
+  "ResponseMetadata": {"Action": "GetCodingPlanUsage", "Version": "2024-01-01", "Service": "ark", "Region": "cn-beijing"},
+  "Result": {
+    "Status": "Running",
+    "UpdateTimestamp": 1796126000,
+    "QuotaUsage": [
+      {"Level": "session", "Percent": 12.5, "ResetTimestamp": 1796137200},
+      {"Level": "weekly", "Percent": 31.25, "ResetTimestamp": 1796558400},
+      {"Level": "monthly", "Percent": 7.5, "ResetTimestamp": 1798761599}
+    ]
+  }
+}
