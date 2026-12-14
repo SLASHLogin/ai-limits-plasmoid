@@ -154,7 +154,7 @@ PlasmoidItem {
         return !root.hideEmptyProviders || !root.providerIsEmpty(provider);
     })
     readonly property string statusLine: {
-        var known = providers.filter(function (provider) {
+        var known = displayedProviders.filter(function (provider) {
             return typeof provider.remaining === "number" && typeof provider.limit === "number";
         }).length;
         if (root.loading) {
@@ -163,7 +163,7 @@ PlasmoidItem {
         if (root.errorText) {
             return root.errorText;
         }
-        return String(known) + " / " + String(providers.length) + " available";
+        return String(known) + " / " + String(displayedProviders.length) + " available";
     }
     readonly property string compactSummary: orderedProviders.map(function (provider) {
         // As in the panel: an exhausted window makes the percentages
