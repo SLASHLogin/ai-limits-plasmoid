@@ -322,6 +322,8 @@
 - New: OpenRouter and DeepSeek reuse the API key OpenCode already stores
   (`~/.local/share/opencode/opencode.db`), read-only, so connecting them
   in OpenCode is enough.
+- New: OpenRouter's daily and monthly key caps carry their midnight-UTC
+  reset, so they get a reset time, the pace mark, and a burndown.
 
 ## 1.4.1
 
