@@ -789,16 +789,14 @@ PlasmoidItem {
         // counted windows read "API 25.5 / 25.5 · Vibe Code 197.8 / 255 left",
         // which already elided from the left at the old width.
         //
-        // While the rows scroll, the popup grows by the scrollbar's gutter
-        // on the right instead of narrowing the rows, so nothing elides and
-        // the Refresh and Usage buttons stay in one column.
+        // The scrollbar has a gutter of its own on the right, so its handle
+        // keeps clear of the Usage buttons.
         implicitWidth: 470 + popup.barGutter
-        // Extra right margin for the scrollbar's handle while it shows: the
-        // Breeze handle is 8 px drawn centred in a 21 px control; in a 28 px
-        // right margin, plus the popup frame's 4 px, it gets 12 px either side.
-        // Decided from whether the rows overflow the scroll view, not from
-        // the bar's own visibility, which would feed back through the width.
-        readonly property int barGutter: rowsColumn.implicitHeight > rowsView.height + 1 ? 12 : 0
+        // The gutter is always reserved, scrolling or not: a gutter that
+        // came and went with the bar reflowed every row narrower or wider
+        // whenever a row opened or closed. With the 16 px margin and the
+        // popup frame's 4 px, the handle gets about 13 px either side.
+        readonly property int barGutter: 12
         // Tall enough for the rows, so the last row's Usage button is not
         // cut off; past 480 px further rows scroll.
         // The rows' closed height: opening a row scrolls within the popup
