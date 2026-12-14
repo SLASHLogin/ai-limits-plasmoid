@@ -1,0 +1,19 @@
+{
+  "config": {
+    "creditUsagePercent": 37.5,
+    "currentPeriod": {
+      "type": "USAGE_PERIOD_TYPE_WEEKLY",
+      "start": "2026-11-27T00:00:00Z",
+      "end": "2026-12-04T00:00:00Z"
+    },
+    "billingPeriodStart": "2026-11-27T00:00:00Z",
+    "billingPeriodEnd": "2026-12-04T00:00:00Z",
+    "onDemandCap": {"val": 1000},
+    "onDemandUsed": {"val": 0},
+    "productUsage": [
+      {"product": "GrokBuild", "usagePercent": 30.0},
+      {"product": "GrokChat", "usagePercent": 7.5}
+    ],
+    "prepaidBalance": {"val": 1446}
+  }
+}

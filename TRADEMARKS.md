@@ -37,6 +37,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/exa-symbolic.svg` | Exa logo | Exa Labs, Inc. |
 | `package/contents/icons/fireworks-symbolic.svg` | Fireworks AI logo | Fireworks AI, Inc. |
 | `package/contents/icons/flora-symbolic.svg` | FLORA logo | FLORA |
+| `package/contents/icons/grok-symbolic.svg` | Grok logo | xAI Corp. |
 | `package/contents/icons/cursor-symbolic.svg` | Cursor logo | Anysphere, Inc. |
 | `package/contents/icons/huggingface-symbolic.svg` | Hugging Face logo | Hugging Face, Inc. |
 | `package/contents/icons/ibmbob-symbolic.svg` | IBM logo | International Business Machines Corporation |

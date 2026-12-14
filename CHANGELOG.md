@@ -105,6 +105,8 @@
   request quota, Grok Bot weekly allowance, and on-demand spend cap, from
   the signed-in Cursor app, cursor-agent login, or a pasted cursor.com
   cookie.
+- New: Grok — SuperGrok credit usage (7d or Month) with reset, prepaid
+  balance and plan, from `grok login` or a pasted GROK_OAUTH_TOKEN.
 
 ## 1.4.1
 

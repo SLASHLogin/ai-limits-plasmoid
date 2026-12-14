@@ -20,6 +20,7 @@ Icons of the providers read through provider modules:
 | `exa-symbolic.svg` | Lobe Icons exa.svg | MIT |
 | `fireworks-symbolic.svg` | Lobe Icons fireworks.svg | MIT |
 | `flora-symbolic.svg` | Lobe Icons flora.svg | MIT |
+| `grok-symbolic.svg` | Lobe Icons grok.svg | MIT |
 | `cursor-symbolic.svg` | Lobe Icons cursor.svg | MIT |
 | `huggingface-symbolic.svg` | Lobe Icons huggingface.svg | MIT |
 | `ibmbob-symbolic.svg` | Lobe Icons ibm.svg | MIT |
