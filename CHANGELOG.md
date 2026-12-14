@@ -161,6 +161,8 @@
   from an API key (apiKey or ABLITERATION_API_KEY).
 - New: Replicate — spend this month and prepaid credit balance, from a
   pasted replicate.com Cookie header (or browser cookies).
+- New: Raycast — monthly AI credits left and renewal date, from a pasted
+  www.raycast.com Cookie header (or browser cookies).
 
 ## 1.4.1
 
