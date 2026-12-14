@@ -15,7 +15,7 @@ import org.kde.kirigami as Kirigami
 Row {
     id: meters
 
-    // Allowance left for each column, 0 to 100.
+    // Percentage to display for each column (remaining, or used in used mode), 0 to 100.
     required property var percents
     required property int segments
     required property int segmentHeight
