@@ -230,6 +230,8 @@
   from a pasted session_id cookie/token or browser cookies.
 - New: T3 Chat — 4-hour base usage and monthly overage, from a pasted
   Cookie header or cURL capture, or browser cookies.
+- New: Sakana AI — 5-hour and weekly quotas and the pay-as-you-go balance,
+  from a pasted console Cookie header (SAKANA_COOKIE).
 
 ## 1.4.1
 
