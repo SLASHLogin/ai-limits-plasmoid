@@ -199,6 +199,9 @@
 - New: sub2api — key quota and 5h/1d/7d rate limits, or subscription
   day/week/month limits (USD), and wallet balance, from apiKey and baseUrl
   in providers.json (SUB2API_API_KEY, SUB2API_BASE_URL).
+- New: Aixy — applicable key/user/team/project/org budgets (USD) with
+  reset and 7-day key spend, from apiKey in providers.json (AIXY_API_KEY;
+  optional baseUrl).
 
 ## 1.4.1
 

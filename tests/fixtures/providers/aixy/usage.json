@@ -1,0 +1,166 @@
+{
+  "object": "key.usage",
+  "currency": "USD",
+  "as_of": "2026-12-01T12:00:00+00:00",
+  "key": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "Fixture key",
+    "project_id": "22222222-2222-4222-8222-222222222222",
+    "project_name": "Fixture project"
+  },
+  "usage": {
+    "window": "7d",
+    "requests": 12,
+    "input_tokens": 1000,
+    "output_tokens": 200,
+    "total_tokens": 1200,
+    "spend_usd": 1.25,
+    "attributed_requests": 10,
+    "estimated_requests": 8,
+    "provider_reported_requests": 1,
+    "reconciled_requests": 1,
+    "partial_requests": 2
+  },
+  "budgets": [
+    {
+      "id": "b-month",
+      "object": "cost.personal_budget",
+      "scope": "project",
+      "target_id": null,
+      "target_name": "Fixture",
+      "interval": "monthly",
+      "limit_usd": "100",
+      "warning_threshold_percent": 80,
+      "enforcement": "hard",
+      "allocation": "shared",
+      "shared": true,
+      "applies_to": [
+        {
+          "api_key_id": "11111111-1111-4111-8111-111111111111",
+          "api_key_name": "Fixture key",
+          "project_id": "22222222-2222-4222-8222-222222222222",
+          "project_name": "Fixture project",
+          "team_id": null,
+          "team_name": null
+        }
+      ],
+      "spend_usd": "20",
+      "remaining_usd": "80.0",
+      "state": "healthy",
+      "starts_at": "2026-12-01T00:00:00+00:00",
+      "resets_at": "2027-01-01T00:00:00+00:00",
+      "spend_status": "available",
+      "availability": {
+        "status": "available",
+        "spent_usd": "20",
+        "reserved_usd": "10",
+        "remaining_usd": "70"
+      }
+    },
+    {
+      "id": "b-week",
+      "object": "cost.personal_budget",
+      "scope": "user",
+      "target_id": null,
+      "target_name": "Fixture",
+      "interval": "weekly",
+      "limit_usd": "100",
+      "warning_threshold_percent": 80,
+      "enforcement": "monitor",
+      "allocation": "shared",
+      "shared": true,
+      "applies_to": [
+        {
+          "api_key_id": "11111111-1111-4111-8111-111111111111",
+          "api_key_name": "Fixture key",
+          "project_id": "22222222-2222-4222-8222-222222222222",
+          "project_name": "Fixture project",
+          "team_id": null,
+          "team_name": null
+        }
+      ],
+      "spend_usd": "40",
+      "remaining_usd": "60.0",
+      "state": "healthy",
+      "starts_at": "2026-11-30T00:00:00+00:00",
+      "resets_at": "2026-12-07T00:00:00+00:00",
+      "spend_status": "available",
+      "availability": {
+        "status": "not_enforced",
+        "spent_usd": null,
+        "reserved_usd": null,
+        "remaining_usd": null
+      }
+    },
+    {
+      "id": "b-day",
+      "object": "cost.personal_budget",
+      "scope": "organization",
+      "target_id": null,
+      "target_name": "Fixture",
+      "interval": "daily",
+      "limit_usd": "50",
+      "warning_threshold_percent": 80,
+      "enforcement": "hard",
+      "allocation": "shared",
+      "shared": true,
+      "applies_to": [
+        {
+          "api_key_id": "11111111-1111-4111-8111-111111111111",
+          "api_key_name": "Fixture key",
+          "project_id": "22222222-2222-4222-8222-222222222222",
+          "project_name": "Fixture project",
+          "team_id": null,
+          "team_name": null
+        }
+      ],
+      "spend_usd": null,
+      "remaining_usd": null,
+      "state": "healthy",
+      "starts_at": "2026-12-01T00:00:00+00:00",
+      "resets_at": "2026-12-02T00:00:00+00:00",
+      "spend_status": "unavailable",
+      "availability": {
+        "status": "unavailable",
+        "spent_usd": null,
+        "reserved_usd": null,
+        "remaining_usd": null
+      }
+    },
+    {
+      "id": "b-key",
+      "object": "cost.personal_budget",
+      "scope": "api_key",
+      "target_id": null,
+      "target_name": "Fixture",
+      "interval": "daily",
+      "limit_usd": "10",
+      "warning_threshold_percent": 80,
+      "enforcement": "hard",
+      "allocation": "shared",
+      "shared": true,
+      "applies_to": [
+        {
+          "api_key_id": "11111111-1111-4111-8111-111111111111",
+          "api_key_name": "Fixture key",
+          "project_id": "22222222-2222-4222-8222-222222222222",
+          "project_name": "Fixture project",
+          "team_id": null,
+          "team_name": null
+        }
+      ],
+      "spend_usd": "4",
+      "remaining_usd": "6.0",
+      "state": "healthy",
+      "starts_at": "2026-12-01T00:00:00+00:00",
+      "resets_at": "2026-12-02T00:00:00+00:00",
+      "spend_status": "available",
+      "availability": {
+        "status": "available",
+        "spent_usd": "4",
+        "reserved_usd": "0.5",
+        "remaining_usd": "5.5"
+      }
+    }
+  ]
+}
