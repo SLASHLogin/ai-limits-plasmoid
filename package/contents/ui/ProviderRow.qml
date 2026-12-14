@@ -260,11 +260,12 @@ Item {
                     && (statusBadge.incident.indicator === "major" || statusBadge.incident.indicator === "critical")
                 visible: !row.compact && !!statusBadge.incident && statusBadge.incident.indicator !== "none"
                     && statusBadge.incident.indicator !== "unknown"
-                Layout.preferredWidth: 14
-                Layout.preferredHeight: 14
+                Layout.preferredWidth: 12
+                Layout.preferredHeight: 12
                 source: statusBadge.serious ? "dialog-error-symbolic" : "dialog-warning-symbolic"
                 isMask: true
-                color: Kirigami.Theme.textColor
+                // Degraded service is a footnote; an outage is not.
+                color: statusBadge.serious ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
                 Accessible.name: statusBadge.incident ? (statusBadge.incident.description || i18n("Service incident")) : ""
 
                 HoverHandler {
