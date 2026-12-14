@@ -228,6 +228,8 @@
   browser cookies.
 - New: Manus — refresh credits, monthly credits and the credit balance,
   from a pasted session_id cookie/token or browser cookies.
+- New: T3 Chat — 4-hour base usage and monthly overage, from a pasted
+  Cookie header or cURL capture, or browser cookies.
 
 ## 1.4.1
 

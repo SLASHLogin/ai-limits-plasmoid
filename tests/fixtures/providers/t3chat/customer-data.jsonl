@@ -1,0 +1,4 @@
+{"json":{"0":[[0],[null,0,0]]}}
+{"json":[0,0,[[{"result":0}],["result",0,1]]]}
+{"json":[1,0,[[{"data":0}],["data",0,2]]]}
+{"json":[2,0,[[{"subTier":"pro","subscription":{"productId":"pro","productName":"pro-plus","status":"active","currentPeriodStart":1796083200000,"currentPeriodEnd":1798761600000,"canceledAt":null,"trialEndsAt":null},"lifetimeBalance":0,"usageBand":"max","billingNextResetAt":1796140800000,"usageFourHourPercentage":12.5,"usageMonthPercentage":34.25,"usageFourHourNextResetAt":1796140800000,"usagePeriodPercentage":44,"usageWindowNextResetAt":1796144400000}]]]}
