@@ -44,6 +44,8 @@
   it up. It only reads; credentials stay in providers.json.
 - New: OpenRouter — the API key's spending cap and the account's credit
   balance, from `apiKey` in providers.json or `OPENROUTER_API_KEY`.
+- New: Optionally read web sessions from Firefox instead of pasting
+  cookies
 
 ## 1.4.1
 
