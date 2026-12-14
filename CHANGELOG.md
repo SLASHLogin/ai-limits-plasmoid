@@ -117,6 +117,8 @@
 - New: Ollama — monthly included credits (or 5h/7d meters) and purchased
   credit balance, from an API key (OLLAMA_API_KEY) or an ollama.com
   session cookie.
+- New: Vertex AI — highest quota usage in the project over 24h, from
+  gcloud auth application-default login and a gcloud project.
 
 ## 1.4.1
 

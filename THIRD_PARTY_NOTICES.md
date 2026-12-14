@@ -31,6 +31,7 @@ Icons of the providers read through provider modules:
 | `opencodego-symbolic.svg` | Lobe Icons opencode.svg | MIT |
 | `openrouter-symbolic.svg` | Lobe Icons openrouter.svg | MIT |
 | `v0-symbolic.svg` | Lobe Icons v0.svg | MIT |
+| `vertexai-symbolic.svg` | Lobe Icons vertexai.svg | MIT |
 | `xai-symbolic.svg` | Lobe Icons xai.svg | MIT |
 <!-- END provider-modules -->
 

@@ -48,6 +48,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/opencodego-symbolic.svg` | OpenCode logo | Anomaly Innovations, Inc. |
 | `package/contents/icons/openrouter-symbolic.svg` | OpenRouter logo | OpenRouter, Inc. |
 | `package/contents/icons/v0-symbolic.svg` | v0 logo | Vercel Inc. |
+| `package/contents/icons/vertexai-symbolic.svg` | Vertex AI logo | Google LLC |
 | `package/contents/icons/xai-symbolic.svg` | xAI logo | X.AI Corp. |
 <!-- END provider-modules -->
 
