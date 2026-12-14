@@ -35,6 +35,7 @@ Icons of the providers read through provider modules:
 | `googledeveloper-symbolic.svg` | Lobe Icons google.svg | MIT |
 | `grok-symbolic.svg` | Lobe Icons grok.svg | MIT |
 | `cursor-symbolic.svg` | Lobe Icons cursor.svg | MIT |
+| `groq-symbolic.svg` | Lobe Icons groq.svg | MIT |
 | `huggingface-symbolic.svg` | Lobe Icons huggingface.svg | MIT |
 | `ibmbob-symbolic.svg` | Lobe Icons ibm.svg | MIT |
 | `manus-symbolic.svg` | Lobe Icons manus.svg | MIT |

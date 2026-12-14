@@ -240,6 +240,9 @@
 - New: Qoder — big-model credits and Teams organization balance, from a
   pasted Cookie header/cURL capture or browser cookies (qoder.com and
   qoder.com.cn).
+- New: Groq — spend over the last 30 days, from a pasted console Cookie
+  header or browser cookies; Enterprise API keys show request and token
+  rates.
 
 ## 1.4.1
 
