@@ -223,6 +223,9 @@
 - New: Chatbox AI — plan quota with reset, reward and top-up credits,
   image generations, from a License Key as apiKey in providers.json
   (CHATBOX_LICENSE_KEY).
+- New: Perplexity — recurring, bonus, purchased and organization credits,
+  or API Console balances, from a pasted Cookie header/session token or
+  browser cookies.
 
 ## 1.4.1
 

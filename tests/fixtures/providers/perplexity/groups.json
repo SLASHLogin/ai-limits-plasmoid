@@ -1,0 +1,4 @@
+{"orgs": [
+  {"api_org_id": "sandbox", "display_name": "Sandbox"},
+  {"api_org_id": "primary", "display_name": "Production", "is_default_org": true}
+]}

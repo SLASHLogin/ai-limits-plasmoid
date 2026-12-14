@@ -45,6 +45,7 @@ Icons of the providers read through provider modules:
 | `opencode-symbolic.svg` | Lobe Icons opencode.svg | MIT |
 | `opencodego-symbolic.svg` | Lobe Icons opencode.svg | MIT |
 | `openrouter-symbolic.svg` | Lobe Icons openrouter.svg | MIT |
+| `perplexity-symbolic.svg` | Lobe Icons perplexity.svg | MIT |
 | `poe-symbolic.svg` | Lobe Icons poe.svg | MIT |
 | `replicate-symbolic.svg` | Lobe Icons replicate.svg | MIT |
 | `sub2api-symbolic.svg` | Lobe Icons sub2api.svg | MIT |

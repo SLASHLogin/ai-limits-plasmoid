@@ -62,6 +62,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/opencode-symbolic.svg` | OpenCode logo | Anomaly Innovations, Inc. |
 | `package/contents/icons/opencodego-symbolic.svg` | OpenCode logo | Anomaly Innovations, Inc. |
 | `package/contents/icons/openrouter-symbolic.svg` | OpenRouter logo | OpenRouter, Inc. |
+| `package/contents/icons/perplexity-symbolic.svg` | Perplexity logo | Perplexity AI, Inc. |
 | `package/contents/icons/poe-symbolic.svg` | Poe logo | Quora, Inc. |
 | `package/contents/icons/replicate-symbolic.svg` | Replicate logo | Replicate, Inc. |
 | `package/contents/icons/sub2api-symbolic.svg` | Sub2API logo | Sub2API project |
