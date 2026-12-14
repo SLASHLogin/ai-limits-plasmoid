@@ -1,0 +1,9 @@
+{
+  "planName": "Pro",
+  "startTimestamp": 1793491200000,
+  "endTimestamp": 1796083200000,
+  "usage": {
+    "messages": 500, "usedMessages": 120, "remainingMessages": 380,
+    "flowActions": 1500, "usedFlowActions": 300, "remainingFlowActions": 1200
+  }
+}

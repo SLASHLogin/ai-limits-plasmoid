@@ -66,6 +66,7 @@ Icons of the providers read through provider modules:
 | `venice-symbolic.svg` | Lobe Icons venice.svg | MIT |
 | `vercel-symbolic.svg` | Lobe Icons vercel.svg | MIT |
 | `vertexai-symbolic.svg` | Lobe Icons vertexai.svg | MIT |
+| `windsurf-symbolic.svg` | Lobe Icons windsurf.svg | MIT |
 | `xai-symbolic.svg` | Lobe Icons xai.svg | MIT |
 | `zenmux-symbolic.svg` | Lobe Icons zenmux.svg | MIT |
 <!-- END provider-modules -->

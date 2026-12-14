@@ -83,6 +83,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/venice-symbolic.svg` | Venice logo | Venice.ai |
 | `package/contents/icons/vercel-symbolic.svg` | Vercel logo | Vercel Inc. |
 | `package/contents/icons/vertexai-symbolic.svg` | Vertex AI logo | Google LLC |
+| `package/contents/icons/windsurf-symbolic.svg` | Windsurf logo | Cognition AI, Inc. |
 | `package/contents/icons/xai-symbolic.svg` | xAI logo | X.AI Corp. |
 | `package/contents/icons/zenmux-symbolic.svg` | ZenMux logo | ZenMux |
 <!-- END provider-modules -->

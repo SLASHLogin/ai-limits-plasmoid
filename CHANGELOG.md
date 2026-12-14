@@ -269,6 +269,8 @@
   cookie.
 - New: Devin — daily and weekly quotas and extra usage balance, from a
   bearer token and organization copied from app.devin.ai.
+- New: Windsurf — daily and weekly quotas and plan, from Windsurf's local
+  cache or a windsurf.com session bundle.
 
 ## 1.4.1
 
