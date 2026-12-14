@@ -36,6 +36,7 @@ Icons of the providers read through provider modules:
 | `cursor-symbolic.svg` | Lobe Icons cursor.svg | MIT |
 | `huggingface-symbolic.svg` | Lobe Icons huggingface.svg | MIT |
 | `ibmbob-symbolic.svg` | Lobe Icons ibm.svg | MIT |
+| `manus-symbolic.svg` | Lobe Icons manus.svg | MIT |
 | `meshy-symbolic.svg` | Lobe Icons meshy.svg | MIT |
 | `museai-symbolic.svg` | Lobe Icons muse.svg | MIT |
 | `muse-symbolic.svg` | Lobe Icons muse.svg | MIT |

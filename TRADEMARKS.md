@@ -53,6 +53,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/cursor-symbolic.svg` | Cursor logo | Anysphere, Inc. |
 | `package/contents/icons/huggingface-symbolic.svg` | Hugging Face logo | Hugging Face, Inc. |
 | `package/contents/icons/ibmbob-symbolic.svg` | IBM logo | International Business Machines Corporation |
+| `package/contents/icons/manus-symbolic.svg` | Manus logo | Butterfly Effect Pte. Ltd. |
 | `package/contents/icons/meshy-symbolic.svg` | Meshy logo | Meshy |
 | `package/contents/icons/museai-symbolic.svg` | Muse logo | Meta Platforms, Inc. |
 | `package/contents/icons/muse-symbolic.svg` | Muse logo | Meta Platforms, Inc. |

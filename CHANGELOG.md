@@ -226,6 +226,8 @@
 - New: Perplexity — recurring, bonus, purchased and organization credits,
   or API Console balances, from a pasted Cookie header/session token or
   browser cookies.
+- New: Manus — refresh credits, monthly credits and the credit balance,
+  from a pasted session_id cookie/token or browser cookies.
 
 ## 1.4.1
 
