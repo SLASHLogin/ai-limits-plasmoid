@@ -220,6 +220,25 @@ class LoaderTest(unittest.TestCase):
                                {"LIMIT_WIDGET_DISABLE_AUTO": "1"})
         self.assertEqual(rows["demo"]["state"], "unsupported")
 
+    def test_text_report(self):
+        helper = _helper()
+        report = helper.text_report({"providers": [{
+            "name": "Demo", "state": "ok", "detail": "Pro plan",
+            "status": {"indicator": "minor", "description": "Degraded"},
+            "windows": [{"label": "5h", "unit": "percent", "remaining": 40, "limit": 100},
+                        {"label": "Month", "unit": "count", "remaining": 4.25, "limit": 10, "currency": "USD"}],
+            "balances": [{"label": "Credits", "amount": 3, "unit": "credits"}],
+        }, {"name": "Off", "state": "unauthenticated", "windows": [], "balances": []}]})
+        self.assertEqual(report.splitlines(), [
+            "Demo  [minor: Degraded]",
+            "  5h             40% left",
+            "  Month          $4.25 / $10.00 left",
+            "  Credits        3 credits",
+            "  Pro plan",
+            "Off",
+            "  unauthenticated",
+        ])
+
     def test_list_providers(self):
         completed = subprocess.run([sys.executable, str(HELPER), "--list-providers"], capture_output=True,
                                    text=True, timeout=60, check=True)

@@ -1986,13 +1986,77 @@ def list_providers() -> str:
     return "\n".join(lines)
 
 
+def format_amount(value: Any, currency: str | None = None, unit: str | None = None) -> str:
+    symbols = {"USD": "$", "EUR": "€", "GBP": "£", "CNY": "¥", "JPY": "¥", "INR": "₹"}
+    text = f"{value:,.2f}" if currency else f"{round(value, 2):g}"
+    if currency:
+        return symbols[currency] + text if currency in symbols else f"{text} {currency}"
+    return f"{text} {unit}" if unit else text
+
+
+def format_reset(value: Any, now: datetime) -> str:
+    moment = parse_time(value)
+    if moment is None:
+        return ""
+    seconds = moment - now.timestamp()
+    if seconds <= 0:
+        return ""
+    if seconds >= 86400:
+        return f"resets in {round(seconds / 86400)}d"
+    if seconds >= 3600:
+        return f"resets in {round(seconds / 3600)}h"
+    return f"resets in {max(1, round(seconds / 60))}min"
+
+
+def text_report(payload: dict[str, Any]) -> str:
+    """The snapshot as terminal text: one block per provider, values left."""
+    now = datetime.now(timezone.utc)
+    lines: list[str] = []
+    for row in payload["providers"]:
+        state = row.get("state")
+        header = row["name"]
+        status = row.get("status") or {}
+        if status.get("indicator") not in (None, "none", "unknown"):
+            header += f"  [{status.get('indicator')}: {status.get('description') or 'incident'}]"
+        lines.append(header)
+        shown = False
+        for window in row.get("windows", []):
+            share = remaining_share(window)
+            if window.get("unit") == "percent":
+                value = f"{share:g}% left" if share is not None else "—"
+            else:
+                currency = window.get("currency")
+                value = (f"{format_amount(window['remaining'], currency)} / "
+                         f"{format_amount(window['limit'], currency)} left")
+            extra = [part for part in (format_reset(window.get("resetAt"), now),) if part]
+            if window.get("runsOutAt"):
+                moment = parse_time(window["runsOutAt"])
+                if moment:
+                    extra.insert(0, "runs out " + datetime.fromtimestamp(moment).strftime("%H:%M"))
+            suffix = f"  ({', '.join(extra)})" if extra else ""
+            lines.append(f"  {window.get('label', 'Window'):<14} {value}{suffix}")
+            shown = True
+        for balance in row.get("balances", []):
+            lines.append(f"  {balance['label']:<14} {format_amount(balance['amount'], balance.get('currency'), balance.get('unit'))}")
+            shown = True
+        detail = row.get("detail")
+        if detail:
+            lines.append(f"  {detail}")
+        elif not shown:
+            lines.append(f"  {state}")
+    return "\n".join(lines)
+
+
 def main() -> int:
     arguments = sys.argv[1:]
     if "--list-providers" in arguments:
         print(list_providers())
         return 0
+    if "--text" in arguments:
+        print(text_report(snapshot()))
+        return 0
     if "--json" not in arguments:
-        print("Usage: limit-widget-helper --json | --list-providers", file=sys.stderr)
+        print("Usage: limit-widget-helper --json | --text | --list-providers", file=sys.stderr)
         return 2
     json.dump(snapshot(), sys.stdout, separators=(",", ":"))
     sys.stdout.write("\n")

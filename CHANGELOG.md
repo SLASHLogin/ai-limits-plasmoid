@@ -37,6 +37,8 @@
 - New: panel modes. Besides every provider's values, the panel can show
   only the provider closest to running out, or each provider's icon with
   a level bar of its tightest window.
+- New: `limit-widget-helper --text` prints the same snapshot for a
+  terminal: each provider's windows, balances, resets, and incidents.
 - New: OpenRouter — the API key's spending cap and the account's credit
   balance, from `apiKey` in providers.json or `OPENROUTER_API_KEY`.
 
