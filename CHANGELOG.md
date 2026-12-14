@@ -21,9 +21,11 @@
   remaining share and its time, nothing else, for eight days in
   `~/.local/state/limit-widget/history.json` — and projects when a window
   will run out at the rate since it last refilled.
-- New: click a provider row to open its burndown: the remaining share
-  through each window against a dashed even-use guide. When a window will
-  run out before it resets, the row says so: `Out ~14:20`.
+- New: click a provider row to open its burndown: the share left through
+  each window so far, filled, against a faint even-use guide — the share an
+  evenly spent allowance would have left at each moment — with a tick at
+  now and a caption reading both (`21% left · even pace 63%`). When a
+  window will run out before it resets, the row says so: `Out ~14:20`.
 - New: service incidents. Providers with a public status page — OpenAI,
   Anthropic, GitHub, Gemini, Cursor, and a few more — are checked every
   few minutes; an incident puts a warning beside the provider's name in

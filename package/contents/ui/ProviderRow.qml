@@ -392,8 +392,10 @@ Item {
         QQC2.ToolTip.delay: 500
     }
 
-    // Burndown: the remaining share through the window, against the dashed
-    // even-use guide from full at the window's start to empty at its reset.
+    // Burndown: the share left through the window so far, filled, against
+    // a faint even-use guide — the share an evenly spent allowance would
+    // have left at each moment, full at the window's start and empty at its
+    // reset. A vertical tick marks now; the caption reads both numbers.
     Column {
         visible: row.expanded && !row.compact
         anchors.top: summaryArea.bottom
@@ -430,12 +432,32 @@ Item {
                 }
                 readonly property bool hasGuide: typeof chart.modelData.windowMinutes === "number"
                     || chart.modelData.period === "month"
+                readonly property real latest: chart.modelData.history[chart.modelData.history.length - 1][1]
+                // The share an even pace leaves now, or -1 outside the window.
+                readonly property real pace: {
+                    var now = Date.now();
+                    if (!chart.hasGuide || now <= chart.startTime || now >= chart.endTime) {
+                        return -1;
+                    }
+                    return (chart.endTime - now) / (chart.endTime - chart.startTime) * 100;
+                }
 
                 QQC2.Label {
                     id: chartLabel
                     anchors.top: parent.top
                     anchors.topMargin: 4
+                    anchors.left: parent.left
                     text: row.periodLabel(chart.modelData.label || qsTr("Window"))
+                    color: Kirigami.Theme.disabledTextColor
+                    font.pixelSize: 10
+                }
+
+                QQC2.Label {
+                    anchors.baseline: chartLabel.baseline
+                    anchors.right: parent.right
+                    text: chart.pace >= 0
+                        ? qsTr("%1% left · even pace %2%").arg(Math.round(chart.latest)).arg(Math.round(chart.pace))
+                        : qsTr("%1% left").arg(Math.round(chart.latest))
                     color: Kirigami.Theme.disabledTextColor
                     font.pixelSize: 10
                 }
@@ -462,21 +484,34 @@ Item {
                         var yAt = function (share) {
                             return 1 + (1 - share / 100) * (height - 2);
                         };
-                        context.strokeStyle = Qt.rgba(ink.r, ink.g, ink.b, 0.25);
+                        var faint = function (alpha) {
+                            return Qt.rgba(ink.r, ink.g, ink.b, alpha);
+                        };
+                        // Baseline: empty.
+                        context.strokeStyle = faint(0.2);
                         context.lineWidth = 1;
-                        context.strokeRect(0.5, 0.5, width - 1, height - 1);
+                        context.beginPath();
+                        context.moveTo(0, height - 0.5);
+                        context.lineTo(width, height - 0.5);
+                        context.stroke();
                         if (chart.hasGuide) {
-                            context.strokeStyle = Qt.rgba(ink.r, ink.g, ink.b, 0.45);
-                            context.setLineDash([3, 3]);
+                            context.strokeStyle = faint(0.3);
                             context.beginPath();
                             context.moveTo(0, yAt(100));
                             context.lineTo(width, yAt(0));
                             context.stroke();
-                            context.setLineDash([]);
                         }
                         var points = chart.modelData.history;
-                        context.strokeStyle = ink;
-                        context.lineWidth = 1.5;
+                        var nowX = xAt(Math.min(Date.now(), chart.endTime));
+                        var lastX = xAt(points[points.length - 1][0] * 1000);
+                        var lastY = yAt(points[points.length - 1][1]);
+                        // Now.
+                        context.strokeStyle = faint(0.35);
+                        context.beginPath();
+                        context.moveTo(Math.round(nowX) + 0.5, 0);
+                        context.lineTo(Math.round(nowX) + 0.5, height);
+                        context.stroke();
+                        // The recorded shares, filled down to the baseline.
                         context.beginPath();
                         for (var index = 0; index < points.length; index++) {
                             var x = xAt(points[index][0] * 1000);
@@ -487,7 +522,30 @@ Item {
                                 context.lineTo(x, y);
                             }
                         }
+                        context.lineTo(Math.max(lastX, nowX), lastY);
+                        context.lineTo(Math.max(lastX, nowX), height);
+                        context.lineTo(xAt(points[0][0] * 1000), height);
+                        context.closePath();
+                        context.fillStyle = faint(0.18);
+                        context.fill();
+                        context.strokeStyle = ink;
+                        context.lineWidth = 1.5;
+                        context.beginPath();
+                        for (var line = 0; line < points.length; line++) {
+                            var lx = xAt(points[line][0] * 1000);
+                            var ly = yAt(points[line][1]);
+                            if (line === 0) {
+                                context.moveTo(lx, ly);
+                            } else {
+                                context.lineTo(lx, ly);
+                            }
+                        }
+                        context.lineTo(Math.max(lastX, nowX), lastY);
                         context.stroke();
+                        context.fillStyle = ink;
+                        context.beginPath();
+                        context.arc(Math.max(lastX, nowX), lastY, 2.5, 0, 2 * Math.PI);
+                        context.fill();
                     }
                 }
             }
