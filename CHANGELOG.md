@@ -135,6 +135,8 @@
 - New: DeepInfra — prepaid balance, billing-cycle spend against the
   spending limit, and this month's spend, from an API key (apiKey or
   DEEPINFRA_API_KEY).
+- New: Venice — DIEM epoch allocation and DIEM/USD balances, from an API
+  key (apiKey or VENICE_API_KEY).
 
 ## 1.4.1
 
