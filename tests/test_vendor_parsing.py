@@ -48,6 +48,8 @@ class VendorParsingTest(unittest.TestCase):
         self.helper.mistral_cookie = lambda: None
         # Likewise for CLIProxyAPI's OAuth store: each test opts in explicitly.
         self.helper.codex_proxy_auth_paths = lambda: []
+        # And for a running Antigravity app's language server.
+        self.helper.antigravity_servers = lambda: []
 
     def windows_by_label(self, record):
         return {w["label"]: w for w in record["windows"]}
@@ -494,6 +496,107 @@ class VendorParsingTest(unittest.TestCase):
         pairs = {"csrftoken": "bad;token", "ory_session_x": "abc"}
         self.assertIsNone(h.mistral_vibe_usage_fallback(pairs))
 
+    # --- Antigravity -----------------------------------------------------
+
+    def stub_antigravity(self, payload=None, status=200, error=None):
+        h = self.helper
+        server = {"httpsPort": 4443, "httpPort": 4080, "csrfToken": "csrf-test"}
+        h.antigravity_servers = lambda: [server]
+        seen = []
+
+        def loopback_json(url, headers, data):
+            seen.append({"url": url, "headers": headers, "body": json.loads(data)})
+            return payload, status, error
+        h.loopback_json = loopback_json
+        return seen
+
+    def test_antigravity_models_fold_into_one_window_per_vendor(self):
+        h = self.helper
+        seen = self.stub_antigravity(fixture("antigravity-user-status.json"))
+
+        record = h.antigravity_source()
+        self.assertEqual(record["state"], "ok")
+        self.assertEqual(record["detail"], "Google AI Pro")
+        # The unmetered model and the empty GPT quota say nothing, so they
+        # must not become windows of their own.
+        self.assertEqual([w["label"] for w in record["windows"]], ["Gemini", "Claude"])
+
+        # The request goes to the loopback server with the app's own token.
+        self.assertEqual(len(seen), 1)
+        self.assertTrue(seen[0]["url"].startswith("https://127.0.0.1:4443/"))
+        self.assertEqual(seen[0]["headers"]["X-Codeium-Csrf-Token"], "csrf-test")
+
+    def test_antigravity_family_shows_its_tightest_model(self):
+        """A model cap must not hide behind a looser one of the same vendor."""
+        h = self.helper
+        self.stub_antigravity(fixture("antigravity-user-status.json"))
+
+        windows = self.windows_by_label(h.antigravity_source())
+        claude = windows["Claude"]
+        self.assertEqual(claude["unit"], "percent")
+        self.assertAlmostEqual(claude["remaining"], 60.0)
+        self.assertAlmostEqual(claude["usedPercentage"], 40.0)
+        self.assertEqual(claude["resetAt"], "2026-12-15T00:28:58+00:00")
+
+    def test_antigravity_quota_without_a_fraction_is_exhausted(self):
+        """proto3 JSON drops a zero, so a reset with no fraction means 0 left."""
+        h = self.helper
+        self.stub_antigravity(fixture("antigravity-user-status.json"))
+
+        gemini = self.windows_by_label(h.antigravity_source())["Gemini"]
+        self.assertEqual(gemini["remaining"], 0)
+        # Of the exhausted models, the one that frees up first sets the reset.
+        self.assertEqual(gemini["resetAt"], "2026-12-15T18:00:00+00:00")
+
+    def test_antigravity_closed_app_is_unauthenticated(self):
+        h = self.helper
+        h.antigravity_servers = lambda: []
+        h.loopback_json = lambda *a, **k: (_ for _ in ()).throw(AssertionError("no request"))
+
+        record = h.antigravity_source()
+        self.assertEqual(record["state"], "unauthenticated")
+        self.assertNotIn("windows", record)
+
+    def test_antigravity_unreachable_server_is_an_error_not_a_number(self):
+        h = self.helper
+        self.stub_antigravity(error="Network request failed", status=0)
+
+        record = h.antigravity_source()
+        self.assertEqual(record["state"], "error")
+        self.assertNotIn("windows", record)
+
+    def test_antigravity_https_failure_falls_back_to_http(self):
+        h = self.helper
+        h.antigravity_servers = lambda: [{"httpsPort": 4443, "httpPort": 4080, "csrfToken": "t"}]
+        urls = []
+
+        def loopback_json(url, headers, data):
+            urls.append(url)
+            if url.startswith("https://"):
+                return None, 0, "Network request failed"
+            return fixture("antigravity-user-status.json"), 200, None
+        h.loopback_json = loopback_json
+
+        record = h.antigravity_source()
+        self.assertEqual(record["state"], "ok")
+        self.assertEqual([u.split(":")[0] for u in urls], ["https", "http"])
+
+    def test_antigravity_daemon_files_of_exited_processes_are_skipped(self):
+        # setUp stubs the discovery out; this test needs the real one.
+        h = load_helper()
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            (directory / "hub_1.json").write_text(json.dumps({
+                "pid": os.getpid(), "httpsPort": 4443, "httpPort": 4080, "csrfToken": "live"}))
+            (directory / "hub_2.json").write_text(json.dumps({
+                "pid": 2 ** 22 + 1, "httpsPort": 5443, "httpPort": 5080, "csrfToken": "dead"}))
+            (directory / "hub_3.json").write_text(json.dumps({
+                "pid": os.getpid(), "httpsPort": "4443", "csrfToken": "no-port"}))
+            h.antigravity_daemon_dir = lambda: directory
+
+            servers = h.antigravity_servers()
+        self.assertEqual([s["csrfToken"] for s in servers], ["live"])
+
 
 class SnapshotPrecedenceTest(unittest.TestCase):
     """A saved limits.json snapshot is the credential-free fallback.
@@ -627,14 +730,14 @@ class CodexBarInteropTest(unittest.TestCase):
     def test_only_providers_without_a_native_collector_are_added(self):
         """The native collectors need no binary, so they must keep their own rows."""
         self.stub_cli(fixture("codexbar-usage.json"))
-        rows = self.helper.codexbar_extra_providers({"codex", "claude", "copilot", "mistral"})
+        rows = self.helper.codexbar_extra_providers({"codex", "claude", "copilot", "mistral", "antigravity"})
         ids = [r["id"] for r in rows]
         self.assertNotIn("codexbar:codex", ids)
         self.assertIn("codexbar:cursor", ids)
 
     def test_window_minutes_become_this_widget_s_labels(self):
         self.stub_cli(fixture("codexbar-usage.json"))
-        rows = self.helper.codexbar_extra_providers({"codex", "claude", "copilot", "mistral"})
+        rows = self.helper.codexbar_extra_providers({"codex", "claude", "copilot", "mistral", "antigravity"})
         cursor = next(r for r in rows if r["id"] == "codexbar:cursor")
         labels = {w["label"]: w for w in cursor["windows"]}
         self.assertIn("5h", labels)
@@ -645,7 +748,7 @@ class CodexBarInteropTest(unittest.TestCase):
     def test_extra_rate_window_keeps_its_own_title(self):
         """A tighter per-feature cap must not hide behind a looser window."""
         self.stub_cli(fixture("codexbar-usage.json"))
-        rows = self.helper.codexbar_extra_providers({"codex", "claude", "copilot", "mistral"})
+        rows = self.helper.codexbar_extra_providers({"codex", "claude", "copilot", "mistral", "antigravity"})
         cursor = next(r for r in rows if r["id"] == "codexbar:cursor")
         labels = {w["label"]: w for w in cursor["windows"]}
         self.assertIn("Fast requests", labels)
@@ -653,7 +756,7 @@ class CodexBarInteropTest(unittest.TestCase):
 
     def test_provider_with_no_windows_is_skipped(self):
         self.stub_cli(fixture("codexbar-usage.json"))
-        rows = self.helper.codexbar_extra_providers({"codex", "claude", "copilot", "mistral"})
+        rows = self.helper.codexbar_extra_providers({"codex", "claude", "copilot", "mistral", "antigravity"})
         self.assertNotIn("codexbar:gemini", [r["id"] for r in rows])
 
     def test_failing_cli_is_not_an_error_row(self):

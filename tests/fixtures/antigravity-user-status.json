@@ -1,0 +1,68 @@
+{
+  "userStatus": {
+    "planStatus": {
+      "planInfo": {
+        "teamsTier": "TEAMS_TIER_PRO",
+        "planName": "Pro",
+        "monthlyPromptCredits": 50000
+      },
+      "availablePromptCredits": 500
+    },
+    "cascadeModelConfigData": {
+      "clientModelConfigs": [
+        {
+          "label": "Gemini Example Pro (High)",
+          "modelOrAlias": {"model": "MODEL_PLACEHOLDER_M1"},
+          "modelId": "gemini-example-pro-high",
+          "quotaInfo": {"resetTime": "2026-12-15T20:46:48Z"}
+        },
+        {
+          "label": "Gemini Example Pro (Low)",
+          "modelOrAlias": {"model": "MODEL_PLACEHOLDER_M2"},
+          "modelId": "gemini-example-pro-low",
+          "quotaInfo": {"resetTime": "2026-12-15T18:00:00Z"}
+        },
+        {
+          "label": "Gemini Example Flash",
+          "modelOrAlias": {"model": "MODEL_PLACEHOLDER_M3"},
+          "modelId": "gemini-example-flash",
+          "quotaInfo": {"remainingFraction": 0.8, "resetTime": "2026-12-15T12:00:00Z"}
+        },
+        {
+          "label": "Orchestrator (Example)",
+          "modelOrAlias": {"model": "MODEL_PLACEHOLDER_M4"},
+          "modelId": "gemini-pro-orchestrator",
+          "quotaInfo": {"remainingFraction": 0.5, "resetTime": "2026-12-15T20:46:48Z"}
+        },
+        {
+          "label": "Claude Example Opus (High)",
+          "modelOrAlias": {"model": "MODEL_PLACEHOLDER_M5"},
+          "modelId": "claude-example-opus-high",
+          "quotaInfo": {"remainingFraction": 0.6, "resetTime": "2026-12-15T00:28:58Z"}
+        },
+        {
+          "label": "Claude Example Sonnet (High)",
+          "modelOrAlias": {"model": "MODEL_PLACEHOLDER_M6"},
+          "modelId": "claude-example-sonnet-high",
+          "quotaInfo": {"remainingFraction": 0.75, "resetTime": "2026-12-15T00:28:58Z"}
+        },
+        {
+          "label": "GPT-OSS Example (Medium)",
+          "modelOrAlias": {"model": "MODEL_PLACEHOLDER_M7"},
+          "modelId": "gpt-oss-example-medium",
+          "quotaInfo": {}
+        },
+        {
+          "label": "Unmetered Example",
+          "modelOrAlias": {"model": "MODEL_PLACEHOLDER_M8"},
+          "modelId": "unmetered-example"
+        }
+      ]
+    },
+    "userTier": {
+      "id": "g1-pro-tier",
+      "name": "Google AI Pro",
+      "description": "Google AI Pro"
+    }
+  }
+}

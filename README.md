@@ -10,14 +10,14 @@ issue and ask; a rough patch with a question attached is fine. See
 [`CONTRIBUTING.md`](CONTRIBUTING.md) to get started.
 
 A small Plasma 6 panel widget for keeping ChatGPT, Claude Code, GitHub
-Copilot, and Mistral Vibe limits in one monochrome view. The panel
-representation is a single compact summary (`C  — · A  — · G  — · M  —`);
+Copilot, Mistral Vibe, and Antigravity limits in one monochrome view. The panel
+representation is a single compact summary (`C  — · A  — · G  — · M  — · V  —`);
 clicking it opens a popup with one symbolic row per provider.
 
 The widget uses the local sign-ins already used by the provider CLIs; it does
 not scrape browser dashboards or read browser cookies. Codex, Claude, Copilot,
 and Mistral are all read automatically when their local CLI credentials are
-available. Unknown values stay `—`; they are never shown as zero.
+available, and Antigravity whenever its desktop app is running. Unknown values stay `—`; they are never shown as zero.
 
 ![AI Limits expanded widget](screenshots/widget-popup.png)
 
@@ -83,6 +83,12 @@ After installation, the helper automatically tries:
   holds a session cookie. The widget shows both allowances as counted EUR
   windows as of every refresh. The session expires, so re-paste when the row
   notes it.
+- **Antigravity:** the model quota the running Antigravity app reports, asked
+  of the language server it starts on `127.0.0.1`. The port and the request
+  token come from the app's own `~/.gemini/antigravity/daemon/*.json`; no
+  sign-in is read and nothing leaves the machine for this. Models are folded
+  into one window per vendor — **Gemini** and **Claude** — at the tightest
+  model of each. The row is blank while the app is closed.
 
 If the helper cannot read a Claude login, a status-line bridge can cache the
 same windows instead:
@@ -231,6 +237,9 @@ rows already carry their reset time.
   Vibe CLI stores. Those endpoints are not documented as a public API, and the
   key needs billing scope. The Vibe Code monthly-plan window needs a browser
   session, supplied as a pasted Cookie header, and the session expires.
+- **Antigravity:** the quota is only readable while the desktop app runs, and
+  the language server's `GetUserStatus` RPC is an internal interface that a
+  new app version can change.
 
 The popup links to each provider's official usage page. See
 [`docs/provider-support.md`](docs/provider-support.md) for the support matrix

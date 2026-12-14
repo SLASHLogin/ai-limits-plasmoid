@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0
+
+- New: Antigravity. The collector asks the running Antigravity app's local
+  language server for the model quota its model picker shows, using the port
+  and request token the app records in `~/.gemini/antigravity/daemon/`.
+  Models are folded into one window per vendor — Gemini and Claude — at the
+  tightest model of each, with the plan tier as the row's detail. The row is
+  blank while the app is closed.
+
 ## 1.4.1
 
 - Fixed: a Codex login whose refresh token CLIProxyAPI had already rotated
