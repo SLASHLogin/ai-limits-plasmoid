@@ -48,6 +48,7 @@ its setup. A provider can be switched off with `"enabled": false`.
 | [OpenRouter](https://openrouter.ai/settings/credits) | API key | Key spending cap (USD) and account credit balance | apiKey in providers.json, or OPENROUTER_API_KEY | GET https://openrouter.ai/api/v1/key and /api/v1/credits |
 | [Sail Research](https://www.sailresearch.com) | API key | Organization credit balance (USD) and spend over the last 30 days | apiKey in providers.json, or SAIL_API_KEY | GET https://api.sailresearch.com/v2/usage/summary?range=30d |
 | [Sofya](https://sofya.co) | API key | Available, plan, and purchased credits | apiKey in providers.json, or SOFYA_API_KEY | GET https://sofya.co/v1/auth/me |
+| [Soniox](https://console.soniox.com) | API key | Monthly spend against the organization budget (USD) and prepaid balance | apiKey (an Organization API key with Balance and spend, Usage and limits) in providers.json, or SONIOX_ORG_API_KEY | GET https://api.soniox.com/v1/organization/balance and /v1/organization/usage/monthly |
 | [xAI](https://console.x.ai) | API key | Prepaid credit (posted and live estimate, USD) and 30-day spend | apiKey (a Management API key) and teamId in providers.json, or XAI_MANAGEMENT_API_KEY and XAI_TEAM_ID | GET https://management-api.x.ai/v1/billing/teams/<team>/prepaid/balance, /postpaid/invoice/preview, and POST /usage |
 <!-- END provider-modules -->
 

@@ -93,6 +93,9 @@
   EXA_API_KEY_ID.
 - New: Deepgram — request count, audio hours, tokens, and TTS characters,
   from an API key with usage:read in providers.json or DEEPGRAM_API_KEY.
+- New: Soniox — monthly spend against the organization budget and prepaid
+  balance, from an Organization API key in providers.json or
+  SONIOX_ORG_API_KEY.
 
 ## 1.4.1
 
