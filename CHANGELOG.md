@@ -314,6 +314,8 @@
 - New: SiliconFlow — account balance (CNY or USD), from a
   cloud.siliconflow.cn cookie (China) or an API key with region
   "international" (SILICONFLOW_API_KEY).
+- New: Trae CN — credits used of the total with plan name, from a pasted
+  trae.cn cookie or browser cookie import.
 
 ## 1.4.1
 

@@ -72,6 +72,7 @@ Icons of the providers read through provider modules:
 | `stepfun-symbolic.svg` | Lobe Icons stepfun.svg | MIT |
 | `sub2api-symbolic.svg` | Lobe Icons sub2api.svg | MIT |
 | `tavily-symbolic.svg` | Lobe Icons tavily.svg | MIT |
+| `traecn-symbolic.svg` | Lobe Icons trae.svg | MIT |
 | `tripo-symbolic.svg` | Lobe Icons tripo.svg | MIT |
 | `typesafe-symbolic.svg` | Lobe Icons typesafeai.svg | MIT |
 | `v0-symbolic.svg` | Lobe Icons v0.svg | MIT |
