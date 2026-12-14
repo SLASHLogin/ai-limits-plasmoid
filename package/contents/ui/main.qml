@@ -113,7 +113,8 @@ PlasmoidItem {
         if (provider.state === "error" || provider.state === "rateLimited") {
             return false;
         }
-        if (root.compactValue(provider) === "—") {
+        // An unlimited plan reads "—" in used mode, but it is not empty.
+        if (root.compactValue(provider) === "—" && !root.isUnlimited(provider)) {
             return true;
         }
         // Every reported window untouched means no usage this period. A window
@@ -270,6 +271,11 @@ PlasmoidItem {
         return String(Math.round(root.showUsed ? 100 - remaining : remaining)) + "%";
     }
 
+    function isUnlimited(provider) {
+        return !!provider && typeof provider.detail === "string"
+            && provider.detail.toLowerCase().indexOf("unlimited") !== -1;
+    }
+
     function compactValue(provider) {
         var entries = [];
         if (provider && provider.windows && typeof provider.windows.length === "number") {
@@ -310,8 +316,10 @@ PlasmoidItem {
             }
             return root.percentText(entries[0].percent);
         }
-        if (provider && typeof provider.detail === "string" && provider.detail.toLowerCase().indexOf("unlimited") !== -1) {
-            return "100%";
+        if (root.isUnlimited(provider)) {
+            // Consumption of an unlimited plan is unknown, and an unknown
+            // value stays "—" rather than reading as 0% or 100% used.
+            return root.showUsed ? "—" : "100%";
         }
         return "—";
     }

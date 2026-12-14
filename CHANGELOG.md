@@ -6,6 +6,8 @@
   panel, tooltip, and popup text and bars. With two limits the panel shows the
   most consumed one, so the tightest limit stays visible. An exhausted rolling
   window still shows only the time until reset.
+- New: in used mode an unlimited plan reads `—`, because its consumption is
+  unknown. "Hide providers with no usage yet" still does not treat it as empty.
 
 ## 1.4.1
 
