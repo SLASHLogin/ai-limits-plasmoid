@@ -39,6 +39,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/chutes-symbolic.svg` | Chutes logo | Chutes |
 | `package/contents/icons/claudeplatform-symbolic.svg` | Anthropic logo | Anthropic, PBC |
 | `package/contents/icons/clawrouter-symbolic.svg` | OpenClaw logo | OpenClaw |
+| `package/contents/icons/commandcode-symbolic.svg` | Command Code logo | Command Code |
 | `package/contents/icons/deepinfra-symbolic.svg` | DeepInfra logo | DeepInfra |
 | `package/contents/icons/deepseek-symbolic.svg` | DeepSeek logo | DeepSeek |
 | `package/contents/icons/devpass-symbolic.svg` | LLM Gateway logo | LLM Gateway |

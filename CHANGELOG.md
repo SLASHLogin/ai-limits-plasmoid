@@ -234,6 +234,9 @@
   from a pasted console Cookie header (SAKANA_COOKIE).
 - New: Abacus AI — monthly ChatLLM/RouteLLM compute credits, from a pasted
   Cookie header or browser cookies.
+- New: Command Code — 5-hour and weekly limits, monthly USD credits and
+  purchased credits, from an API key (COMMAND_CODE_API_KEY) or a pasted
+  session cookie/token or browser cookies.
 
 ## 1.4.1
 
