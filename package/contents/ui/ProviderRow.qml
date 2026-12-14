@@ -345,18 +345,15 @@ Item {
 
                     // The even-use pace: where the fill would end if the
                     // allowance were spent evenly. A fill short of it means
-                    // usage is running ahead of the refill. Drawn in the
-                    // colour that contrasts with what it sits on.
+                    // usage is running ahead of the refill. One mark on
+                    // fill and track alike: a notch cut through the bar.
                     Rectangle {
                         visible: gauge.modelData.pace >= 0
                         x: Math.round(gauge.width * gauge.modelData.pace) - 1
-                        anchors.verticalCenter: parent.verticalCenter
                         width: 2
-                        height: gauge.height + 4
-                        radius: 1
-                        color: gauge.modelData.ratio >= gauge.modelData.pace
-                            ? Kirigami.Theme.backgroundColor
-                            : Kirigami.Theme.textColor
+                        height: gauge.height
+                        radius: 0
+                        color: Kirigami.Theme.backgroundColor
                     }
                 }
             }
