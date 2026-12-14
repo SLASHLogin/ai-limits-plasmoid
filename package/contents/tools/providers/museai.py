@@ -136,7 +136,7 @@ def subscription(response: Response) -> dict[str, Any] | None:
 
 
 def cache_file(ctx: Context) -> Any:
-    return ctx.cache_home / "ai-limits" / "museai-action"
+    return ctx.cache_home / "limit-widget" / "museai-action"
 
 
 def cached_action(ctx: Context) -> str | None:

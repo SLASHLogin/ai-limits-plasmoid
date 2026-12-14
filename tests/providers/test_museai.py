@@ -7,7 +7,7 @@ from testkit import ProviderTestCase, fixture, sdk
 
 ACTION_ID = "40447f7d32b58c622904d92f8ac01a13f4798568bd"
 STALE_ID = "40" + "a" * 40
-CACHE = ".cache/ai-limits/museai-action"
+CACHE = ".cache/limit-widget/museai-action"
 COOKIE = "session=session-secret"
 CHUNKS = {
     "GET https://muse.ai/": fixture("museai/page.html"),
@@ -44,7 +44,7 @@ class MuseAITest(ProviderTestCase):
         return ctx
 
     def cached(self, ctx):
-        return ctx.read_text(ctx.cache_home / "ai-limits" / "museai-action")
+        return ctx.read_text(ctx.cache_home / "limit-widget" / "museai-action")
 
     def test_spec(self):
         self.assertSpec()

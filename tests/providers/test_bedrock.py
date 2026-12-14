@@ -95,7 +95,7 @@ class BedrockTest(ProviderTestCase):
         self.assertTrue(record["detail"].startswith("$40.25 this month"))
         targets = [self.transport.header(i, "X-Amz-Target") for i in range(len(self.transport.requests))]
         self.assertEqual(targets.count("AWSInsightsIndexService.GetCostAndUsage"), 1)
-        cache = (ctx.cache_home / "ai-limits" / "bedrock-spend.json").read_text()
+        cache = (ctx.cache_home / "limit-widget" / "bedrock-spend.json").read_text()
         self.assertNotIn("example-secret-key", cache)
         self.assertNotIn("AKIAEXAMPLEKEY", cache)
 

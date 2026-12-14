@@ -253,7 +253,7 @@ def signed_post(ctx: Context, url: str, target: str, content_type: str, payload:
 
 
 def cache_file(ctx: Context) -> Path:
-    return ctx.cache_home / "ai-limits" / "bedrock-spend.json"
+    return ctx.cache_home / "limit-widget" / "bedrock-spend.json"
 
 
 def cached_spend(ctx: Context, key: str) -> float | None:
