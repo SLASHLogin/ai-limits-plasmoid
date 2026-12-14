@@ -119,6 +119,8 @@
   session cookie.
 - New: Vertex AI — highest quota usage in the project over 24h, from
   gcloud auth application-default login and a gcloud project.
+- New: Bedrock — month-to-date Bedrock spend (against an optional budget)
+  and 14-day Claude tokens/requests, from AWS keys or an AWS profile.
 
 ## 1.4.1
 

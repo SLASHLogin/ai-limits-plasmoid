@@ -1,0 +1,17 @@
+{
+  "GroupDefinitions": [{"Type": "DIMENSION", "Key": "SERVICE"}],
+  "ResultsByTime": [
+    {
+      "TimePeriod": {"Start": "2026-12-01", "End": "2026-12-02"},
+      "Total": {},
+      "Groups": [
+        {"Keys": ["Claude Sonnet (Amazon Bedrock Edition)"], "Metrics": {"UnblendedCost": {"Amount": "30.00", "Unit": "USD"}}},
+        {"Keys": ["Amazon Bedrock"], "Metrics": {"UnblendedCost": {"Amount": "12.50", "Unit": "USD"}}},
+        {"Keys": ["Bedrock credit"], "Metrics": {"UnblendedCost": {"Amount": "-2.25", "Unit": "USD"}}},
+        {"Keys": ["Amazon Elastic Compute Cloud - Compute"], "Metrics": {"UnblendedCost": {"Amount": "5.00", "Unit": "USD"}}}
+      ],
+      "Estimated": true
+    }
+  ],
+  "DimensionValueAttributes": []
+}
