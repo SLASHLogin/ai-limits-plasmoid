@@ -1,0 +1,2 @@
+{"code": 200, "success": true, "data": {"balance": 42.5, "availableBalance": 40.0, "rechargeAmount": 100.0,
+ "giveAmount": 20.0, "totalSpendAmount": 77.5, "frozenBalance": 2.5}}

@@ -283,6 +283,9 @@
   Gemini CLI's Google sign-in.
 - New: Moonshot — available balance (USD/CNY) and cash deficit, from an
   API key (apiKey or MOONSHOT_API_KEY, region for China).
+- New: z.ai — Coding Plan 5h and weekly windows, MCP allowance, and the
+  BigModel CN balance (CNY), from an API key (apiKey or Z_AI_API_KEY,
+  region "bigmodel-cn" for China).
 
 ## 1.4.1
 
