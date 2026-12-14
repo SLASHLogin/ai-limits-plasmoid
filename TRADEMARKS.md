@@ -59,6 +59,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/meshy-symbolic.svg` | Meshy logo | Meshy |
 | `package/contents/icons/museai-symbolic.svg` | Muse logo | Meta Platforms, Inc. |
 | `package/contents/icons/muse-symbolic.svg` | Muse logo | Meta Platforms, Inc. |
+| `package/contents/icons/notion-symbolic.svg` | Notion logo | Notion Labs, Inc. |
 | `package/contents/icons/nous-symbolic.svg` | Nous Research logo | Nous Research |
 | `package/contents/icons/ollama-symbolic.svg` | Ollama logo | Ollama Inc. |
 | `package/contents/icons/openai-symbolic.svg` | OpenAI logo | OpenAI |

@@ -251,6 +251,9 @@
   credits/status request.
 - New: X API — the prepaid API credit balance, from a pasted console.x.com
   Cookie header or browser cookies.
+- New: Notion AI — Standard and Select monthly AI credits (or the rolling
+  and monthly windows) and the Notion Credits balance, from a pasted
+  token_v2/Cookie header/cURL capture or browser cookies.
 
 ## 1.4.1
 

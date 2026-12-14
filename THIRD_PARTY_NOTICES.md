@@ -42,6 +42,7 @@ Icons of the providers read through provider modules:
 | `meshy-symbolic.svg` | Lobe Icons meshy.svg | MIT |
 | `museai-symbolic.svg` | Lobe Icons muse.svg | MIT |
 | `muse-symbolic.svg` | Lobe Icons muse.svg | MIT |
+| `notion-symbolic.svg` | Lobe Icons notion.svg | MIT |
 | `nous-symbolic.svg` | Lobe Icons nousresearch.svg | MIT |
 | `ollama-symbolic.svg` | Lobe Icons ollama.svg | MIT |
 | `openai-symbolic.svg` | Lobe Icons openai.svg | MIT |
