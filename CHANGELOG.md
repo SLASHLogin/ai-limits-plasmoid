@@ -101,6 +101,10 @@
 - New: Hugging Face — Inference Providers charges this month, ZeroGPU
   quota, and prepaid credits, from `hf auth login`, HF_TOKEN, or a token
   in providers.json.
+- New: Grok Build (Cursor) — monthly Total/Cursor/Third Party usage or
+  request quota, Grok Bot weekly allowance, and on-demand spend cap, from
+  the signed-in Cursor app, cursor-agent login, or a pasted cursor.com
+  cookie.
 
 ## 1.4.1
 
