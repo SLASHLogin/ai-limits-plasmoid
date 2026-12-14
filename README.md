@@ -9,15 +9,23 @@ and translations especially. If you are not sure whether an idea fits, open an
 issue and ask; a rough patch with a question attached is fine. See
 [`CONTRIBUTING.md`](CONTRIBUTING.md) to get started.
 
-A small Plasma 6 panel widget for keeping ChatGPT, Claude Code, GitHub
-Copilot, and Mistral Vibe limits in one monochrome view. The panel
-representation is a single compact summary (`C  — · A  — · G  — · M  —`);
-clicking it opens a popup with one symbolic row per provider.
+A small Plasma 6 panel widget for keeping AI usage limits in one monochrome
+view: ChatGPT, Claude Code, GitHub Copilot, and Mistral Vibe built in, plus
+more than a hundred further providers — Gemini, Cursor, OpenRouter, DeepSeek,
+z.ai, Kimi, Kiro, Amp, Warp, Perplexity, and the rest of what
+[CodexBar](https://github.com/steipete/CodexBar) covers — with nothing extra to
+install. The panel shows a compact value per provider; clicking it opens a
+popup with one symbolic row per provider.
 
-The widget uses the local sign-ins already used by the provider CLIs; it does
-not scrape browser dashboards or read browser cookies. Codex, Claude, Copilot,
-and Mistral are all read automatically when their local CLI credentials are
-available. Unknown values stay `—`; they are never shown as zero.
+The widget reuses the sign-ins you already have: the provider CLIs' own logins,
+API keys you give it, and — only if you opt in — browser sessions. A provider
+with nothing set up is simply not shown. Unknown values stay `—`; they are
+never shown as zero.
+
+Beyond the numbers, each usage bar marks the even-use pace, a click on a row
+opens its burndown, the row warns when a window will run out before it resets,
+desktop notifications announce a window running low, running out, and coming
+back, and providers' status pages are checked for incidents.
 
 ![AI Limits expanded widget](screenshots/widget-popup.png)
 
@@ -178,12 +186,30 @@ their normalized result is sent to the widget. Keep credentials in the command
 or a system secret store; do not put them in Plasma configuration or JSON files
 that are world-readable. See `examples/` for copyable templates.
 
-### More providers through CodexBar (optional)
+### Every other provider
 
-The collectors above are built in and need nothing installed. If you want
-breadth as well, install the [CodexBar](https://github.com/steipete/CodexBar)
-CLI (MIT) and this widget will pick up the providers it reports — Cursor,
-Gemini, Grok, OpenRouter, DeepSeek, Zed, AWS Bedrock and many more:
+All further providers are built in too, one module each in
+`contents/tools/providers/`. A provider appears once it is set up: signed in
+with its CLI (Gemini CLI, Kiro, Amp, Codebuff, Grok, …), an API key in
+`~/.config/limit-widget/providers.json` or its usual environment variable, or a
+browser session. **Settings → Providers** lists every one of them with what it
+reads and how to set it up, as does `limit-widget-helper --list-providers`.
+
+```json
+{ "providers": { "openrouter": { "apiKey": "sk-or-…" }, "zai": { "apiKey": "…" } } }
+```
+
+Keys OpenCode already stores are reused for OpenRouter and DeepSeek. Providers
+that only answer a browser session take a pasted `cookie`, or read it from
+Firefox or a Chromium-family browser once you allow that with
+`{"browserCookies": {"enabled": true}}`; see
+[`docs/provider-support.md`](docs/provider-support.md#browser-cookies).
+
+### CodexBar (optional)
+
+Everything above works without it. If the
+[CodexBar](https://github.com/steipete/CodexBar) CLI (MIT) is installed, the
+widget also picks up any provider it reports that has no row here yet:
 
 ```sh
 yay -S codexbar-cli          # Arch
@@ -192,9 +218,8 @@ codexbar config enable --provider cursor
 ```
 
 The widget runs `codexbar usage --format json` only if `codexbar` is on `PATH`.
-It contributes providers this widget has no native collector for; Codex,
-Claude, Copilot, and Mistral keep their built-in ones, so nothing breaks if you
-remove the binary. Extra providers appear in the popup and are kept out of the
+It contributes only providers that have no row of their own here, so
+nothing breaks if you remove the binary. Extra providers appear in the popup and are kept out of the
 panel, which would otherwise grow past the width of the screen. Turn it off
 with:
 
@@ -204,6 +229,7 @@ with:
 
 Refresh is five minutes by default and can be changed in the widget settings
 from 1–60 minutes. Press **Refresh** in the popup for an immediate update.
+For a terminal, `limit-widget-helper --text` prints the same snapshot.
 
 The settings page also lists every provider the widget has seen, so you can
 switch off the ones you do not use, and takes an explicit path to the CodexBar
@@ -211,7 +237,9 @@ CLI if yours is not on `PATH`. Two more toggles live there: hiding providers
 that have no usage yet (no sign-in, or a plan without an allowance), and
 showing the closest reset time when a rolling 5h/weekly window runs out —
 monthly allowances such as Mistral's and Copilot's are excluded, since their
-rows already carry their reset time.
+rows already carry their reset time. The panel can also show only the
+provider closest to running out, or icons with level bars; and the warning
+threshold for notifications is set there too.
 
 ## Provider limitations
 
@@ -259,6 +287,13 @@ no server belonging to this project.
   and `console.mistral.ai`, never anywhere else. When the Vibe Code window
   falls back to the console route, only the `csrftoken` and `ory_session_*`
   cookies cross; every other cookie stays origin-bound.
+- Further providers send their key or session only to that provider's own
+  API, over HTTPS (or plain HTTP to a self-hosted gateway on your own
+  network). Browser cookies are read only when you enable it, from the local
+  profile, decrypted in memory, and never stored.
+- Status checks fetch the providers' public status pages; they carry no
+  credentials. Usage history — remaining shares and times, nothing else —
+  stays in `~/.local/state/limit-widget/history.json` for eight days.
 - If a provider is not signed in, its row shows a setup message. Unknown values
   stay `—` and are never shown as zero.
 
@@ -289,8 +324,9 @@ To build the archive for Store upload:
 
 Contributions are welcome and actively wanted. Good places to start:
 
-- **Add a provider.** The collector is one Python file and each provider is a
-  self-contained function; `CONTRIBUTING.md` walks through it.
+- **Add a provider.** Each provider is one module in
+  `contents/tools/providers/` with a fixture-backed test; `AGENTS.md` and
+  `openrouter.py` show the shape.
 - **Report what breaks.** These are vendor client endpoints and they move.
   An issue saying "Codex stopped reporting today" is genuinely useful.
 - **Translations.** Strings go through `i18n()`/`qsTr()` already.
@@ -313,10 +349,10 @@ those earlier commits keeps their MIT rights to them; relicensing applies going
 forward, not retroactively.
 
 The provider logos are **not** covered by the GPL grant. They are trademarks of
-OpenAI, Anthropic, GitHub, and Mistral AI, used only to identify which service
-each row refers to, and excluded as an additional term under GPL-3.0 section
+their owners — OpenAI, Anthropic, GitHub, Mistral AI, and the others listed in
+`TRADEMARKS.md` — used only to identify which service each row refers to, and excluded as an additional term under GPL-3.0 section
 7(e). See [`TRADEMARKS.md`](TRADEMARKS.md) for the notice and
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for each file's origin.
 
 This project is not affiliated with, endorsed by, or sponsored by OpenAI,
-Anthropic, GitHub, or Mistral AI.
+Anthropic, GitHub, Mistral AI, or any other provider it reads.

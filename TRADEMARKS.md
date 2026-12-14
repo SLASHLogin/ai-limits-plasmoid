@@ -15,7 +15,8 @@ this project: the QML, the Python collector, the build files, and the
 documentation.
 
 It does **not** grant any right to use the trademarks, service marks, trade
-names, or logos of OpenAI, Anthropic, GitHub, or Mistral AI. Those belong to
+names, or logos of OpenAI, Anthropic, GitHub, Mistral AI, or any other
+provider whose mark is listed below. Those belong to
 their respective owners, and no such right is or can be granted here, because
 this project does not hold them.
 
