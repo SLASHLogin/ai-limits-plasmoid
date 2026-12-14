@@ -188,6 +188,9 @@
 - New: LiteLLM — personal and team budgets (USD) with reset, or month-to-
   date spend, from apiKey and baseUrl in providers.json (LITELLM_API_KEY,
   LITELLM_BASE_URL).
+- New: Bifrost — virtual-key budgets (USD) and token/request rate limits,
+  from apiKey and baseUrl in providers.json (BIFROST_API_KEY,
+  BIFROST_BASE_URL).
 
 ## 1.4.1
 
