@@ -169,7 +169,10 @@ Item {
     // line. Open charts start right after the text instead, so the gap to
     // the first chart matches the gap between charts.
     readonly property real summarySlack: Math.max(0, Math.floor((row.summaryHeight - summaryColumn.implicitHeight) / 2))
-    implicitHeight: row.summaryHeight + (row.showCharts ? row.chartsHeight - row.summarySlack : 0)
+    // What open charts add to the row, so the popup can leave them out of
+    // its own height: opening a row scrolls instead of resizing the popup.
+    readonly property int chartsExtra: row.showCharts ? row.chartsHeight - row.summarySlack : 0
+    implicitHeight: row.summaryHeight + row.chartsExtra
     Layout.fillWidth: true
     Layout.minimumHeight: implicitHeight
 

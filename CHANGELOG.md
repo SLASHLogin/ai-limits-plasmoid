@@ -28,7 +28,8 @@
   chevron marks rows that open. A window whose history does not yet span
   a visible stretch of it is zoomed to what was recorded, with the slice
   of the guide it covers (`87% left · pace 56% · last 45min`); under two
-  minutes of history it says `Collecting history`. When a window will run out before it resets,
+  minutes of history it says `Collecting history`. Opening a row scrolls
+  within the popup rather than resizing it. When a window will run out before it resets,
   the row says so: `Out ~14:20`.
 - New: service incidents. Providers with a public status page — OpenAI,
   Anthropic, GitHub, Gemini, Cursor, and a few more — are checked every
