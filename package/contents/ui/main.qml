@@ -787,7 +787,17 @@ PlasmoidItem {
         // Wide enough for the longest value a row carries — Mistral's two
         // counted windows read "API 25.5 / 25.5 · Vibe Code 197.8 / 255 left",
         // which already elided from the left at the old width.
-        implicitWidth: 470
+        //
+        // While the rows scroll, the popup grows by the scrollbar's gutter
+        // on the right instead of narrowing the rows, so nothing elides and
+        // the Refresh and Usage buttons stay in one column.
+        implicitWidth: 470 + popup.barGutter
+        // Extra right margin for the scrollbar's handle while it shows: the
+        // Breeze handle is 8 px drawn centred in a 21 px control, and a 28 px
+        // right margin leaves 10 px either side of it.
+        // Decided from whether the rows overflow the height cap, not from
+        // the bar's own visibility, which would feed back through the width.
+        readonly property int barGutter: root.popupChromeHeight + rowsColumn.implicitHeight > 480 ? 12 : 0
         // Tall enough for the rows, so the last row's Usage button is not
         // cut off; past 480 px further rows scroll.
         // The rows column's own height, so open burndowns and every row's
@@ -799,6 +809,7 @@ PlasmoidItem {
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 16
+            anchors.rightMargin: 16 + popup.barGutter
             spacing: 12
 
             RowLayout {
@@ -859,10 +870,11 @@ PlasmoidItem {
                 // scrolling is never meaningful; keeping the bar off also
                 // reclaims the height it would otherwise take from the rows.
                 QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
-                // The vertical bar lives in the popup's right margin, centred
-                // in it, rather than over the rows: the rows' Usage buttons
-                // then keep the right edge the Refresh button has, and the
-                // bar sits as far from them as from the popup's edge.
+                // The vertical bar lives in the popup's right margin, which
+                // widens by a gutter while it shows, rather than over the
+                // rows: the rows' Usage buttons keep the Refresh button's
+                // right edge, and the handle sits as far from them as from
+                // the popup's edge.
                 // The desktop style pads the content by the bar's width while
                 // the bar shows; with the bar out in the margin that padding
                 // only narrowed the viewport and clipped the Usage buttons.
@@ -870,14 +882,15 @@ PlasmoidItem {
                 leftPadding: 0
                 QQC2.ScrollBar.vertical: QQC2.ScrollBar {
                     parent: popup
-                    x: popup.width - 16 + Math.round((16 - width) / 2)
+                    // Centred in the right margin, gutter included.
+                    x: popup.width - Math.round((16 + popup.barGutter + width) / 2)
                     y: 16 + rowsView.y
                     height: rowsView.height
                 }
 
                 ColumnLayout {
                     id: rowsColumn
-                    width: popup.width - 32
+                    width: popup.width - 32 - popup.barGutter
                     spacing: 5
 
                     Repeater {
