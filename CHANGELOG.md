@@ -98,6 +98,9 @@
   SONIOX_ORG_API_KEY.
 - New: v0 — billing-cycle balance, API rate limit, and on-demand balance,
   from a v0 Platform API key in providers.json or V0_API_KEY.
+- New: Hugging Face — Inference Providers charges this month, ZeroGPU
+  quota, and prepaid credits, from `hf auth login`, HF_TOKEN, or a token
+  in providers.json.
 
 ## 1.4.1
 
