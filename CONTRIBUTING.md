@@ -27,6 +27,10 @@ payload is read, add a fixture rather than a live request.
 Before sending a change, please also check it by hand in a real panel:
 horizontal and vertical, light and dark, and with a provider signed out.
 
+If the change affects anything visible (the panel, its tooltip, the popup, or
+the settings page), attach a before and an after screenshot of the same view
+to the pull request, so the two can be compared directly.
+
 ## What CI checks
 
 Every pull request runs, with a read-only token and no access to repository
