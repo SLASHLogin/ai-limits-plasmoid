@@ -1,0 +1,7 @@
+[1mCodeRabbit Usage — current billing period[0m
+
+Organization  : Example Org
+Usage billing : inactive
+User          : example-user
+Your reviews  : 25
+Period resets : 2026-12-31

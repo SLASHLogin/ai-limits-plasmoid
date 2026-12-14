@@ -126,6 +126,8 @@
   Hermes Agent login (`hermes auth add nous`).
 - New: Muse Code — 5-hour and weekly subscription usage, from
   `TBH_CREDENTIAL_BACKEND=file muse login` or a pasted dca: token.
+- New: CodeRabbit — reviews this billing period and its reset date, from
+  the signed-in coderabbit CLI.
 
 ## 1.4.1
 
