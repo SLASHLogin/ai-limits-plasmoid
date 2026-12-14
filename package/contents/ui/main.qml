@@ -801,21 +801,28 @@ PlasmoidItem {
         readonly property int barGutter: rowsColumn.implicitHeight > rowsView.height + 1 ? 12 : 0
         // Tall enough for the rows, so the last row's Usage button is not
         // cut off; past 480 px further rows scroll.
-        // The rows column's own height, less whatever open burndowns add:
-        // opening a row scrolls within the popup rather than growing it,
-        // which a closed row would then not give back.
-        implicitHeight: Math.min(root.popupChromeHeight + rowsColumn.implicitHeight - popup.openChartsHeight, 480)
-        // Bumped whenever a row's open charts change height, so the sum
-        // below re-evaluates; Repeater.itemAt() is not itself a binding.
-        property int chartsRevision: 0
-        readonly property real openChartsHeight: {
-            popup.chartsRevision;
+        // The rows' closed height: opening a row scrolls within the popup
+        // rather than growing it. It is summed from each row's summary
+        // height, which opening and closing leave alone, and not derived
+        // from the column's live height: that lags a row's change by a
+        // step, and the popup grows with such a spike but never shrinks.
+        implicitHeight: Math.min(root.popupChromeHeight + popup.closedRowsHeight, 480)
+        // Bumped whenever a row is added, removed, or changes its summary
+        // height, so the sum re-evaluates; Repeater.itemAt() is not itself
+        // a binding.
+        property int rowsRevision: 0
+        readonly property real closedRowsHeight: {
+            popup.rowsRevision;
             var total = 0;
+            var count = 0;
             for (var index = 0; index < rowsRepeater.count; index++) {
                 var item = rowsRepeater.itemAt(index);
-                total += item ? item.chartsExtra : 0;
+                if (item) {
+                    total += item.summaryHeight;
+                    count++;
+                }
             }
-            return total;
+            return total + Math.max(0, count - 1) * rowsColumn.spacing;
         }
         Layout.minimumWidth: implicitWidth
         Layout.minimumHeight: implicitHeight
@@ -912,11 +919,13 @@ PlasmoidItem {
                     Repeater {
                         id: rowsRepeater
                         model: root.displayedProviders
+                        onItemAdded: popup.rowsRevision++
+                        onItemRemoved: popup.rowsRevision++
                         delegate: ProviderRow {
                             required property var modelData
                             provider: modelData
                             showPace: root.showPace
-                            onChartsExtraChanged: popup.chartsRevision++
+                            onSummaryHeightChanged: popup.rowsRevision++
                             expanded: !!root.expandedRows[String(modelData.id || "")]
                             onToggled: {
                                 var next = Object.assign({}, root.expandedRows);
