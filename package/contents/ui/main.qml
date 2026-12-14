@@ -888,6 +888,11 @@ PlasmoidItem {
                 // in it, rather than over the rows: the rows' Usage buttons
                 // then keep the right edge the Refresh button has, and the
                 // bar sits as far from them as from the popup's edge.
+                // The desktop style pads the content by the bar's width while
+                // the bar shows; with the bar out in the margin that padding
+                // only narrowed the viewport and clipped the Usage buttons.
+                rightPadding: 0
+                leftPadding: 0
                 QQC2.ScrollBar.vertical: QQC2.ScrollBar {
                     parent: popup
                     x: popup.width - 16 + Math.round((16 - width) / 2)
