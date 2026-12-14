@@ -202,6 +202,9 @@
 - New: Aixy — applicable key/user/team/project/org budgets (USD) with
   reset and 7-day key spend, from apiKey in providers.json (AIXY_API_KEY;
   optional baseUrl).
+- New: Wayfinder — local router health, 30-day requests and savings
+  (detail only), from wayfinder-router on PATH or baseUrl in
+  providers.json (WAYFINDER_GATEWAY_URL).
 
 ## 1.4.1
 

@@ -1,0 +1,5 @@
+{"period_days": 30, "unit": "usd", "priced": true, "requests": 1400, "estimated_requests": 0,
+ "tokens": 102800, "realized": 3.558, "baseline": 9.252, "saved": 5.694, "saved_pct": 61.5,
+ "by_route": {"cloud": {"requests": 400, "realized": 3.294, "baseline": 3.294, "saved": 0.0, "tokens": 36600},
+              "local": {"requests": 1000, "realized": 0.264, "baseline": 5.958, "saved": 5.694, "tokens": 66200}},
+ "by_key": {}, "price_table_version": "fixture"}
