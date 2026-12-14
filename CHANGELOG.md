@@ -237,6 +237,9 @@
 - New: Command Code — 5-hour and weekly limits, monthly USD credits and
   purchased credits, from an API key (COMMAND_CODE_API_KEY) or a pasted
   session cookie/token or browser cookies.
+- New: Qoder — big-model credits and Teams organization balance, from a
+  pasted Cookie header/cURL capture or browser cookies (qoder.com and
+  qoder.com.cn).
 
 ## 1.4.1
 
