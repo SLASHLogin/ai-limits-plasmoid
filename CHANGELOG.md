@@ -48,6 +48,9 @@
   cookies
 - New: Optionally read web sessions from Chrome, Chromium, Brave, Edge,
   Vivaldi and Opera
+- New: Cosmic AI — project input and output tokens against the plan
+  allowance, from a Personal Access Token and project ID
+  (apiKey/projectId, or COSMIC_TOKEN/COSMIC_PROJECT_ID).
 
 ## 1.4.1
 
