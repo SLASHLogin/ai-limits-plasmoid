@@ -211,6 +211,8 @@
 - New: ZenMux — rolling 5h and 7d quotas with reset and PAYG balance
   (USD), from a Management API key as apiKey in providers.json
   (ZENMUX_MANAGEMENT_API_KEY).
+- New: TrustedRouter — key spending limit (USD) and monthly spend, from
+  apiKey in providers.json (TRUSTEDROUTER_API_KEY).
 
 ## 1.4.1
 
