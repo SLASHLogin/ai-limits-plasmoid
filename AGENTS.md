@@ -39,13 +39,16 @@ plasmawindowed dev.slashlogin.ailimits                  # run standalone for tes
 ```
 
 After changing QML files, the installed widget needs a reload to pick them up.
-plasmashell caches compiled QML aggressively — use `plasmashell --replace`
-(not a systemd restart) to bust the cache:
+plasmashell caches compiled QML aggressively, so clear the cache before
+restarting it. Restart through its systemd user unit: a plasmashell started
+with `nohup plasmashell --replace &` from an agent's shell dies when that shell
+is cleaned up, and leaves the user without a panel or desktop.
 
 ```sh
-cp package/contents/ui/*.qml ~/.local/share/plasma/plasmoids/dev.slashlogin.ailimits/contents/ui/
+kpackagetool6 --type Plasma/Applet --upgrade package
 rm -rf ~/.cache/plasmashell/qmlcache
-nohup plasmashell --replace > /tmp/plasmashell-replace.log 2>&1 &
+systemctl --user restart plasma-plasmashell.service
+systemctl --user is-active plasma-plasmashell.service   # must print "active"
 ```
 
 ## Commit conventions
@@ -199,7 +202,8 @@ When the user asks to release:
 - The user **reviews visually** — they install and look at the widget after
   changes. Expect follow-up adjustments ("the margins are off", "too close",
   "make them the same size").
-- When the user says **"reload my installed widget"**, sync changed files to
-  the installed plasmoid and restart plasmashell with `--replace`.
+- When the user says **"reload my installed widget"**, upgrade the installed
+  plasmoid, clear the QML cache, and restart plasmashell through systemd as
+  above — then check it is running.
 - The user expects **minimal, focused changes** — do not refactor unrelated
   code.
