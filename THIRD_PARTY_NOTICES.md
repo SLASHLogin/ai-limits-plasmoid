@@ -11,6 +11,11 @@ sources below.
 | `copilot-symbolic.svg` | [Primer Octicons](https://github.com/primer/octicons), `mark-github-24` | MIT |
 | `mistral-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` | MIT |
 
+Icons of the providers read through provider modules:
+
+<!-- BEGIN provider-modules -->
+<!-- END provider-modules -->
+
 The MIT terms are compatible with GPL-3.0-or-later, so those three files are
 redistributed as part of this GPL work with their copyright notices intact.
 

@@ -28,6 +28,11 @@ this project does not hold them.
 | `package/contents/icons/copilot-symbolic.svg` | GitHub mark | GitHub, Inc. |
 | `package/contents/icons/mistral-symbolic.svg` | Mistral mark | Mistral AI |
 
+Marks of the providers read through provider modules:
+
+<!-- BEGIN provider-modules -->
+<!-- END provider-modules -->
+
 `codex-generic-symbolic.svg` depicts no one's mark. It is a neutral terminal
 glyph drawn for this project, covered by the GPL like any other source file,
 and is there for anyone who would rather not redistribute OpenAI's asset.

@@ -26,6 +26,10 @@ for suite in "$here/test_helper.py" "$here/test_vendor_parsing.py"; do
     python3 "$suite" || status=1
 done
 
+# One test file per provider module, plus the toolkit's own tests.
+echo "== providers/"
+python3 -m unittest discover -s "$here/providers" -p 'test_*.py' -t "$here/providers" || status=1
+
 echo "== verifying the guard is actually armed"
 python3 - <<'PY'
 import socket, sys

@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 SLASHLogin
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The provider toolkit, and how the helper loads and runs provider modules."""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from testkit import ROOT, ProviderTestCase, _helper, sdk
+
+HELPER = ROOT / "package/contents/tools/limit-widget-helper"
+
+
+class ValuesTest(unittest.TestCase):
+    def test_num(self):
+        self.assertEqual(sdk.num("12.5"), 12.5)
+        self.assertEqual(sdk.num("1,024"), 1024)
+        self.assertIsNone(sdk.num(True))
+        self.assertIsNone(sdk.num(float("nan")))
+        self.assertIsNone(sdk.num(-1))
+        self.assertEqual(sdk.num(-1, allow_negative=True), -1)
+
+    def test_iso(self):
+        self.assertEqual(sdk.iso("2026-12-01T00:00:00Z"), "2026-12-01T00:00:00+00:00")
+        self.assertEqual(sdk.iso(1764547200), "2025-12-01T00:00:00+00:00")
+        self.assertEqual(sdk.iso(1764547200000), "2025-12-01T00:00:00+00:00")
+        self.assertIsNone(sdk.iso("soon"))
+
+    def test_dig(self):
+        self.assertEqual(sdk.dig({"a": [{"b": 2}]}, "a", 0, "b"), 2)
+        self.assertIsNone(sdk.dig({"a": []}, "a", 0, "b"))
+
+    def test_period_label(self):
+        self.assertEqual(sdk.period_label(300), "5h")
+        self.assertEqual(sdk.period_label(10080), "7d")
+        self.assertEqual(sdk.period_label(120), "2h")
+        self.assertEqual(sdk.period_label(None, "Session"), "Session")
+
+
+class RecordsTest(unittest.TestCase):
+    def test_percent_window(self):
+        item = sdk.window("five_hour", "5h", remaining_percent=40, reset_at=1764547200)
+        self.assertEqual(item["used_percentage"], 60.0)
+        self.assertEqual(item["resetAt"], "2025-12-01T00:00:00+00:00")
+
+    def test_counted_window_needs_a_limit(self):
+        self.assertIsNone(sdk.window("x", "X", used=3))
+        self.assertIsNone(sdk.window("x", "X", used=3, limit=0))
+        item = sdk.window("x", "X", used=3, limit=10, currency="usd")
+        self.assertEqual((item["remaining"], item["currency"]), (7, "USD"))
+
+    def test_ok_without_values_is_unknown(self):
+        self.assertEqual(sdk.ok([None])["state"], "unknown")
+
+    def test_failure_by_status(self):
+        self.assertEqual(sdk.failure(sdk.Response(401))["state"], "unauthenticated")
+        self.assertEqual(sdk.failure(sdk.Response(403))["state"], "forbidden")
+        self.assertEqual(sdk.failure(sdk.Response(429))["state"], "rateLimited")
+        self.assertEqual(sdk.failure(sdk.Response(500))["state"], "error")
+        self.assertEqual(sdk.failure(sdk.Response(0, error="network request failed"))["state"], "error")
+
+    def test_helper_keeps_balances_and_currency(self):
+        helper = _helper()
+        spec = {"id": "x", "name": "X", "shortName": "X", "symbol": "s.svg", "url": "", "defaultDetail": ""}
+        record = helper.normalize(sdk.ok(
+            [sdk.window("m", "Month", used=2.5, limit=10, currency="USD")],
+            balances=[sdk.balance("credits", "Credits", -1.5, "USD"), {"amount": "no"}],
+        ), spec)
+        self.assertEqual(record["windows"][0]["currency"], "USD")
+        self.assertEqual(record["balances"], [{"id": "credits", "label": "Credits", "amount": -1.5, "currency": "USD"}])
+        only_balance = helper.normalize(sdk.ok(balances=[sdk.balance("b", "Balance", 3)]), spec)
+        self.assertEqual(only_balance["state"], "ok")
+
+
+class ContextTest(ProviderTestCase):
+    provider = ""
+
+    def test_secret_order(self):
+        ctx = self.context(config={"apiKey": " cfg "}, env={"K": "env"})
+        self.assertEqual(ctx.secret("apiKey", env=("K",)), "cfg")
+        ctx = self.context(env={"K": "env"})
+        self.assertEqual(ctx.secret("apiKey", env=("K",)), "env")
+        ctx = self.context(files={".config/x/key": "\n  filed  \nsecond\n"})
+        self.assertEqual(ctx.secret("apiKey", files=("~/.config/x/key",)), "filed")
+        self.assertIsNone(self.context().secret("apiKey", env=("K",)))
+
+    def test_pasted_cookie_wins_and_needs_a_session_cookie(self):
+        ctx = self.context(config={"cookie": "Cookie: a=1; session=2"}, browser_cookie="session=browser")
+        self.assertEqual(ctx.cookie(["x.com"], ["session"]), "a=1; session=2")
+        ctx = self.context(config={"cookie": "a=1"})
+        self.assertIsNone(ctx.cookie(["x.com"], ["session"]))
+
+    def test_browser_cookies_only_when_opted_in(self):
+        ctx = self.context(browser_cookie="session=b")
+        self.assertIsNone(ctx.cookie(["x.com"], ["session"]))
+        ctx = self.context(settings={"browserCookies": {"enabled": True}}, browser_cookie="session=b")
+        self.assertEqual(ctx.cookie(["x.com"], ["session"]), "session=b")
+        ctx = self.context(config={"cookieSource": "manual"}, settings={"browserCookies": {"enabled": True}},
+                           browser_cookie="session=b")
+        self.assertIsNone(ctx.cookie(["x.com"], ["session"]))
+
+    def test_request_builds_headers_and_body(self):
+        ctx = self.context(routes={"POST https://example.com/q": {"ok": True}})
+        response = ctx.post("https://example.com/q", json_body={"a": 1}, bearer="t", params={"x": "1 2"})
+        self.assertEqual(response.data, {"ok": True})
+        sent = self.transport.requests[0]
+        self.assertEqual(sent["url"], "https://example.com/q?x=1+2")
+        self.assertEqual(sent["body"], b'{"a":1}')
+        self.assertEqual(sent["headers"]["Authorization"], "Bearer t")
+
+    def test_run_uses_the_runner(self):
+        ctx = self.context(commands={"tool usage --json": (0, {"left": 3})})
+        result = ctx.run(["tool", "usage", "--json"])
+        self.assertEqual(json.loads(result.stdout), {"left": 3})
+        self.assertEqual(ctx.which("tool"), "/usr/bin/tool")
+        self.assertIsNone(ctx.run(["missing"]))
+
+
+class LoaderTest(unittest.TestCase):
+    """The helper's side: discovery, parallel fetch, and absent rows."""
+
+    def run_helper(self, modules, providers_json=None, extra_env=None):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            directory = base / "providers"
+            directory.mkdir()
+            for name in ("__init__.py", "_sdk.py", "_cookies.py"):
+                (directory / name).write_text((ROOT / "package/contents/tools/providers" / name).read_text())
+            for name, source in modules.items():
+                (directory / f"{name}.py").write_text(source)
+            config = base / "config"
+            (config / "limit-widget").mkdir(parents=True)
+            if providers_json is not None:
+                (config / "limit-widget/providers.json").write_text(json.dumps(providers_json))
+            env = os.environ.copy()
+            env.update({
+                "XDG_CONFIG_HOME": str(config),
+                "LIMIT_WIDGET_PROVIDERS_DIR": str(directory),
+                "LIMIT_WIDGET_CODEXBAR": str(base / "no-codexbar"),
+                "HOME": str(base),
+            })
+            env.pop("LIMIT_WIDGET_DISABLE_AUTO", None)
+            env.update(extra_env or {})
+            completed = subprocess.run([sys.executable, str(HELPER), "--json"], env=env, capture_output=True,
+                                       text=True, timeout=60, check=True)
+            return {p["id"]: p for p in json.loads(completed.stdout)["providers"]}
+
+    MODULE = (
+        "from ._sdk import ok, window\n"
+        "SPEC = {'id': '%s', 'name': 'Demo', 'url': 'https://example.com', 'defaultDetail': 'Set it up'}\n"
+        "def fetch(ctx):\n"
+        "    if not ctx.secret('apiKey'):\n"
+        "        return None\n"
+        "    return ok([window('m', 'Month', used=1, limit=4)])\n"
+    )
+
+    def test_unconfigured_module_has_no_row(self):
+        rows = self.run_helper({"demo": self.MODULE % "demo"})
+        self.assertNotIn("demo", rows)
+        self.assertIn("codex", rows)
+
+    def test_configured_module_reports(self):
+        rows = self.run_helper({"demo": self.MODULE % "demo"}, {"providers": {"demo": {"apiKey": "k"}}})
+        self.assertEqual(rows["demo"]["state"], "ok")
+        self.assertEqual(rows["demo"]["windows"][0]["remaining"], 3)
+        self.assertEqual(rows["demo"]["symbol"], "codex-generic-symbolic.svg")
+
+    def test_named_but_unconfigured_module_reads_not_configured(self):
+        rows = self.run_helper({"demo": self.MODULE % "demo"}, {"providers": {"demo": {"apiKye": "typo"}}})
+        self.assertEqual(rows["demo"]["state"], "unsupported")
+        self.assertEqual(rows["demo"]["detail"], "Set it up")
+
+    def test_disabled_module_is_skipped(self):
+        rows = self.run_helper({"demo": self.MODULE % "demo"}, {"providers": {"demo": {"apiKey": "k", "enabled": False}}})
+        self.assertNotIn("demo", rows)
+
+    def test_crashing_and_broken_modules_are_contained(self):
+        crashing = self.MODULE.replace("return ok(", "raise RuntimeError('boom'); return ok(") % "crash"
+        rows = self.run_helper(
+            {"crash": crashing, "broken": "this is not python", "native": self.MODULE % "codex"},
+            {"providers": {"crash": {"apiKey": "k"}}},
+        )
+        self.assertEqual(rows["crash"]["state"], "error")
+        self.assertNotIn("broken", rows)
+        # A module may not take over a native collector's id.
+        self.assertEqual(rows["codex"]["name"], "ChatGPT")
+
+    def test_disable_auto_skips_module_fetches(self):
+        rows = self.run_helper({"demo": self.MODULE % "demo"}, {"providers": {"demo": {"apiKey": "k"}}},
+                               {"LIMIT_WIDGET_DISABLE_AUTO": "1"})
+        self.assertEqual(rows["demo"]["state"], "unsupported")
+
+    def test_list_providers(self):
+        completed = subprocess.run([sys.executable, str(HELPER), "--list-providers"], capture_output=True,
+                                   text=True, timeout=60, check=True)
+        self.assertIn("codex", completed.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

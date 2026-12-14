@@ -1,0 +1,577 @@
+# SPDX-FileCopyrightText: 2026 SLASHLogin
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The toolkit every provider module is written against.
+
+A provider module is one file in this directory exporting:
+
+    SPEC = {
+        "id": "openrouter",            # CodexBar's provider id, so the
+                                       # optional CodexBar rows dedupe
+        "name": "OpenRouter",          # short, as the popup shows it
+        "shortName": "O",
+        "symbol": "openrouter-symbolic.svg",   # in contents/icons/
+        "url": "https://openrouter.ai/settings/credits",
+        "defaultDetail": "Add an OpenRouter API key to read usage",
+        "auth": "api",                 # api | oauth | cli | local | web
+        "setup": "apiKey in providers.json, or OPENROUTER_API_KEY",
+        "source": "GET /api/v1/key and /api/v1/credits",
+    }
+
+    def fetch(ctx: Context) -> dict | None: ...
+
+fetch() returns None when the provider is simply not set up on this machine
+(no key, no login, no CLI): the row is then left out entirely, so a hundred
+supported providers do not become a hundred "not configured" rows. Anything
+else is a record built with ok() / unauthenticated() / error() and friends.
+
+Everything a module touches outside itself goes through the Context: the
+network, environment variables, files, subprocesses, and cookies. Tests swap
+those for fakes, so a module never needs patching to be tested and a test can
+never reach a real vendor.
+
+Standard library only. Credentials never leave the collector: a record holds
+numbers and short labels, never a key, token, or cookie.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import shutil
+import subprocess
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable, Iterable, Mapping, Sequence
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+TIMEOUT_SECONDS = 8
+COMMAND_TIMEOUT_SECONDS = 20
+USER_AGENT = "limit-widget/0.3"
+
+# --- values ------------------------------------------------------------------
+
+
+def num(value: Any, *, allow_negative: bool = False) -> int | float | None:
+    """A finite number, accepting numeric strings ("12.5"); else None.
+
+    Negative values are refused unless asked for: a negative remaining or used
+    figure is a parse error for a quota, but a legitimate prepaid balance.
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, str):
+        text = value.strip().replace(",", "")
+        if not text:
+            return None
+        try:
+            value = float(text) if any(c in text for c in ".eE") else int(text)
+        except ValueError:
+            return None
+    if not isinstance(value, (int, float)):
+        return None
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if value < 0 and not allow_negative:
+        return None
+    return value
+
+
+def dig(value: Any, *path: Any) -> Any:
+    """Walk dicts by key and lists by index; None as soon as a step is missing."""
+    for step in path:
+        if isinstance(step, int) and isinstance(value, list):
+            if -len(value) <= step < len(value):
+                value = value[step]
+                continue
+            return None
+        if isinstance(value, dict) and step in value:
+            value = value[step]
+            continue
+        return None
+    return value
+
+
+def iso(value: Any) -> str | None:
+    """An ISO-8601 UTC timestamp from an ISO string or epoch seconds/ms."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        if text.isdigit():
+            return iso(int(text))
+        try:
+            parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc).isoformat()
+    number = num(value)
+    if number is None:
+        return None
+    # Anything past the year 33658 in seconds is a millisecond timestamp.
+    if number > 1e12:
+        number = number / 1000.0
+    try:
+        return datetime.fromtimestamp(float(number), timezone.utc).isoformat()
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def clamp_percent(value: Any) -> float | None:
+    number = num(value, allow_negative=True)
+    if number is None:
+        return None
+    return float(min(100.0, max(0.0, number)))
+
+
+# --- records -------------------------------------------------------------------
+
+PERIOD_LABELS = ((300, "5h"), (1440, "1d"), (10080, "7d"), (43200, "30d"))
+
+
+def period_label(minutes: Any, fallback: str = "Window") -> str:
+    """The label this widget uses for a window of a given length: 5h, 7d."""
+    value = num(minutes)
+    if value is None or value <= 0:
+        return fallback
+    for known, label in PERIOD_LABELS:
+        if abs(value - known) < 1:
+            return label
+    if value < 60:
+        return f"{int(round(value))}m"
+    if value < 1440:
+        return f"{int(round(value / 60))}h"
+    return f"{int(round(value / 1440))}d"
+
+
+def window(
+    id: str,
+    label: str,
+    *,
+    used_percent: Any = None,
+    remaining_percent: Any = None,
+    used: Any = None,
+    remaining: Any = None,
+    limit: Any = None,
+    reset_at: Any = None,
+    unit: str | None = None,
+    currency: str | None = None,
+) -> dict[str, Any] | None:
+    """One usage window, or None when the numbers do not define one.
+
+    Give a percentage (used_percent or remaining_percent, 0-100), or two of
+    used / remaining / limit. Nothing is guessed: a window without a positive
+    limit is not a window, so the applet shows "—" instead of a fake value.
+    """
+    reset = iso(reset_at)
+    if used_percent is not None or remaining_percent is not None:
+        if used_percent is not None:
+            used_value = clamp_percent(used_percent)
+        else:
+            remaining_value = clamp_percent(remaining_percent)
+            used_value = None if remaining_value is None else 100.0 - remaining_value
+        if used_value is None:
+            return None
+        return {
+            "id": id,
+            "label": label,
+            "unit": "percent",
+            "used_percentage": used_value,
+            "resetAt": reset,
+        }
+
+    limit_value = num(limit)
+    used_value = num(used)
+    remaining_value = num(remaining)
+    if limit_value is None or limit_value <= 0:
+        return None
+    if remaining_value is None and used_value is not None:
+        remaining_value = max(0, limit_value - used_value)
+    if remaining_value is None:
+        return None
+    if used_value is None:
+        used_value = max(0, limit_value - remaining_value)
+    record: dict[str, Any] = {
+        "id": id,
+        "label": label,
+        "unit": unit if unit in {"percent", "count"} else "count",
+        "remaining": remaining_value,
+        "limit": limit_value,
+        "used": used_value,
+        "resetAt": reset,
+    }
+    if currency:
+        record["currency"] = currency.upper()
+    return record
+
+
+def balance(id: str, label: str, amount: Any, currency: str | None = None, *, unit: str | None = None) -> dict[str, Any] | None:
+    """A prepaid balance or credit count with no allowance to divide it by.
+
+    `currency` is an ISO code (USD, EUR, CNY); `unit` names a non-currency
+    credit ("credits", "points"). Negative balances are kept: X API and some
+    gateways report overdrafts.
+    """
+    value = num(amount, allow_negative=True)
+    if value is None:
+        return None
+    record: dict[str, Any] = {"id": id, "label": label, "amount": value}
+    if currency:
+        record["currency"] = currency.upper()
+    if unit:
+        record["unit"] = unit
+    return record
+
+
+def ok(
+    windows: Iterable[dict[str, Any] | None] = (),
+    *,
+    balances: Iterable[dict[str, Any] | None] = (),
+    detail: str | None = None,
+    source_url: str | None = None,
+) -> dict[str, Any]:
+    """A successful read. Empty windows and balances are dropped."""
+    record: dict[str, Any] = {
+        "state": "ok",
+        "windows": [item for item in windows if item],
+        "balances": [item for item in balances if item],
+    }
+    if detail:
+        record["detail"] = detail
+    if source_url:
+        record["sourceUrl"] = source_url
+    if not record["windows"] and not record["balances"]:
+        record["state"] = "unknown"
+        record.setdefault("detail", "No usage data in the response")
+    return record
+
+
+def unauthenticated(detail: str) -> dict[str, Any]:
+    return {"state": "unauthenticated", "detail": detail}
+
+
+def forbidden(detail: str) -> dict[str, Any]:
+    return {"state": "forbidden", "detail": detail}
+
+
+def rate_limited(detail: str = "Rate limited; try again later") -> dict[str, Any]:
+    return {"state": "rateLimited", "detail": detail}
+
+
+def error(detail: str) -> dict[str, Any]:
+    return {"state": "error", "detail": detail}
+
+
+def failure(response: "Response", what: str = "Usage request") -> dict[str, Any]:
+    """The record for a response that did not succeed, by HTTP status."""
+    if response.error:
+        return error(f"{what} failed: {response.error}")
+    if response.status in (401, 419):
+        return unauthenticated("Credential rejected; update it in providers.json")
+    if response.status == 403:
+        return forbidden("Credential lacks permission to read usage")
+    if response.status == 429:
+        return rate_limited()
+    return error(f"{what} failed (HTTP {response.status})")
+
+
+# --- transport ---------------------------------------------------------------
+
+
+@dataclass
+class Response:
+    status: int
+    body: bytes = b""
+    headers: dict[str, str] = field(default_factory=dict)
+    error: str | None = None
+    url: str = ""
+
+    @property
+    def ok(self) -> bool:
+        return self.error is None and 200 <= self.status < 300
+
+    @property
+    def text(self) -> str:
+        return self.body.decode("utf-8", errors="replace")
+
+    @property
+    def data(self) -> Any:
+        """The body as JSON, or None when it is not JSON."""
+        try:
+            return json.loads(self.body) if self.body else None
+        except (ValueError, TypeError):
+            return None
+
+    def header(self, name: str) -> str | None:
+        lowered = name.lower()
+        for key, value in self.headers.items():
+            if key.lower() == lowered:
+                return value
+        return None
+
+
+Transport = Callable[[str, str, Mapping[str, str], "bytes | None", float], Response]
+
+
+def urllib_transport(method: str, url: str, headers: Mapping[str, str], body: bytes | None, timeout: float) -> Response:
+    if not url.startswith(("https://", "http://")):
+        return Response(0, error="Refusing a non-HTTP URL", url=url)
+    request = Request(url, headers=dict(headers), method=method, data=body)
+    try:
+        with urlopen(request, timeout=timeout) as response:
+            return Response(response.status, response.read(), dict(response.headers.items()), url=url)
+    except HTTPError as failure_response:
+        try:
+            payload = failure_response.read()
+        except OSError:
+            payload = b""
+        headers_out = dict(failure_response.headers.items()) if failure_response.headers else {}
+        return Response(failure_response.code, payload, headers_out, url=url)
+    except (OSError, URLError, TimeoutError, ValueError):
+        return Response(0, error="network request failed", url=url)
+
+
+@dataclass
+class CommandResult:
+    returncode: int
+    stdout: str
+    stderr: str
+
+
+Runner = Callable[[Sequence[str], float, "str | None", "Mapping[str, str] | None"], "CommandResult | None"]
+
+
+def subprocess_runner(argv: Sequence[str], timeout: float, stdin: str | None, env: Mapping[str, str] | None) -> CommandResult | None:
+    try:
+        completed = subprocess.run(
+            list(argv),
+            input=stdin,
+            stdin=None if stdin is not None else subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=timeout,
+            check=False,
+            env=dict(env) if env is not None else None,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return CommandResult(completed.returncode, completed.stdout, completed.stderr)
+
+
+# --- the context -------------------------------------------------------------
+
+
+def strip_cookie_prefix(value: str) -> str:
+    text = value.strip()
+    if text.lower().startswith("cookie:"):
+        text = text[len("cookie:"):].strip()
+    return text
+
+
+def cookie_pairs(header: str) -> dict[str, str]:
+    pairs: dict[str, str] = {}
+    for part in header.split(";"):
+        name, sep, value = part.strip().partition("=")
+        if sep and name:
+            pairs[name.strip()] = value.strip()
+    return pairs
+
+
+class Context:
+    """What a provider module may touch. One instance per provider per run."""
+
+    def __init__(
+        self,
+        provider_id: str,
+        config: Mapping[str, Any] | None = None,
+        *,
+        settings: Mapping[str, Any] | None = None,
+        transport: Transport | None = None,
+        runner: Runner | None = None,
+        env: Mapping[str, str] | None = None,
+        home: Path | None = None,
+        which: Callable[[str], str | None] | None = None,
+        cookie_reader: Callable[[Sequence[str], Sequence[str]], str | None] | None = None,
+        now: Callable[[], datetime] | None = None,
+    ) -> None:
+        self.provider_id = provider_id
+        # This provider's entry in providers.json.
+        self.config: dict[str, Any] = dict(config or {})
+        # The file's global settings, e.g. {"browserCookies": {...}}.
+        self.settings: dict[str, Any] = dict(settings or {})
+        self._transport = transport or urllib_transport
+        self._runner = runner or subprocess_runner
+        self.env: Mapping[str, str] = env if env is not None else os.environ
+        self.home = home or Path.home()
+        self._which = which or shutil.which
+        self._cookie_reader = cookie_reader
+        self._now = now or (lambda: datetime.now(timezone.utc))
+
+    # -- paths --------------------------------------------------------------
+
+    def _xdg(self, variable: str, default: str) -> Path:
+        value = self.env.get(variable, "")
+        return Path(value) if value and Path(value).is_absolute() else self.home / default
+
+    @property
+    def config_home(self) -> Path:
+        return self._xdg("XDG_CONFIG_HOME", ".config")
+
+    @property
+    def data_home(self) -> Path:
+        return self._xdg("XDG_DATA_HOME", ".local/share")
+
+    @property
+    def state_home(self) -> Path:
+        return self._xdg("XDG_STATE_HOME", ".local/state")
+
+    @property
+    def cache_home(self) -> Path:
+        return self._xdg("XDG_CACHE_HOME", ".cache")
+
+    def path(self, value: str | Path) -> Path:
+        """Expand "~/" against this context's home."""
+        text = str(value)
+        if text == "~" or text.startswith("~/"):
+            return self.home / text[2:]
+        return Path(text)
+
+    def read_text(self, value: str | Path) -> str | None:
+        try:
+            return self.path(value).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return None
+
+    def read_json(self, value: str | Path) -> Any:
+        text = self.read_text(value)
+        if text is None:
+            return None
+        try:
+            return json.loads(text)
+        except (ValueError, TypeError):
+            return None
+
+    def now(self) -> datetime:
+        return self._now()
+
+    # -- configuration and secrets -----------------------------------------
+
+    def setting(self, key: str, env: Sequence[str] = (), default: Any = None) -> Any:
+        """A provider setting: providers.json first, then the environment."""
+        value = self.config.get(key)
+        if isinstance(value, str):
+            value = value.strip()
+        if value not in (None, ""):
+            return value
+        for name in env:
+            candidate = self.env.get(name, "").strip()
+            if candidate:
+                return candidate
+        return default
+
+    def secret(self, key: str = "apiKey", env: Sequence[str] = (), files: Sequence[str | Path] = ()) -> str | None:
+        """A credential: providers.json, then environment variables, then the
+        first non-empty line of a key file. Never logged, never returned."""
+        value = self.setting(key, env)
+        if isinstance(value, str) and value:
+            return value
+        for candidate in files:
+            text = self.read_text(candidate)
+            if text:
+                line = text.strip().splitlines()[0].strip() if text.strip() else ""
+                if line:
+                    return line
+        return None
+
+    def cookie(self, domains: Sequence[str], required: Sequence[str] = (), *, env: Sequence[str] = ()) -> str | None:
+        """A Cookie header for the given domains.
+
+        A pasted header ("cookie" in providers.json, or an env var) always
+        wins. Otherwise, and only when the user has opted in with
+        {"browserCookies": {"enabled": true}}, the cookies are read from the
+        local browser profiles. `required` lists cookie names, any one of which
+        must be present for the header to count as a session.
+        """
+        source = str(self.config.get("cookieSource", "auto")).lower()
+        if source == "off":
+            return None
+        pasted = self.setting("cookie", env)
+        if isinstance(pasted, str) and pasted:
+            header = strip_cookie_prefix(pasted)
+            if not required or any(name in cookie_pairs(header) for name in required):
+                return header
+            return None
+        if source == "manual":
+            return None
+        if not self.browser_cookies_enabled() or self._cookie_reader is None:
+            return None
+        header = self._cookie_reader(list(domains), list(required))
+        if header and (not required or any(name in cookie_pairs(header) for name in required)):
+            return header
+        return None
+
+    def browser_cookies_enabled(self) -> bool:
+        preference = self.settings.get("browserCookies")
+        return isinstance(preference, dict) and preference.get("enabled") is True
+
+    # -- network ------------------------------------------------------------
+
+    def request(
+        self,
+        url: str,
+        *,
+        method: str = "GET",
+        headers: Mapping[str, str] | None = None,
+        json_body: Any = None,
+        form: Mapping[str, Any] | None = None,
+        data: bytes | None = None,
+        params: Mapping[str, Any] | None = None,
+        bearer: str | None = None,
+        timeout: float = TIMEOUT_SECONDS,
+    ) -> Response:
+        merged: dict[str, str] = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+        if bearer:
+            merged["Authorization"] = f"Bearer {bearer}"
+        body = data
+        if json_body is not None:
+            body = json.dumps(json_body, separators=(",", ":")).encode("utf-8")
+            merged["Content-Type"] = "application/json"
+        elif form is not None:
+            body = urlencode(form).encode("utf-8")
+            merged["Content-Type"] = "application/x-www-form-urlencoded"
+        merged.update(headers or {})
+        if params:
+            url = url + ("&" if "?" in url else "?") + urlencode(params)
+        return self._transport(method.upper(), url, merged, body, timeout)
+
+    def get(self, url: str, **kwargs: Any) -> Response:
+        return self.request(url, method="GET", **kwargs)
+
+    def post(self, url: str, **kwargs: Any) -> Response:
+        return self.request(url, method="POST", **kwargs)
+
+    # -- processes ------------------------------------------------------------
+
+    def which(self, name: str) -> str | None:
+        return self._which(name)
+
+    def run(
+        self,
+        argv: Sequence[str],
+        *,
+        timeout: float = COMMAND_TIMEOUT_SECONDS,
+        stdin: str | None = None,
+        env: Mapping[str, str] | None = None,
+    ) -> CommandResult | None:
+        """Run a program without a shell. None when it cannot be started."""
+        if not argv:
+            return None
+        return self._runner(list(argv), timeout, stdin, env)

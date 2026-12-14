@@ -12,6 +12,24 @@ five-hour window plus a seven-day window where available.
 | GitHub Copilot | `gh api copilot_internal/user`, using GitHub CLI's credential store | Premium-interaction remaining / entitlement and monthly reset | `copilot_internal/user` is used by current clients but is not documented as a public REST endpoint. |
 | Mistral Vibe | Opt-in Cookie header in `providers.json`, then `GET https://admin.mistral.ai/subscription`, with the console's `billing.vibeUsage` route as fallback | Both monthly allowances a plan includes — API and Vibe Code — remaining / budget in EUR | The allowances answer a browser session only; the pasted cookie expires. |
 
+## Provider modules
+
+Every other provider is a module in `package/contents/tools/providers/`. A
+module whose credential is not found gets no row at all, so only the
+providers you set up appear. Credentials go in
+`~/.config/limit-widget/providers.json` (keep it `0600`) under the provider's
+id, or in the listed environment variable:
+
+```json
+{ "providers": { "openrouter": { "apiKey": "sk-or-…" } } }
+```
+
+`limit-widget-helper --list-providers` prints every supported provider with
+its setup. A provider can be switched off with `"enabled": false`.
+
+<!-- BEGIN provider-modules -->
+<!-- END provider-modules -->
+
 Official usage pages remain available from each popup row:
 
 - [ChatGPT usage](https://chatgpt.com/settings/usage)

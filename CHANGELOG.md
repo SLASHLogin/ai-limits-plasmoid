@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0
+
+- New: providers beyond the built-in four are modules in
+  `contents/tools/providers/`, one file each, sharing a small toolkit for
+  credentials, requests, and records. They are read in parallel, and a
+  provider with nothing set up on the machine gets no row at all, so
+  supporting many providers costs nothing to someone who uses few.
+  `limit-widget-helper --list-providers` lists them with their setup.
+
 ## 1.4.1
 
 - Fixed: a Codex login whose refresh token CLIProxyAPI had already rotated

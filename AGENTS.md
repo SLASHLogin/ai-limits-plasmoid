@@ -12,7 +12,10 @@ package; the UI is QML.
 
 ```
 package/contents/
-├── tools/limit-widget-helper     # Python collector (single file)
+├── tools/limit-widget-helper     # Python collector: entry point + 4 native providers
+├── tools/providers/              # One module per further provider (SPEC + fetch)
+│   ├── _sdk.py                   # Context, records, HTTP/CLI/cookie access
+│   └── _cookies.py               # Opt-in browser cookie import
 ├── ui/main.qml                   # PlasmoidItem — panel + popup
 ├── ui/ProviderRow.qml            # One provider row (popup)
 ├── ui/config/ConfigGeneral.qml   # Settings page (KCM.SimpleKCM)
@@ -23,7 +26,8 @@ tests/
 ├── run-offline.sh                # Test runner (network blocked)
 ├── test_helper.py                # Collector unit tests
 ├── test_vendor_parsing.py        # Vendor response fixture tests
-└── fixtures/                     # Recorded vendor JSON responses
+├── providers/                    # testkit.py + test_<id>.py per provider module
+└── fixtures/                     # Recorded vendor responses (providers/<id>/ for modules)
 ```
 
 ## Build, test, install
@@ -135,8 +139,15 @@ These are hard-won preferences from iterative visual review. Respect them.
 
 ## Helper / collector conventions
 
-- The collector is **one Python file**: `package/contents/tools/limit-widget-helper`.
-- Each provider is a self-contained function returning normalized windows.
+- The entry point is `package/contents/tools/limit-widget-helper`. Codex,
+  Claude, Copilot, and Mistral live in it; every other provider is one module
+  in `package/contents/tools/providers/`, written against `_sdk.py`.
+- A provider module returns `None` when nothing is set up on the machine, and
+  then gets no row at all. Only providers the user configured appear.
+- Module ids are **CodexBar's provider ids**, so the optional CodexBar rows
+  dedupe against them.
+- Stdlib only. Everything external (network, env, files, subprocesses,
+  cookies) goes through the `Context`, which tests replace with fakes.
 - `limits.json` is a **fallback only** — a live sign-in always wins. A snapshot
   must never shadow live values.
 - Unknown values stay `—`; never substitute zero.
@@ -148,13 +159,16 @@ These are hard-won preferences from iterative visual review. Respect them.
 
 ## Adding a provider
 
-1. Add a spec to `PROVIDERS` in `package/contents/tools/limit-widget-helper`.
-2. Return windows through `normalize_window`, with `unit` set to `"percent"`
-   or `"count"`.
-3. Add a symbolic 24px SVG to `package/contents/icons/` and record its source
-   and license in `THIRD_PARTY_NOTICES.md`.
-4. Cover the new source in `tests/test_helper.py` with a fixture, not a live
-   request.
+1. Add `package/contents/tools/providers/<id>.py` with a `SPEC` and
+   `fetch(ctx)`; see `_sdk.py` and `openrouter.py` for the shape.
+2. Build windows with `window(...)` and prepaid amounts with `balance(...)`.
+   Never invent a number: no limit means no window.
+3. Add a symbolic 24px SVG to `package/contents/icons/` (Lobe Icons, MIT,
+   when it has the mark; otherwise use `codex-generic-symbolic.svg`) and
+   record its source and license in `THIRD_PARTY_NOTICES.md` and the mark
+   in `TRADEMARKS.md`.
+4. Add `tests/providers/test_<id>.py` using `testkit.ProviderTestCase`, with
+   fixtures in `tests/fixtures/providers/<id>/` — never a live request.
 5. Update `docs/provider-support.md`, `README.md`, and `CHANGELOG.md`.
 
 ## Testing
