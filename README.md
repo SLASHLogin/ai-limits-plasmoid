@@ -244,6 +244,7 @@ it, add to `providers.json`:
 Open the widget's settings (**Configure AI Limits…**). There you can:
 
 - switch providers off and reorder them;
+- show usage as used instead of remaining;
 - hide providers with no usage yet from the panel;
 - show only the provider closest to running out, or icons with level bars;
 - set the warning threshold for notifications, or turn notifications off;

@@ -14,6 +14,7 @@ KCM.SimpleKCM {
     property alias cfg_refreshInterval: refreshInterval.value
     property alias cfg_showUnsupported: showUnsupported.checked
     property alias cfg_hideEmptyProviders: hideEmptyProviders.checked
+    property alias cfg_showUsed: showUsed.checked
     property alias cfg_showExhaustedReset: showExhaustedReset.checked
     property alias cfg_exhaustedShowsPercent: exhaustedShowsPercent.checked
     property alias cfg_showPace: showPace.checked
@@ -142,8 +143,13 @@ KCM.SimpleKCM {
         }
 
         QQC2.CheckBox {
-            id: showExhaustedReset
+            id: showUsed
             Kirigami.FormData.label: i18n("Display:")
+            text: i18n("Show usage as used instead of remaining")
+        }
+
+        QQC2.CheckBox {
+            id: showExhaustedReset
             text: i18n("Show the closest reset when a rolling window is exhausted")
             checked: true
         }

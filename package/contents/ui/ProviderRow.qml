@@ -16,6 +16,8 @@ Item {
     // its closest reset, e.g. "R 5H 14:30". Empty means no hint.
     property string resetHint: ""
     property bool showPace: true
+    // Show consumption instead of the allowance left.
+    property bool showUsed: false
     // Whether the burndown charts under the summary are open. The applet
     // owns the state, so the popup can size itself to the open rows.
     property bool expanded: false
@@ -34,19 +36,19 @@ Item {
         && typeof provider.limit === "number"
         && provider.limit > 0
     readonly property real ratio: hasValue
-        ? Math.max(0, Math.min(1, provider.remaining / provider.limit))
+        ? row.fillRatio(provider)
         : 0
     // One gauge per window, so a multi-window provider gets a bar per window
     // instead of a single bar that only describes the first one. Each carries
     // its fill ratio and, where the window's span is known, the share an even
-    // pace would have left by now (-1 when unknown).
+    // pace would sit at now (-1 when unknown).
     readonly property var gauges: {
         var list = [];
         for (var index = 0; index < row.windows.length; index++) {
             var item = row.windows[index];
             if (typeof item.remaining === "number" && typeof item.limit === "number" && item.limit > 0) {
                 list.push({
-                    ratio: Math.max(0, Math.min(1, item.remaining / item.limit)),
+                    ratio: row.fillRatio(item),
                     pace: row.showPace ? row.evenPace(item) : -1
                 });
             }
@@ -55,6 +57,30 @@ Item {
             list.push({ ratio: row.ratio, pace: -1 });
         }
         return list;
+    }
+
+    // The share a gauge fills: what is left, or in used mode what was consumed.
+    function fillRatio(item) {
+        var left = Math.max(0, Math.min(1, item.remaining / item.limit));
+        if (!row.showUsed) {
+            return left;
+        }
+        return row.isPercentWindow(item) && typeof item.usedPercentage === "number"
+            ? Math.max(0, Math.min(1, item.usedPercentage / 100))
+            : 1 - left;
+    }
+
+    // Consumption in the window's own unit. Claude and Codex report it
+    // directly; a counted or currency quota derives it from what is left.
+    // Without both numbers it stays unknown rather than becoming zero.
+    function usedValue(item) {
+        if (row.isPercentWindow(item) && typeof item.usedPercentage === "number") {
+            return Math.max(0, Math.min(100, item.usedPercentage));
+        }
+        if (typeof item.remaining !== "number" || typeof item.limit !== "number") {
+            return null;
+        }
+        return Math.max(0, Math.min(item.limit, item.limit - item.remaining));
     }
 
     // Parse an ISO timestamp string to a Date, trimming >3 fractional digits.
@@ -84,9 +110,9 @@ Item {
         return NaN;
     }
 
-    // The share of a window an even pace leaves at this moment: 1 at the
-    // start, 0 at the reset. Rolling windows know their length; monthly
-    // allowances started one calendar month before their reset.
+    // The share of a window an even pace sits at now: 1 at the start and 0 at
+    // the reset in remaining mode, or 0 to 1 in used mode. Rolling windows know
+    // their length; monthly allowances started one calendar month before their reset.
     function evenPace(item) {
         var reset = item ? row.parseIsoDate(item.resetAt) : null;
         if (!reset) {
@@ -101,7 +127,8 @@ Item {
         if (now <= start || now >= end) {
             return -1;
         }
-        return (end - now) / (end - start);
+        var left = (end - now) / (end - start);
+        return row.showUsed ? 1 - left : left;
     }
 
     // The span a window runs over, for its burndown: { start, end, guide }.
@@ -215,7 +242,6 @@ Item {
     Layout.fillWidth: true
     Layout.minimumHeight: implicitHeight
 
-    // Every value in the widget means allowance left, never consumption.
     function formatValue(value) {
         if (typeof value !== "number" || !isFinite(value)) {
             return "—";
@@ -255,13 +281,14 @@ Item {
     }
 
     function windowValue(item) {
+        var value = row.showUsed ? row.usedValue(item) : item.remaining;
         if (row.isPercentWindow(item)) {
-            return row.formatValue(item.remaining) + "%";
+            return row.formatValue(value) + "%";
         }
         if (item.currency) {
-            return row.money(item.remaining, item.currency) + " / " + row.money(item.limit, item.currency);
+            return row.money(value, item.currency) + " / " + row.money(item.limit, item.currency);
         }
-        return row.formatValue(item.remaining) + " / " + row.formatValue(item.limit);
+        return row.formatValue(value) + " / " + row.formatValue(item.limit);
     }
 
     // Prepaid balances: "Credits $37.75", or "Points 1200 points".
@@ -450,7 +477,7 @@ Item {
                     var body = row.windows.length > 1
                         ? row.windowSummary()
                         : row.windowValue(row.windows.length === 1 ? row.windows[0] : row.provider);
-                    body = row.resetHint ? body + " · " + row.resetHint : body + " " + i18n("left");
+                    body = row.resetHint ? body + " · " + row.resetHint : body + " " + (row.showUsed ? i18n("used") : i18n("left"));
                     return balanceText ? body + "  ·  " + balanceText : body;
                 }
                 font.bold: true
@@ -482,7 +509,7 @@ Item {
                     // Alpha lives in the colours, not in `opacity`: Qt folds a
                     // parent's opacity into its children, which would dim the
                     // fill by the track's factor and flatten the two together.
-                    // The empty part is the consumed share, so it stays legible.
+                    // The empty part is the other share, so it stays legible.
                     color: Qt.rgba(Kirigami.Theme.textColor.r,
                                    Kirigami.Theme.textColor.g,
                                    Kirigami.Theme.textColor.b,
@@ -496,9 +523,8 @@ Item {
                     }
 
                     // The even-use pace: where the fill would end if the
-                    // allowance were spent evenly. A fill short of it means
-                    // usage is running ahead of the refill. One mark on
-                    // fill and track alike: a notch cut through the bar.
+                    // allowance were spent evenly. One mark on fill and track
+                    // alike: a notch cut through the bar.
                     Rectangle {
                         visible: gauge.modelData.pace >= 0
                         x: Math.max(0, Math.min(gauge.width - width, Math.round(gauge.width * gauge.modelData.pace) - 1))
@@ -519,7 +545,7 @@ Item {
             QQC2.Label {
                 Layout.fillWidth: true
                 text: row.resetSummary() || (row.hasValue || row.balances.length > 0
-                    ? (row.provider.detail || qsTr("Remaining"))
+                    ? (row.provider.detail || (row.showUsed ? qsTr("Used") : qsTr("Remaining")))
                     : (row.provider.detail || qsTr("No official remaining-limit data")))
                 color: Kirigami.Theme.disabledTextColor
                 font.pixelSize: 10
@@ -640,9 +666,15 @@ Item {
                         if (!chart.ready) {
                             return qsTr("Collecting history");
                         }
-                        var text = chart.pace >= 0
-                            ? qsTr("%1% left · pace %2%").arg(Math.round(chart.share)).arg(Math.round(chart.pace))
-                            : qsTr("%1% left").arg(Math.round(chart.share));
+                        var displayShare = Math.round(row.showUsed ? 100 - chart.share : chart.share);
+                        var displayPace = chart.pace >= 0 ? Math.round(row.showUsed ? 100 - chart.pace : chart.pace) : -1;
+                        var text = displayPace >= 0
+                            ? (row.showUsed
+                                ? qsTr("%1% used · pace %2%").arg(displayShare).arg(displayPace)
+                                : qsTr("%1% left · pace %2%").arg(displayShare).arg(displayPace))
+                            : (row.showUsed
+                                ? qsTr("%1% used").arg(displayShare)
+                                : qsTr("%1% left").arg(displayShare));
                         return chart.mode === "zoom"
                             ? text + " · " + qsTr("last %1").arg(row.spanText(chart.viewEnd - chart.viewStart))
                             : text;
@@ -658,7 +690,9 @@ Item {
                     width: parent.width
                     height: 32
                     property color ink: Kirigami.Theme.textColor
+                    property bool showUsed: row.showUsed
                     onInkChanged: requestPaint()
+                    onShowUsedChanged: requestPaint()
                     onWidthChanged: requestPaint()
                     Component.onCompleted: requestPaint()
 
@@ -677,10 +711,14 @@ Item {
                             var x = (time - chart.viewStart) / duration * width;
                             return Math.max(1.5, Math.min(width - 3, x));
                         };
+                        var shareAt = function (remaining) {
+                            return showUsed ? 100 - remaining : remaining;
+                        };
                         // The even-use share at a moment of the window.
                         var guideAt = function (time) {
                             var whole = Math.max(1, chart.span.end - chart.span.start);
-                            return Math.max(0, Math.min(100, (chart.span.end - time) / whole * 100));
+                            var left = Math.max(0, Math.min(100, (chart.span.end - time) / whole * 100));
+                            return shareAt(left);
                         };
                         var yAt = function (share) {
                             return 2 + (1 - share / 100) * (height - 4);
@@ -703,10 +741,10 @@ Item {
                             context.closePath();
                             context.fill();
                         }
-                        // What was left, carried flat to now.
+                        // What was left (or used, in used mode), carried flat to now.
                         var lastTime = points[points.length - 1][0] * 1000;
                         var nowX = xAt(Math.max(lastTime, Math.min(Date.now(), chart.span.end)));
-                        var lastY = yAt(points[points.length - 1][1]);
+                        var lastY = yAt(shareAt(points[points.length - 1][1]));
                         context.strokeStyle = ink;
                         context.lineWidth = 1.5;
                         context.lineJoin = "round";
@@ -714,7 +752,7 @@ Item {
                         context.beginPath();
                         for (var index = 0; index < points.length; index++) {
                             var x = xAt(points[index][0] * 1000);
-                            var y = yAt(points[index][1]);
+                            var y = yAt(shareAt(points[index][1]));
                             if (index === 0) {
                                 context.moveTo(x, y);
                             } else {

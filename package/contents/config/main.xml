@@ -18,6 +18,11 @@
         <entry name="hideEmptyProviders" type="Bool">
             <default>false</default>
         </entry>
+        <!-- Show what was consumed instead of what is left, in the panel,
+             tooltip, popup, and notifications alike. -->
+        <entry name="showUsed" type="Bool">
+            <default>false</default>
+        </entry>
         <!-- Show the closest upcoming reset when a rolling window or model pool
              is exhausted. Monthly allowances are excluded. -->
         <entry name="showExhaustedReset" type="Bool">

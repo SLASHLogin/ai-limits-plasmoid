@@ -218,9 +218,11 @@ the values are current every time the widget refreshes.
 Each window is returned as `utilization`, the percentage of the limit
 **consumed** from 0 to 100, plus an ISO `resets_at`. The widget converts this
 to remaining percentage (`100 - utilization`) so it has the same direction as
-Codex and Copilot. Both the panel and the popup show remaining, and the popup
-labels it `left`; no view shows the native used percentage, because two
-directions in one widget invite reading `99%` as nearly exhausted.
+Codex and Copilot. By default every view shows remaining, and the popup labels
+it `left`. The "Show usage as used instead of remaining" setting switches the
+panel, tooltip, popup, and notifications to consumption together, labelled
+`used`. The widget never mixes the two directions, because that invites reading
+`99%` as nearly exhausted.
 
 Alongside `five_hour` and `seven_day`, plans with per-model caps also return
 `seven_day_opus` and `seven_day_sonnet`. All of them appear in the popup. The

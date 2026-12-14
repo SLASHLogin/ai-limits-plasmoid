@@ -29,6 +29,9 @@ PlasmoidItem {
     readonly property int refreshSeconds: Math.max(60, Number(Plasmoid.configuration.refreshInterval) || 300)
     readonly property bool showUnsupported: Plasmoid.configuration.showUnsupported !== false
     readonly property bool hideEmptyProviders: Plasmoid.configuration.hideEmptyProviders === true
+    // Show what was consumed instead of what is left, in the panel, tooltip,
+    // popup, and notifications alike, so one provider never reads two ways at once.
+    readonly property bool showUsed: Plasmoid.configuration.showUsed === true
     readonly property bool showExhaustedReset: Plasmoid.configuration.showExhaustedReset !== false
     readonly property bool exhaustedShowsPercent: Plasmoid.configuration.exhaustedShowsPercent === true
     readonly property bool showPace: Plasmoid.configuration.showPace !== false
@@ -139,9 +142,9 @@ PlasmoidItem {
 
     // A provider with nothing to show: no live sign-in, a plan without any
     // allowance, or an allowance nothing was consumed from yet — an untouched
-    // window reads 100% the same way an absent one reads "—". A transient
-    // failure is a started provider that could not be read, not an empty one,
-    // so error rows stay visible.
+    // window (100% left, or 0% used) says as little as an absent one ("—").
+    // A transient failure is a started provider that could not be read, not
+    // an empty one, so error rows stay visible.
     function providerIsEmpty(provider) {
         if (provider.state === "error" || provider.state === "rateLimited") {
             return false;
@@ -243,7 +246,7 @@ PlasmoidItem {
             // The panel itself has no room for a word, so spell the direction out
             // for allowance shares: an unlabelled "99%" reads as consumption, while
             // a prepaid balance (or overdraft like "-$5.00") stands on its own.
-            body = value.indexOf("%") !== -1 ? value + " " + i18n("left") : value;
+            body = value.indexOf("%") !== -1 ? value + " " + (root.showUsed ? i18n("used") : i18n("left")) : value;
         }
         if (provider.status && typeof provider.status.indicator === "string"
                 && provider.status.indicator.length > 0
@@ -308,7 +311,8 @@ PlasmoidItem {
             return null;
         }
         // Claude and Codex report consumption as usedPercentage. Invert it
-        // explicitly so every compact value means allowance remaining.
+        // explicitly so every share here means allowance remaining; in used
+        // mode displayPercent converts it back to consumption for display.
         if (typeof item.usedPercentage === "number") {
             return Math.max(0, Math.min(100, 100 - item.usedPercentage));
         }
@@ -316,6 +320,13 @@ PlasmoidItem {
             return null;
         }
         return Math.max(0, Math.min(100, item.remaining / item.limit * 100));
+    }
+
+    // A remaining share in the direction the user chose to display. Callers
+    // pick the tightest window from remaining values first, so in used mode
+    // the panel still names the window closest to its limit: the most consumed one.
+    function displayPercent(remaining) {
+        return root.showUsed ? 100 - remaining : remaining;
     }
 
     // The percentages the panel shows for a provider, in the order it shows
@@ -352,7 +363,7 @@ PlasmoidItem {
                 }
             }
             if (weekly.length > 0) {
-                return [entries[0].percent, Math.min.apply(null, weekly)];
+                return [root.displayPercent(entries[0].percent), root.displayPercent(Math.min.apply(null, weekly))];
             }
             // With no weekly window, a second window is a separate budget of
             // the same length — Mistral's Vibe Code allowance next to its API
@@ -360,9 +371,9 @@ PlasmoidItem {
             // rather than only the tighter one.
             if (entries.length > 1) {
                 var rest = entries.slice(1).map(function (entry) { return entry.percent; });
-                return [entries[0].percent, Math.min.apply(null, rest)];
+                return [root.displayPercent(entries[0].percent), root.displayPercent(Math.min.apply(null, rest))];
             }
-            return [entries[0].percent];
+            return [root.displayPercent(entries[0].percent)];
         }
         // A prepaid balance has no allowance to take a share of, so leave it
         // to compactValue's text formatting rather than turning it into a meter.
@@ -643,9 +654,13 @@ PlasmoidItem {
                 if (root.notifyExhausted && before > 0 && share <= 0) {
                     root.notify(i18n("%1 is used up", name), reset, "dialog-error-symbolic");
                 } else if (root.notifyThreshold > 0 && before > root.notifyThreshold && share <= root.notifyThreshold && share > 0) {
-                    root.notify(i18n("%1: %2% left", name, Math.round(share)), reset, "dialog-warning-symbolic");
+                    root.notify(root.showUsed
+                        ? i18n("%1: %2% used", name, Math.round(100 - share))
+                        : i18n("%1: %2% left", name, Math.round(share)), reset, "dialog-warning-symbolic");
                 } else if (root.notifyExhausted && before <= 0 && share > 0) {
-                    root.notify(i18n("%1 is available again", name), i18n("%1% left.", Math.round(share)), "view-refresh-symbolic");
+                    root.notify(i18n("%1 is available again", name), root.showUsed
+                        ? i18n("%1% used.", Math.round(100 - share))
+                        : i18n("%1% left.", Math.round(share)), "view-refresh-symbolic");
                 }
             }
         }
@@ -820,8 +835,8 @@ PlasmoidItem {
                         columnGap: root.meterColumnGap
                     }
 
-                    // "bars": the tightest window's remaining share as a
-                    // level, filled from the bottom; hollow when unknown.
+                    // "bars": the tightest window's share (remaining, or used in
+                    // used mode) as a level, filled from the bottom; hollow when unknown.
                     Rectangle {
                         visible: root.panelMode === "bars"
                         Layout.preferredWidth: 4
@@ -832,7 +847,7 @@ PlasmoidItem {
                             readonly property var share: root.tightestShare(horizontalProvider.modelData)
                             anchors.bottom: parent.bottom
                             width: parent.width
-                            height: share === null ? 0 : Math.round(parent.height * share / 100)
+                            height: share === null ? 0 : Math.round(parent.height * root.displayPercent(share) / 100)
                             radius: 1
                             color: Kirigami.Theme.textColor
                         }
@@ -904,8 +919,8 @@ PlasmoidItem {
                         columnGap: root.meterColumnGap
                     }
 
-                    // "bars": the tightest window's remaining share as a
-                    // level, filled from the bottom; hollow when unknown.
+                    // "bars": the tightest window's share (remaining, or used in
+                    // used mode) as a level, filled from the bottom; hollow when unknown.
                     Rectangle {
                         visible: root.panelMode === "bars"
                         Layout.preferredWidth: 4
@@ -916,7 +931,7 @@ PlasmoidItem {
                             readonly property var share: root.tightestShare(verticalProvider.modelData)
                             anchors.bottom: parent.bottom
                             width: parent.width
-                            height: share === null ? 0 : Math.round(parent.height * share / 100)
+                            height: share === null ? 0 : Math.round(parent.height * root.displayPercent(share) / 100)
                             radius: 1
                             color: Kirigami.Theme.textColor
                         }
@@ -1061,6 +1076,7 @@ PlasmoidItem {
                             required property var modelData
                             provider: modelData
                             showPace: root.showPace
+                            showUsed: root.showUsed
                             onSummaryHeightChanged: popup.rowsRevision++
                             expanded: root.expandedRows[String(modelData.id || "")] === true
                             onToggled: {

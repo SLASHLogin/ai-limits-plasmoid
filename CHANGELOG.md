@@ -2,6 +2,13 @@
 
 ## 1.7.0
 
+- New: a "Show usage as used instead of remaining" setting. It applies to the
+  panel (text, level bars, and segment meters), tooltip, notifications, and
+  popup text, bars, pace notches, and charts. Where the panel picks one of
+  several limits, such as the tightest weekly cap, it shows the most consumed
+  one, so the tightest limit stays visible. An exhausted rolling window still
+  shows only the time until reset unless "Keep showing the remaining percentage
+  in the panel" is on.
 - Fixed: the available count still included providers that were switched
   off or hidden by "Show unavailable providers".
 - Fixed: Copilot keeps showing its allowance once usage passes the plan limit.
