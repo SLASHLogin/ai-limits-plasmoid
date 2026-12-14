@@ -147,6 +147,8 @@
 - New: Neuralwatt — subscription kWh allowance, key spending allowance,
   prepaid credit balance, and month's spend, from an API key (apiKey or
   NEURALWATT_API_KEY).
+- New: Atlas Cloud — account balance (USD), from an API key (apiKey or
+  ATLASCLOUD_API_KEY).
 
 ## 1.4.1
 

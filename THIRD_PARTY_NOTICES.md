@@ -16,6 +16,7 @@ Icons of the providers read through provider modules:
 <!-- BEGIN provider-modules -->
 | File | Source | License |
 | --- | --- | --- |
+| `atlascloud-symbolic.svg` | Lobe Icons atlascloud.svg | MIT |
 | `azureopenai-symbolic.svg` | Lobe Icons azure.svg | MIT |
 | `bedrock-symbolic.svg` | Lobe Icons bedrock.svg | MIT |
 | `chutes-symbolic.svg` | Lobe Icons chutes.svg | MIT |

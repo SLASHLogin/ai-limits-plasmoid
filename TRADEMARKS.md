@@ -33,6 +33,7 @@ Marks of the providers read through provider modules:
 <!-- BEGIN provider-modules -->
 | File | Mark | Owner |
 | --- | --- | --- |
+| `package/contents/icons/atlascloud-symbolic.svg` | Atlas Cloud logo | Atlas Cloud |
 | `package/contents/icons/azureopenai-symbolic.svg` | Azure logo | Microsoft Corporation |
 | `package/contents/icons/bedrock-symbolic.svg` | Amazon Bedrock logo | Amazon.com, Inc. |
 | `package/contents/icons/chutes-symbolic.svg` | Chutes logo | Chutes |
