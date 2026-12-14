@@ -24,6 +24,12 @@
 - New: click a provider row to open its burndown: the remaining share
   through each window against a dashed even-use guide. When a window will
   run out before it resets, the row says so: `Out ~14:20`.
+- New: service incidents. Providers with a public status page — OpenAI,
+  Anthropic, GitHub, Gemini, Cursor, and a few more — are checked every
+  few minutes; an incident puts a warning beside the provider's name in
+  the popup (hover for the description, click for the status page) and
+  an outage marks its icon in the panel. Turn it off with
+  `{"status": {"enabled": false}}` in providers.json.
 - New: OpenRouter — the API key's spending cap and the account's credit
   balance, from `apiKey` in providers.json or `OPENROUTER_API_KEY`.
 

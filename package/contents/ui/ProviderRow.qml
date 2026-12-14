@@ -250,6 +250,39 @@ Item {
                 elide: Text.ElideRight
             }
 
+            // A service incident on the provider's status page: a warning
+            // for degraded service or maintenance, an error for an outage.
+            // Hover names it; a click opens the status page.
+            Kirigami.Icon {
+                id: statusBadge
+                readonly property var incident: row.provider.status || null
+                readonly property bool serious: !!statusBadge.incident
+                    && (statusBadge.incident.indicator === "major" || statusBadge.incident.indicator === "critical")
+                visible: !row.compact && !!statusBadge.incident && statusBadge.incident.indicator !== "none"
+                    && statusBadge.incident.indicator !== "unknown"
+                Layout.preferredWidth: 14
+                Layout.preferredHeight: 14
+                source: statusBadge.serious ? "dialog-error-symbolic" : "dialog-warning-symbolic"
+                isMask: true
+                color: Kirigami.Theme.textColor
+                Accessible.name: statusBadge.incident ? (statusBadge.incident.description || i18n("Service incident")) : ""
+
+                HoverHandler {
+                    id: statusHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: {
+                        if (statusBadge.incident && statusBadge.incident.url) {
+                            Qt.openUrlExternally(statusBadge.incident.url);
+                        }
+                    }
+                }
+                QQC2.ToolTip.visible: statusHover.hovered
+                QQC2.ToolTip.text: statusBadge.incident ? (statusBadge.incident.description || i18n("Service incident")) : ""
+                QQC2.ToolTip.delay: 300
+            }
+
             QQC2.Label {
                 visible: row.hasValue || row.balances.length > 0
                 // The value fills whatever width is left and elides, so a
