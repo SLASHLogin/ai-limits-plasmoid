@@ -2,6 +2,8 @@
 
 ## 1.7.0
 
+- Fixed: the tooltip still listed providers that were switched off or hidden
+  by "Show unavailable providers".
 - Fixed: when no provider qualifies for the panel (for example with every
   provider hidden or untouched), the widget now shows its icon in a square
   clickable button instead of shrinking to an empty 8 px strip.
