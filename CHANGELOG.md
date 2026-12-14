@@ -216,6 +216,8 @@
 - New: Vercel AI Gateway — team credit balance (USD), or a personal budget
   (USD) with reset, from apiKey in providers.json (AI_GATEWAY_API_KEY), or
   accessToken and teamId (VERCEL_ACCESS_TOKEN, VERCEL_TEAM_ID).
+- New: DevPass — plan cycle credits and premium 7d allowance (USD), from
+  an LLM Gateway key as apiKey in providers.json (DEVPASS_API_KEY).
 
 ## 1.4.1
 
