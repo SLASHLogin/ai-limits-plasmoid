@@ -1,0 +1,13 @@
+{
+  "timeSeries": [
+    {
+      "group": [],
+      "dataPoints": [
+        {"timestamp": "2026-11-29T00:00:00Z", "values": [0.5]},
+        {"timestamp": "2026-11-30T00:00:00Z", "values": [0.0]},
+        {"timestamp": "2026-12-01T00:00:00Z", "values": [1.26]}
+      ]
+    }
+  ],
+  "limitReached": false
+}

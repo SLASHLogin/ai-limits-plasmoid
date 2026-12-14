@@ -23,6 +23,7 @@ Icons of the providers read through provider modules:
 | `meshy-symbolic.svg` | Lobe Icons meshy.svg | MIT |
 | `openai-symbolic.svg` | Lobe Icons openai.svg | MIT |
 | `openrouter-symbolic.svg` | Lobe Icons openrouter.svg | MIT |
+| `xai-symbolic.svg` | Lobe Icons xai.svg | MIT |
 <!-- END provider-modules -->
 
 The MIT terms are compatible with GPL-3.0-or-later, so those three files are

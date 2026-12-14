@@ -85,6 +85,9 @@
   endpoint, and deployment in providers.json or AZURE_OPENAI_* variables.
 - New: Fireworks — spend over the last 30 days, from an API key in
   providers.json or FIREWORKS_API_KEY.
+- New: xAI — prepaid credit (posted and live estimate) and 30-day spend,
+  from a Management API key and team ID in providers.json or
+  XAI_MANAGEMENT_API_KEY / XAI_TEAM_ID.
 
 ## 1.4.1
 

@@ -40,6 +40,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/meshy-symbolic.svg` | Meshy logo | Meshy |
 | `package/contents/icons/openai-symbolic.svg` | OpenAI logo | OpenAI |
 | `package/contents/icons/openrouter-symbolic.svg` | OpenRouter logo | OpenRouter, Inc. |
+| `package/contents/icons/xai-symbolic.svg` | xAI logo | X.AI Corp. |
 <!-- END provider-modules -->
 
 `codex-generic-symbolic.svg` depicts no one's mark. It is a neutral terminal
