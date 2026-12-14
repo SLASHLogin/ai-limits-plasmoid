@@ -1,0 +1,22 @@
+{
+  "instances": [
+    {
+      "instance_id": "instance-one",
+      "name": "Personal",
+      "user_id": "user-one",
+      "plan_name": "Pro+",
+      "refresh_at": "2026-12-20T00:00:00Z",
+      "region_domain": "us-east.bob.ibm.com",
+      "teams": [{"id": "team-one", "name": "Solo", "budget_limit": 40}]
+    },
+    {
+      "instance_id": "instance-two",
+      "instance_name": "Work",
+      "user_id": "user-two",
+      "plan_name": "Enterprise",
+      "refresh_at": 1799107200,
+      "region_domain": "api.eu-de.bob.ibm.com",
+      "teams": [{"id": "team-two", "name": "Platform", "budget_limit": 160}]
+    }
+  ]
+}

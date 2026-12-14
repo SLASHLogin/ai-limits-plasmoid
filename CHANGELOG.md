@@ -66,6 +66,8 @@
 - New: Future AGI — AI credits and gateway requests against the free
   allowances, from an API key and secret key (apiKey/secretKey, or
   FI_API_KEY/FI_SECRET_KEY).
+- New: IBM Bob — monthly Bobcoins used against the team budgets, from an
+  IBM Bob API key (apiKey, or BOBSHELL_API_KEY).
 
 ## 1.4.1
 
