@@ -205,6 +205,9 @@
 - New: Wayfinder — local router health, 30-day requests and savings
   (detail only), from wayfinder-router on PATH or baseUrl in
   providers.json (WAYFINDER_GATEWAY_URL).
+- New: llmman — model memory used by loaded models (%), from llmman on
+  PATH or baseUrl in providers.json (LLMMAN_HOST; optional
+  apiKey/LLMMAN_API_KEY).
 
 ## 1.4.1
 
