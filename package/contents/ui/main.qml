@@ -9,6 +9,7 @@ import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
 import org.kde.notification
+import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.plasma.plasmoid
@@ -793,8 +794,8 @@ PlasmoidItem {
         // the Refresh and Usage buttons stay in one column.
         implicitWidth: 470 + popup.barGutter
         // Extra right margin for the scrollbar's handle while it shows: the
-        // Breeze handle is 8 px drawn centred in a 21 px control, and a 28 px
-        // right margin leaves 10 px either side of it.
+        // handle is drawn centred in its control; in a 28 px right margin,
+        // plus the popup frame's 4 px, it gets about 13 px either side.
         // Decided from whether the rows overflow the height cap, not from
         // the bar's own visibility, which would feed back through the width.
         readonly property int barGutter: root.popupChromeHeight + rowsColumn.implicitHeight > 480 ? 12 : 0
@@ -880,10 +881,12 @@ PlasmoidItem {
                 // only narrowed the viewport and clipped the Usage buttons.
                 rightPadding: 0
                 leftPadding: 0
-                QQC2.ScrollBar.vertical: QQC2.ScrollBar {
+                QQC2.ScrollBar.vertical: PlasmaComponents3.ScrollBar {
                     parent: popup
-                    // Centred in the right margin, gutter included.
-                    x: popup.width - Math.round((16 + popup.barGutter + width) / 2)
+                    // The handle as far from the rows' Usage buttons as from
+                    // the popup's visible edge, which the panel popup's frame
+                    // (Breeze dialog margin, 4 px) sets beyond this item.
+                    x: popup.width - Math.round((16 + popup.barGutter - 4 + width) / 2)
                     y: 16 + rowsView.y
                     height: rowsView.height
                 }
