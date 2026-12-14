@@ -1,0 +1,5 @@
+{
+  "subscriptionBalance": {"feature": "FEATURE_OMNI", "type": "SUBSCRIPTION", "amountUsedRatio": 0.35, "kimiCodeUsedRatio": 0.2, "expireTime": "2026-12-20T00:00:00Z"},
+  "ratelimitCode7d": {"ratio": 0.6, "enabled": true, "resetTime": "2026-12-07T00:00:00Z"},
+  "giftBalances": [{"feature": "FEATURE_OMNI", "type": "GIFT", "amountUsedRatio": 0.1, "expireTime": "2027-01-01T00:00:00Z"}]
+}

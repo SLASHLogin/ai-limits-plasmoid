@@ -288,6 +288,9 @@
   region "bigmodel-cn" for China).
 - New: MiniMax — 5h and weekly prompt windows, per-service quotas and
   points balance, from a Coding Plan API key or a platform session cookie.
+- New: Kimi Code — 5h rate limit, 7d request quota, monthly total usage
+  pool and Code 7d share with plan name, from a Kimi Code API key
+  (KIMI_CODE_API_KEY), the kimi CLI login, or a kimi-auth cookie.
 
 ## 1.4.1
 
