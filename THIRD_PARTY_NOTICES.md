@@ -48,6 +48,7 @@ Icons of the providers read through provider modules:
 | `kilo-symbolic.svg` | Lobe Icons kilocode.svg | MIT |
 | `kimi-symbolic.svg` | Lobe Icons kimi.svg | MIT |
 | `kiro-symbolic.svg` | Lobe Icons kiro.svg | MIT |
+| `longcat-symbolic.svg` | Lobe Icons longcat.svg | MIT |
 | `manus-symbolic.svg` | Lobe Icons manus.svg | MIT |
 | `meshy-symbolic.svg` | Lobe Icons meshy.svg | MIT |
 | `minimax-symbolic.svg` | Lobe Icons minimax.svg | MIT |

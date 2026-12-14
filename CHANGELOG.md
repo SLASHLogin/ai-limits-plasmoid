@@ -308,6 +308,9 @@
 - New: StepFun — 5h and 7d Step Plan rate limits, or the credit balance on
   credit plans, with plan name, from a pasted Oasis-Token (STEPFUN_TOKEN)
   or username and password (STEPFUN_USERNAME/STEPFUN_PASSWORD).
+- New: LongCat — token pack used/total and pending fuel packs, from a
+  pasted longcat.chat cookie (LONGCAT_MANUAL_COOKIE) or browser cookie
+  import.
 
 ## 1.4.1
 

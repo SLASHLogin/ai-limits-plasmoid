@@ -65,6 +65,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/kilo-symbolic.svg` | Kilo Code logo | Kilo Code, Inc. |
 | `package/contents/icons/kimi-symbolic.svg` | Kimi logo | Moonshot AI |
 | `package/contents/icons/kiro-symbolic.svg` | Kiro logo | Amazon.com, Inc. |
+| `package/contents/icons/longcat-symbolic.svg` | LongCat logo | Meituan |
 | `package/contents/icons/manus-symbolic.svg` | Manus logo | Butterfly Effect Pte. Ltd. |
 | `package/contents/icons/meshy-symbolic.svg` | Meshy logo | Meshy |
 | `package/contents/icons/minimax-symbolic.svg` | MiniMax logo | MiniMax |
