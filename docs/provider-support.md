@@ -113,6 +113,7 @@ its setup. A provider can be switched off with `"enabled": false`.
 | [xAI](https://console.x.ai) | API key | Prepaid credit (posted and live estimate, USD) and 30-day spend | apiKey (a Management API key) and teamId in providers.json, or XAI_MANAGEMENT_API_KEY and XAI_TEAM_ID | GET https://management-api.x.ai/v1/billing/teams/<team>/prepaid/balance, /postpaid/invoice/preview, and POST /usage |
 | [xKiro](https://docs.xkiro.com/api/usage/) | API key | Daily free-token allowance with 00:00 UTC reset; wallet balance (USD) | apiKey in providers.json, or XKIRO_API_KEY | GET https://api.xkiro.com/v1/usage |
 | [ZenMux](https://zenmux.ai/platform/management) | API key | Rolling 5h and 7d quotas (%) with reset; PAYG balance (USD) | apiKey (Management API key) in providers.json, or ZENMUX_MANAGEMENT_API_KEY | GET https://zenmux.ai/api/v1/management/subscription/detail and /payg/balance |
+| [ZoomMate](https://zoommate.zoom.us/#/?settings=credit-usage) | Browser session | Credits used against the budget cap | cookie in providers.json (Zoom Cookie header, or a cURL capture of the credits/status request), or browser cookies | GET https://ai.zoom.us/ai-computer/api/v1/login/ (token mint), then /credits/status |
 <!-- END provider-modules -->
 
 Official usage pages remain available from each popup row:

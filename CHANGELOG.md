@@ -246,6 +246,9 @@
 - New: Helmcode — plan credits or per-model token quotas, and the Cloud
   prepaid balance, from a pasted dashboard Cookie header or browser
   cookies (Helmcode Cloud and NaN Builders).
+- New: ZoomMate — credits used against the budget cap, from browser
+  cookies, a pasted Zoom Cookie header, or a cURL capture of the
+  credits/status request.
 
 ## 1.4.1
 
