@@ -173,6 +173,8 @@
   console.lithosai.cloud Cookie header (or browser cookies).
 - New: TinyApi — available credits, from a pasted tinyapi.rest Cookie
   header (or browser cookies).
+- New: Parallel — prepaid credit balance and pending debit, from a pasted
+  platform.parallel.ai Cookie header (or browser cookies).
 
 ## 1.4.1
 
