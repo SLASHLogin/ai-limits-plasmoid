@@ -77,6 +77,29 @@ class RecordsTest(unittest.TestCase):
         self.assertEqual(only_balance["state"], "ok")
 
 
+class WindowSpanTest(unittest.TestCase):
+    """How long a window runs, for the even-pace marker."""
+
+    def span(self, **raw):
+        return _helper().normalize_window(raw, "x", "X")
+
+    def test_length_from_label(self):
+        self.assertEqual(self.span(label="5h", used_percentage=1)["windowMinutes"], 300)
+        self.assertEqual(self.span(label="Opus 7d", used_percentage=1)["windowMinutes"], 10080)
+        self.assertEqual(self.span(label="30m", used_percentage=1)["windowMinutes"], 30)
+
+    def test_stated_length_wins(self):
+        item = self.span(label="Session", used_percentage=1, limit_window_seconds=18000)
+        self.assertEqual(item["windowMinutes"], 300)
+
+    def test_monthly_allowances(self):
+        self.assertEqual(self.span(label="Month", used=1, limit=5)["period"], "month")
+        self.assertEqual(self.span(label="API", used=1, limit=5, period="month")["period"], "month")
+        unknown = self.span(label="Vibe Code", used=1, limit=5)
+        self.assertNotIn("period", unknown)
+        self.assertNotIn("windowMinutes", unknown)
+
+
 class ContextTest(ProviderTestCase):
     provider = ""
 

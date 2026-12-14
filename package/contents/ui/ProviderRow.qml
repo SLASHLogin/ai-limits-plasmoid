@@ -15,6 +15,7 @@ Item {
     // Set by the applet when an exhausted session/weekly window should name
     // its closest reset, e.g. "R 5H 14:30". Empty means no hint.
     property string resetHint: ""
+    property bool showPace: true
 
     readonly property var windows: provider && provider.windows && typeof provider.windows.length === "number"
         ? provider.windows
@@ -29,20 +30,54 @@ Item {
     readonly property real ratio: hasValue
         ? Math.max(0, Math.min(1, provider.remaining / provider.limit))
         : 0
-    // One fill ratio per window, so a multi-window provider gets a gauge per
-    // window instead of a single bar that only describes the first one.
+    // One gauge per window, so a multi-window provider gets a bar per window
+    // instead of a single bar that only describes the first one. Each carries
+    // its fill ratio and, where the window's span is known, the share an even
+    // pace would have left by now (-1 when unknown).
     readonly property var gauges: {
         var list = [];
         for (var index = 0; index < row.windows.length; index++) {
             var item = row.windows[index];
             if (typeof item.remaining === "number" && typeof item.limit === "number" && item.limit > 0) {
-                list.push(Math.max(0, Math.min(1, item.remaining / item.limit)));
+                list.push({
+                    ratio: Math.max(0, Math.min(1, item.remaining / item.limit)),
+                    pace: row.showPace ? row.evenPace(item) : -1
+                });
             }
         }
         if (list.length === 0 && row.hasValue) {
-            list.push(row.ratio);
+            list.push({ ratio: row.ratio, pace: -1 });
         }
         return list;
+    }
+
+    // The share of a window an even pace leaves at this moment: 1 at the
+    // start, 0 at the reset. Rolling windows know their length; monthly
+    // allowances started one calendar month before their reset.
+    function evenPace(item) {
+        if (!item || typeof item.resetAt !== "string" || !item.resetAt) {
+            return -1;
+        }
+        var reset = new Date(item.resetAt);
+        var end = reset.getTime();
+        if (isNaN(end)) {
+            return -1;
+        }
+        var start;
+        if (typeof item.windowMinutes === "number" && item.windowMinutes > 0) {
+            start = end - item.windowMinutes * 60000;
+        } else if (item.period === "month") {
+            var begin = new Date(end);
+            begin.setMonth(begin.getMonth() - 1);
+            start = begin.getTime();
+        } else {
+            return -1;
+        }
+        var now = Date.now();
+        if (now <= start || now >= end) {
+            return -1;
+        }
+        return (end - now) / (end - start);
     }
 
     implicitHeight: row.compact ? 24 : (54 + Math.max(1, row.gauges.length) * 7)
@@ -207,7 +242,7 @@ Item {
 
                 delegate: Rectangle {
                     id: gauge
-                    required property real modelData
+                    required property var modelData
 
                     Layout.fillWidth: true
                     Layout.preferredHeight: 4
@@ -222,10 +257,26 @@ Item {
                                    0.3)
 
                     Rectangle {
-                        width: gauge.width * gauge.modelData
+                        width: gauge.width * gauge.modelData.ratio
                         height: gauge.height
                         radius: gauge.radius
                         color: Kirigami.Theme.textColor
+                    }
+
+                    // The even-use pace: where the fill would end if the
+                    // allowance were spent evenly. A fill short of it means
+                    // usage is running ahead of the refill. Drawn in the
+                    // colour that contrasts with what it sits on.
+                    Rectangle {
+                        visible: gauge.modelData.pace >= 0
+                        x: Math.round(gauge.width * gauge.modelData.pace) - 1
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 2
+                        height: gauge.height + 4
+                        radius: 1
+                        color: gauge.modelData.ratio >= gauge.modelData.pace
+                            ? Kirigami.Theme.backgroundColor
+                            : Kirigami.Theme.textColor
                     }
                 }
             }

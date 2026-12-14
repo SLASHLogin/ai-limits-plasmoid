@@ -11,6 +11,12 @@
 - New: prepaid balances show as an amount — `$37.8` in the panel,
   `Credits $37.75` in the popup — and allowances measured in money read
   `$74.50 / $100` instead of a bare count.
+- New: each usage bar marks the even-use pace — where the fill would be
+  now had the allowance been spent evenly since the window opened. A fill
+  short of the mark is usage outrunning the refill. Rolling windows read
+  their length from the source or label; monthly allowances (Copilot,
+  Mistral) run from one calendar month before their reset. Switch it off
+  in the settings' Display section.
 - New: OpenRouter — the API key's spending cap and the account's credit
   balance, from `apiKey` in providers.json or `OPENROUTER_API_KEY`.
 

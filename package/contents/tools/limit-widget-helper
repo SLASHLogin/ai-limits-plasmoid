@@ -197,6 +197,28 @@ def iso_from_epoch(value: Any) -> str | None:
         return None
 
 
+# "5h", "7d", "Opus 7d", "30m": a rolling window's length, read from its label
+# when the source does not state it.
+DURATION_LABEL = re.compile(r"(?:^|\s)(\d+)\s*(m|min|h|d)$", re.I)
+MONTH_LABEL = re.compile(r"\bmonth(ly)?\b", re.I)
+DURATION_UNITS = {"m": 1, "min": 1, "h": 60, "d": 1440}
+
+
+def window_minutes(raw: dict[str, Any], label: str) -> int | float | None:
+    """How long a window runs, so the applet can tell an even pace from a fast one."""
+    for key in ("windowMinutes", "window_minutes"):
+        minutes = finite_number(raw.get(key))
+        if minutes:
+            return minutes
+    seconds = finite_number(raw.get("limit_window_seconds"))
+    if seconds:
+        return seconds / 60
+    match = DURATION_LABEL.search(label.strip())
+    if match:
+        return int(match.group(1)) * DURATION_UNITS[match.group(2).lower()]
+    return None
+
+
 def normalize_window(raw: Any, default_id: str, default_label: str) -> dict[str, Any] | None:
     if not isinstance(raw, dict):
         return None
@@ -242,6 +264,11 @@ def normalize_window(raw: Any, default_id: str, default_label: str) -> dict[str,
         "unit": unit,
         "resetAt": reset_at,
     }
+    minutes = window_minutes(raw, label)
+    if minutes is not None:
+        window["windowMinutes"] = minutes
+    elif raw.get("period") == "month" or MONTH_LABEL.search(label) or "month" in window["id"].lower():
+        window["period"] = "month"
     # A counted allowance measured in money carries its ISO currency code, so
     # the applet can render "$4.20 / $10" rather than a bare count.
     currency = raw.get("currency")
@@ -672,6 +699,7 @@ def copilot_source() -> dict[str, Any]:
         "state": "ok",
         "windows": [{
             "id": "premium-interactions",
+            "period": "month",
             "label": "Premium",
             "unit": "count",
             "remaining": remaining,
@@ -943,6 +971,7 @@ def mistral_vibe_usage_fallback(pairs: dict[str, str]) -> dict[str, Any] | None:
         return None
     return {
         "id": "vibe",
+        "period": "month",
         "label": "Vibe Code",
         "unit": "percent",
         "usedPercentage": percentage,
@@ -985,6 +1014,7 @@ def mistral_console_windows(cookie: str) -> dict[str, Any]:
     if api is not None:
         windows.append({
             "id": "api",
+            "period": "month",
             "label": "API",
             "unit": "count",
             "remaining": api["remaining"],
@@ -1000,6 +1030,7 @@ def mistral_console_windows(cookie: str) -> dict[str, Any]:
     else:
         vibe = {
             "id": "vibe",
+            "period": "month",
             "label": "Vibe Code",
             "unit": "count",
             "remaining": vibe["remaining"],

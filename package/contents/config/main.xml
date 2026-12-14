@@ -29,6 +29,12 @@
         <entry name="resetTextFormat" type="String">
             <default>long</default>
         </entry>
+        <!-- Mark on each usage bar where an even pace through the window
+             would be now, so using an allowance faster than it refills is
+             visible before it runs out. -->
+        <entry name="showPace" type="Bool">
+            <default>true</default>
+        </entry>
         <!-- Comma-separated provider ids to hide. Hiding rather than choosing
              what to show means a newly supported provider appears by default
              instead of silently missing from an existing configuration. -->
