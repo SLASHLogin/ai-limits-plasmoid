@@ -1,0 +1,4 @@
+[
+  {"group_by_day": "2026-12-01", "total_cost": 3.25, "api_key": "hashed-key", "models": [{"model": "gpt-x", "total_cost": 3.25}]},
+  {"group_by_day": "2026-12-01", "total_cost": 1.5, "api_key": "hashed-key", "models": []}
+]

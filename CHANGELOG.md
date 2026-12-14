@@ -185,6 +185,9 @@
   Cookie header (or browser cookies).
 - New: ai& — organization spend over the last 30 days, from an API key
   (AIAND_API_KEY).
+- New: LiteLLM — personal and team budgets (USD) with reset, or month-to-
+  date spend, from apiKey and baseUrl in providers.json (LITELLM_API_KEY,
+  LITELLM_BASE_URL).
 
 ## 1.4.1
 
