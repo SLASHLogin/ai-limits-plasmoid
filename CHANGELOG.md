@@ -169,6 +169,8 @@
   or a pasted hyper.charm.land Cookie header.
 - New: Muse (muse.ai) — weekly token allowance used and top-up tokens
   used, from a pasted muse.ai Cookie header (or browser cookies).
+- New: LithosAI — prepaid balance and spend this month, from a pasted
+  console.lithosai.cloud Cookie header (or browser cookies).
 
 ## 1.4.1
 
