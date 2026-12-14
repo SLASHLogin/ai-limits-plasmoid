@@ -149,6 +149,8 @@
   NEURALWATT_API_KEY).
 - New: Atlas Cloud — account balance (USD), from an API key (apiKey or
   ATLASCLOUD_API_KEY).
+- New: Linkup — credit balance (USD), from an API key (apiKey or
+  LINKUP_API_KEY).
 
 ## 1.4.1
 
