@@ -183,6 +183,8 @@
 - New: Google Developer Program — monthly Gen AI & Cloud credit left of
   the grant, with its expiry, from a pasted me.developers.google.com
   Cookie header (or browser cookies).
+- New: ai& — organization spend over the last 30 days, from an API key
+  (AIAND_API_KEY).
 
 ## 1.4.1
 
