@@ -9,6 +9,8 @@
   one, so the tightest limit stays visible. An exhausted rolling window still
   shows only the time until reset unless "Keep showing the remaining percentage
   in the panel" is on.
+- New: in used mode an unlimited plan reads `—`, because its consumption is
+  unknown. "Hide providers with no usage yet" still does not treat it as empty.
 - Fixed: the available count still included providers that were switched
   off or hidden by "Show unavailable providers".
 - Fixed: Copilot keeps showing its allowance once usage passes the plan limit.
