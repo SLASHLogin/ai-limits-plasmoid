@@ -50,6 +50,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/huggingface-symbolic.svg` | Hugging Face logo | Hugging Face, Inc. |
 | `package/contents/icons/ibmbob-symbolic.svg` | IBM logo | International Business Machines Corporation |
 | `package/contents/icons/meshy-symbolic.svg` | Meshy logo | Meshy |
+| `package/contents/icons/museai-symbolic.svg` | Muse logo | Meta Platforms, Inc. |
 | `package/contents/icons/muse-symbolic.svg` | Muse logo | Meta Platforms, Inc. |
 | `package/contents/icons/nous-symbolic.svg` | Nous Research logo | Nous Research |
 | `package/contents/icons/ollama-symbolic.svg` | Ollama logo | Ollama Inc. |

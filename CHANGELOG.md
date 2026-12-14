@@ -167,6 +167,8 @@
   pasted console.typesafe.ai Cookie header (or browser cookies).
 - New: Charm Hyper — Hypercredit balance, from an API key (HYPER_API_KEY)
   or a pasted hyper.charm.land Cookie header.
+- New: Muse (muse.ai) — weekly token allowance used and top-up tokens
+  used, from a pasted muse.ai Cookie header (or browser cookies).
 
 ## 1.4.1
 
