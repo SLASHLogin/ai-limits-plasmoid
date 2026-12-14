@@ -121,6 +121,9 @@
   gcloud auth application-default login and a gcloud project.
 - New: Bedrock — month-to-date Bedrock spend (against an optional budget)
   and 14-day Claude tokens/requests, from AWS keys or an AWS profile.
+- New: Nous Portal — daily, weekly, and monthly usage (or the monthly
+  credit grant), large-model allowance, top-up and usable credits, from a
+  Hermes Agent login (`hermes auth add nous`).
 
 ## 1.4.1
 
