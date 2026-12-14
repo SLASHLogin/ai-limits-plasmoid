@@ -53,6 +53,8 @@
   (apiKey/projectId, or COSMIC_TOKEN/COSMIC_PROJECT_ID).
 - New: Aerostack — monthly AI tokens against the account allowance, from
   an account JWT (apiKey, or AEROSTACK_TOKEN).
+- New: Sail Research — organization credit balance and 30-day spend, from
+  an API key (apiKey, or SAIL_API_KEY).
 
 ## 1.4.1
 
