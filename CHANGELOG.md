@@ -55,6 +55,8 @@
   an account JWT (apiKey, or AEROSTACK_TOKEN).
 - New: Sail Research — organization credit balance and 30-day spend, from
   an API key (apiKey, or SAIL_API_KEY).
+- New: Sofya — available, plan, and purchased credits, from an API key
+  (apiKey, or SOFYA_API_KEY).
 
 ## 1.4.1
 
