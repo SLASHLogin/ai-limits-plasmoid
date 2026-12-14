@@ -33,6 +33,7 @@ Marks of the providers read through provider modules:
 <!-- BEGIN provider-modules -->
 | File | Mark | Owner |
 | --- | --- | --- |
+| `package/contents/icons/alibaba-symbolic.svg` | Alibaba Cloud Model Studio (Bailian) logo | Alibaba Cloud |
 | `package/contents/icons/amp-symbolic.svg` | Amp logo | Amp Inc. |
 | `package/contents/icons/atlascloud-symbolic.svg` | Atlas Cloud logo | Atlas Cloud |
 | `package/contents/icons/azureopenai-symbolic.svg` | Azure logo | Microsoft Corporation |

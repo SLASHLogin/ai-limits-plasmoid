@@ -291,6 +291,9 @@
 - New: Kimi Code — 5h rate limit, 7d request quota, monthly total usage
   pool and Code 7d share with plan name, from a Kimi Code API key
   (KIMI_CODE_API_KEY), the kimi CLI login, or a kimi-auth cookie.
+- New: Alibaba Coding Plan — 5-hour, weekly, and monthly request quotas
+  with the plan name, from a pasted Model Studio / Bailian console cookie
+  or a DashScope API key (region "international" or "china").
 
 ## 1.4.1
 
