@@ -41,6 +41,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/deepseek-symbolic.svg` | DeepSeek logo | DeepSeek |
 | `package/contents/icons/elevenlabs-symbolic.svg` | ElevenLabs logo | ElevenLabs |
 | `package/contents/icons/exa-symbolic.svg` | Exa logo | Exa Labs, Inc. |
+| `package/contents/icons/fal-symbolic.svg` | fal logo | Features & Labels, Inc. |
 | `package/contents/icons/fireworks-symbolic.svg` | Fireworks AI logo | Fireworks AI, Inc. |
 | `package/contents/icons/flora-symbolic.svg` | FLORA logo | FLORA |
 | `package/contents/icons/googleaiultra-symbolic.svg` | Google logo | Google LLC |

@@ -24,6 +24,7 @@ Icons of the providers read through provider modules:
 | `deepseek-symbolic.svg` | Lobe Icons deepseek.svg | MIT |
 | `elevenlabs-symbolic.svg` | Lobe Icons elevenlabs.svg | MIT |
 | `exa-symbolic.svg` | Lobe Icons exa.svg | MIT |
+| `fal-symbolic.svg` | Lobe Icons fal.svg | MIT |
 | `fireworks-symbolic.svg` | Lobe Icons fireworks.svg | MIT |
 | `flora-symbolic.svg` | Lobe Icons flora.svg | MIT |
 | `googleaiultra-symbolic.svg` | Lobe Icons google.svg | MIT |

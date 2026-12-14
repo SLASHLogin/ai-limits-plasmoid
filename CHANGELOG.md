@@ -153,6 +153,8 @@
   LINKUP_API_KEY).
 - New: Tavily — account plan credits and API key credits, from an API key
   (apiKey or TAVILY_API_KEY).
+- New: fal — credit balance, from an API key with billing read access
+  (apiKey or FAL_KEY).
 
 ## 1.4.1
 
