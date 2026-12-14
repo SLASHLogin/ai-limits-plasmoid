@@ -35,6 +35,7 @@ Marks of the providers read through provider modules:
 | --- | --- | --- |
 | `package/contents/icons/azureopenai-symbolic.svg` | Azure logo | Microsoft Corporation |
 | `package/contents/icons/bedrock-symbolic.svg` | Amazon Bedrock logo | Amazon.com, Inc. |
+| `package/contents/icons/deepseek-symbolic.svg` | DeepSeek logo | DeepSeek |
 | `package/contents/icons/exa-symbolic.svg` | Exa logo | Exa Labs, Inc. |
 | `package/contents/icons/fireworks-symbolic.svg` | Fireworks AI logo | Fireworks AI, Inc. |
 | `package/contents/icons/flora-symbolic.svg` | FLORA logo | FLORA |

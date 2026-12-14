@@ -130,6 +130,8 @@
   the signed-in coderabbit CLI.
 - New: Google AI Ultra — the shared monthly coding-agent allowance and its
   reset, from Hermes Agent signed in to Google AI Ultra.
+- New: DeepSeek — prepaid balance (paid and granted split), from an API
+  key (apiKey or DEEPSEEK_API_KEY) or a pasted platformToken.
 
 ## 1.4.1
 
