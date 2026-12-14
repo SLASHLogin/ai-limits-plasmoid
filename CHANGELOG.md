@@ -267,6 +267,8 @@
 - New: Amp — Tier agent dollars and orb hours, Amp Free, individual and
   workspace credits, from the Amp CLI, an access token, or an ampcode.com
   cookie.
+- New: Devin — daily and weekly quotas and extra usage balance, from a
+  bearer token and organization copied from app.devin.ai.
 
 ## 1.4.1
 

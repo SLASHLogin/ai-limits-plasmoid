@@ -27,6 +27,7 @@ Icons of the providers read through provider modules:
 | `commandcode-symbolic.svg` | Lobe Icons commandcode.svg | MIT |
 | `deepinfra-symbolic.svg` | Lobe Icons deepinfra.svg | MIT |
 | `deepseek-symbolic.svg` | Lobe Icons deepseek.svg | MIT |
+| `devin-symbolic.svg` | Lobe Icons devin.svg | MIT |
 | `devpass-symbolic.svg` | Lobe Icons llmgateway.svg | MIT |
 | `elevenlabs-symbolic.svg` | Lobe Icons elevenlabs.svg | MIT |
 | `exa-symbolic.svg` | Lobe Icons exa.svg | MIT |
