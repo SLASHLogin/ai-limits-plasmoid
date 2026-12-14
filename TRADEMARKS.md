@@ -36,6 +36,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/flora-symbolic.svg` | FLORA logo | FLORA |
 | `package/contents/icons/ibmbob-symbolic.svg` | IBM logo | International Business Machines Corporation |
 | `package/contents/icons/meshy-symbolic.svg` | Meshy logo | Meshy |
+| `package/contents/icons/openai-symbolic.svg` | OpenAI logo | OpenAI |
 | `package/contents/icons/openrouter-symbolic.svg` | OpenRouter logo | OpenRouter, Inc. |
 <!-- END provider-modules -->
 

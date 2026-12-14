@@ -19,6 +19,7 @@ Icons of the providers read through provider modules:
 | `flora-symbolic.svg` | Lobe Icons flora.svg | MIT |
 | `ibmbob-symbolic.svg` | Lobe Icons ibm.svg | MIT |
 | `meshy-symbolic.svg` | Lobe Icons meshy.svg | MIT |
+| `openai-symbolic.svg` | Lobe Icons openai.svg | MIT |
 | `openrouter-symbolic.svg` | Lobe Icons openrouter.svg | MIT |
 <!-- END provider-modules -->
 

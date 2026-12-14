@@ -78,6 +78,9 @@
 - New: Higgsfield — plan credits left in the selected workspace, from the
   Higgsfield CLI's sign-in (higgsfield auth login, higgsfield workspace
   set <id>).
+- New: OpenAI — month-to-date organization spend, or API credit grants for
+  legacy keys, from an Admin API key in providers.json or
+  OPENAI_ADMIN_KEY.
 
 ## 1.4.1
 
