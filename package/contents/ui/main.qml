@@ -228,33 +228,6 @@ PlasmoidItem {
     // The popup's fixed chrome around the provider rows: margins, header,
     // spacing, separator and footer. Keep in sync with fullRepresentation.
     readonly property int popupChromeHeight: 123;
-    // The height the popup's rows need, so the popup can size itself to fit
-    // them instead of cutting the last row's Usage button off.
-    readonly property int rowsHeight: {
-        var total = 0;
-        for (var index = 0; index < displayedProviders.length; index++) {
-            var provider = displayedProviders[index];
-            var gauges = 0;
-            var windows = provider.windows || [];
-            for (var position = 0; position < windows.length; position++) {
-                var window = windows[position];
-                if (typeof window.remaining === "number" && typeof window.limit === "number" && window.limit > 0) {
-                    gauges++;
-                }
-            }
-            // Keep in sync with ProviderRow's implicitHeight.
-            total += 54 + Math.max(1, gauges) * 7;
-            if (root.expandedRows[String(provider.id || "")]) {
-                for (var chart = 0; chart < windows.length; chart++) {
-                    if (windows[chart].history && windows[chart].history.length >= 2) {
-                        total += 68;
-                    }
-                }
-            }
-        }
-        return total + Math.max(0, displayedProviders.length - 1) * 5;
-    }
-
     // Used in the widget picker and Plasma's generic applet UI. The custom
     // compact panel representation below intentionally does not render it.
     Plasmoid.icon: "view-statistics"
@@ -815,9 +788,11 @@ PlasmoidItem {
         // counted windows read "API 25.5 / 25.5 · Vibe Code 197.8 / 255 left",
         // which already elided from the left at the old width.
         implicitWidth: 470
-        // Tall enough for the rows the collector reports by default, so the
-        // last row's Usage button is not cut off; further rows scroll.
-        implicitHeight: Math.min(root.popupChromeHeight + root.rowsHeight, 480)
+        // Tall enough for the rows, so the last row's Usage button is not
+        // cut off; past 480 px further rows scroll.
+        // The rows column's own height, so open burndowns and every row's
+        // gauges count without a second copy of the row's arithmetic.
+        implicitHeight: Math.min(root.popupChromeHeight + rowsColumn.implicitHeight, 480)
         Layout.minimumWidth: implicitWidth
         Layout.minimumHeight: implicitHeight
 
@@ -901,6 +876,7 @@ PlasmoidItem {
                 }
 
                 ColumnLayout {
+                    id: rowsColumn
                     width: popup.width - 32
                     spacing: 5
 

@@ -84,12 +84,67 @@ Item {
         return (end - now) / (end - start);
     }
 
-    // Windows with enough recorded history to draw how they were spent.
+    // The span a window runs over, for its burndown: { start, end, guide }.
+    // Rolling windows know their length; monthly allowances started a
+    // calendar month before their reset; anything else spans its history.
+    function chartSpan(item) {
+        var history = item.history || [];
+        var reset = typeof item.resetAt === "string" ? new Date(item.resetAt).getTime() : NaN;
+        var end = isNaN(reset) ? (history.length ? history[history.length - 1][0] * 1000 : Date.now()) : reset;
+        if (typeof item.windowMinutes === "number" && item.windowMinutes > 0 && !isNaN(reset)) {
+            return { start: end - item.windowMinutes * 60000, end: end, guide: true };
+        }
+        if (item.period === "month" && !isNaN(reset)) {
+            var begin = new Date(end);
+            begin.setMonth(begin.getMonth() - 1);
+            return { start: begin.getTime(), end: end, guide: true };
+        }
+        return { start: history.length ? history[0][0] * 1000 : end, end: end, guide: false };
+    }
+
+    // The samples recorded inside the window's current span. Older ones
+    // belong to an earlier window and would draw at its left edge.
+    function chartPoints(item) {
+        var span = row.chartSpan(item);
+        return (item.history || []).filter(function (point) {
+            return point[0] * 1000 >= span.start && point[0] * 1000 <= span.end;
+        });
+    }
+
+    // Width the burndown plots get: under the gauges, clear of the button.
+    readonly property real plotWidth: Math.max(1, row.width - 42 - 36)
+
+    // A plot is worth drawing once its history spans 12 px: about ten
+    // minutes of a 5H window, five and a half hours of a 7D one. Shorter
+    // history would draw a dot on a diagonal, so it gets a caption only.
+    function chartReady(item) {
+        var points = row.chartPoints(item);
+        if (points.length < 2) {
+            return false;
+        }
+        var span = row.chartSpan(item);
+        var covered = Math.min(Date.now(), span.end) - points[0][0] * 1000;
+        return covered / Math.max(1, span.end - span.start) * row.plotWidth >= 12;
+    }
+
+    // Windows that have any history to show when the row is open, and
+    // whether any of them has enough to plot, which makes the row openable.
     readonly property var charts: row.windows.filter(function (item) {
-        return item.history && item.history.length >= 2;
+        return row.chartPoints(item).length > 0;
     })
+    readonly property bool expandable: !row.compact && row.charts.some(function (item) {
+        return row.chartReady(item);
+    })
+    readonly property bool showCharts: row.expanded && row.expandable
+    readonly property int chartsHeight: row.charts.reduce(function (total, item) {
+        return total + (row.chartReady(item) ? 56 : 20);
+    }, 0) + 6
     readonly property int summaryHeight: row.compact ? 24 : (54 + Math.max(1, row.gauges.length) * 7)
-    implicitHeight: row.summaryHeight + (row.expanded && !row.compact ? row.charts.length * 68 : 0)
+    // The summary is centred in its area, leaving slack below the reset
+    // line. Open charts start right after the text instead, so the gap to
+    // the first chart matches the gap between charts.
+    readonly property real summarySlack: Math.max(0, Math.floor((row.summaryHeight - summaryColumn.implicitHeight) / 2))
+    implicitHeight: row.summaryHeight + (row.showCharts ? row.chartsHeight - row.summarySlack : 0)
     Layout.fillWidth: true
     Layout.minimumHeight: implicitHeight
 
@@ -209,7 +264,7 @@ Item {
     // A click on a row with recorded history opens its burndown charts.
     MouseArea {
         anchors.fill: summaryArea
-        enabled: !row.compact && row.charts.length > 0
+        enabled: row.expandable
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: row.toggled()
     }
@@ -228,6 +283,7 @@ Item {
     }
 
     ColumnLayout {
+        id: summaryColumn
         anchors.left: providerIcon.right
         anchors.leftMargin: row.compact ? 7 : 12
         anchors.right: row.compact ? parent.right : usageButton.left
@@ -360,16 +416,32 @@ Item {
             }
         }
 
-        QQC2.Label {
+        RowLayout {
             visible: !row.compact
             Layout.fillWidth: true
-            text: row.resetSummary() || (row.hasValue
-                ? (row.provider.detail || qsTr("Remaining"))
-                : (row.provider.detail || qsTr("No official remaining-limit data")))
-            color: Kirigami.Theme.disabledTextColor
-            font.pixelSize: 10
-            elide: Text.ElideRight
-            maximumLineCount: 1
+            spacing: 4
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: row.resetSummary() || (row.hasValue
+                    ? (row.provider.detail || qsTr("Remaining"))
+                    : (row.provider.detail || qsTr("No official remaining-limit data")))
+                color: Kirigami.Theme.disabledTextColor
+                font.pixelSize: 10
+                elide: Text.ElideRight
+                maximumLineCount: 1
+            }
+
+            // The row opens into its burndown; the chevron says so.
+            Kirigami.Icon {
+                visible: row.expandable
+                Layout.preferredWidth: 12
+                Layout.preferredHeight: 12
+                source: "go-down-symbolic"
+                isMask: true
+                color: Kirigami.Theme.disabledTextColor
+                rotation: row.expanded ? 180 : 0
+            }
         }
     }
 
@@ -390,83 +462,76 @@ Item {
         QQC2.ToolTip.delay: 500
     }
 
-    // Burndown: the share left through the window so far, filled, against
-    // a faint even-use guide — the share an evenly spent allowance would
-    // have left at each moment, full at the window's start and empty at its
-    // reset. A vertical tick marks now; the caption reads both numbers.
+    // Burndown: each window as a small tile under the gauges. The shaded
+    // wedge is the even-use guide — what an evenly spent allowance would
+    // have left at each moment, full at the window's start, empty at its
+    // reset on the tile's right edge. The line is what was actually left;
+    // its dot is now. Above the wedge is slower than even, inside it faster.
     Column {
-        visible: row.expanded && !row.compact
+        visible: row.showCharts
         anchors.top: summaryArea.bottom
+        anchors.topMargin: -row.summarySlack
         anchors.left: parent.left
         anchors.leftMargin: 42
         anchors.right: parent.right
         anchors.rightMargin: 36
         spacing: 0
+        bottomPadding: 6
 
         Repeater {
-            model: row.expanded && !row.compact ? row.charts : []
+            model: row.showCharts ? row.charts : []
 
             delegate: Item {
                 id: chart
                 required property var modelData
-                width: parent ? parent.width : 0
-                height: 68
-
-                readonly property real endTime: {
-                    var reset = typeof chart.modelData.resetAt === "string" ? new Date(chart.modelData.resetAt).getTime() : NaN;
-                    var last = chart.modelData.history[chart.modelData.history.length - 1][0] * 1000;
-                    return isNaN(reset) ? last : reset;
+                readonly property bool ready: row.chartReady(chart.modelData)
+                readonly property var span: row.chartSpan(chart.modelData)
+                readonly property var points: row.chartPoints(chart.modelData)
+                readonly property real share: {
+                    var item = chart.modelData;
+                    return typeof item.remaining === "number" && item.limit > 0
+                        ? Math.max(0, Math.min(100, item.remaining / item.limit * 100))
+                        : chart.points[chart.points.length - 1][1];
                 }
-                readonly property real startTime: {
-                    if (typeof chart.modelData.windowMinutes === "number" && !isNaN(chart.endTime)) {
-                        return chart.endTime - chart.modelData.windowMinutes * 60000;
-                    }
-                    if (chart.modelData.period === "month") {
-                        var begin = new Date(chart.endTime);
-                        begin.setMonth(begin.getMonth() - 1);
-                        return begin.getTime();
-                    }
-                    return chart.modelData.history[0][0] * 1000;
-                }
-                readonly property bool hasGuide: typeof chart.modelData.windowMinutes === "number"
-                    || chart.modelData.period === "month"
-                readonly property real latest: chart.modelData.history[chart.modelData.history.length - 1][1]
-                // The share an even pace leaves now, or -1 outside the window.
+                // The share an even pace leaves now, or -1 outside the span.
                 readonly property real pace: {
                     var now = Date.now();
-                    if (!chart.hasGuide || now <= chart.startTime || now >= chart.endTime) {
+                    if (!chart.span.guide || now <= chart.span.start || now >= chart.span.end) {
                         return -1;
                     }
-                    return (chart.endTime - now) / (chart.endTime - chart.startTime) * 100;
+                    return (chart.span.end - now) / (chart.span.end - chart.span.start) * 100;
                 }
+                width: parent ? parent.width : 0
+                height: chart.ready ? 56 : 20
 
                 QQC2.Label {
                     id: chartLabel
-                    anchors.top: parent.top
-                    anchors.topMargin: 10
+                    y: 8
+                    height: 12
                     anchors.left: parent.left
+                    verticalAlignment: Text.AlignVCenter
                     text: row.periodLabel(chart.modelData.label || qsTr("Window"))
-                    color: Kirigami.Theme.disabledTextColor
+                    color: Kirigami.Theme.textColor
                     font.pixelSize: 10
                 }
 
                 QQC2.Label {
                     anchors.baseline: chartLabel.baseline
                     anchors.right: parent.right
-                    text: chart.pace >= 0
-                        ? qsTr("%1% left · even pace %2%").arg(Math.round(chart.latest)).arg(Math.round(chart.pace))
-                        : qsTr("%1% left").arg(Math.round(chart.latest))
+                    text: !chart.ready
+                        ? qsTr("Collecting history")
+                        : (chart.pace >= 0
+                            ? qsTr("%1% left · pace %2%").arg(Math.round(chart.share)).arg(Math.round(chart.pace))
+                            : qsTr("%1% left").arg(Math.round(chart.share)))
                     color: Kirigami.Theme.disabledTextColor
                     font.pixelSize: 10
                 }
 
                 Canvas {
-                    id: plot
-                    anchors.top: chartLabel.bottom
-                    anchors.topMargin: 2
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    height: 40
+                    visible: chart.ready
+                    y: 24
+                    width: parent.width
+                    height: 32
                     property color ink: Kirigami.Theme.textColor
                     onInkChanged: requestPaint()
                     onWidthChanged: requestPaint()
@@ -475,35 +540,46 @@ Item {
                     onPaint: {
                         var context = getContext("2d");
                         context.reset();
-                        var span = Math.max(1, chart.endTime - chart.startTime);
-                        var xAt = function (time) {
-                            return Math.max(0, Math.min(width, (time - chart.startTime) / span * width));
-                        };
-                        var yAt = function (share) {
-                            return 1 + (1 - share / 100) * (height - 2);
-                        };
-                        var faint = function (alpha) {
+                        if (!chart.ready) {
+                            return;
+                        }
+                        var tint = function (alpha) {
                             return Qt.rgba(ink.r, ink.g, ink.b, alpha);
                         };
-                        context.lineWidth = 1;
-                        if (chart.hasGuide) {
-                            context.strokeStyle = faint(0.3);
+                        var duration = Math.max(1, chart.span.end - chart.span.start);
+                        var xAt = function (time) {
+                            var x = (time - chart.span.start) / duration * width;
+                            return Math.max(1.5, Math.min(width - 3, x));
+                        };
+                        var yAt = function (share) {
+                            return 2 + (1 - share / 100) * (height - 4);
+                        };
+                        context.save();
+                        context.beginPath();
+                        context.roundedRect(0, 0, width, height, 3, 3);
+                        context.clip();
+                        // The tile.
+                        context.fillStyle = tint(0.06);
+                        context.fillRect(0, 0, width, height);
+                        // The even-use wedge.
+                        if (chart.span.guide) {
+                            context.fillStyle = tint(0.10);
                             context.beginPath();
                             context.moveTo(0, yAt(100));
                             context.lineTo(width, yAt(0));
-                            context.stroke();
+                            context.lineTo(width, height);
+                            context.lineTo(0, height);
+                            context.closePath();
+                            context.fill();
                         }
-                        var points = chart.modelData.history;
-                        var nowX = xAt(Math.min(Date.now(), chart.endTime));
-                        var lastX = xAt(points[points.length - 1][0] * 1000);
+                        // What was left, carried flat to now.
+                        var points = chart.points;
+                        var nowX = xAt(Math.min(Date.now(), chart.span.end));
                         var lastY = yAt(points[points.length - 1][1]);
-                        // Now.
-                        context.strokeStyle = faint(0.35);
-                        context.beginPath();
-                        context.moveTo(Math.round(nowX) + 0.5, 0);
-                        context.lineTo(Math.round(nowX) + 0.5, height);
-                        context.stroke();
-                        // The recorded shares, filled down to the baseline.
+                        context.strokeStyle = ink;
+                        context.lineWidth = 1.5;
+                        context.lineJoin = "round";
+                        context.lineCap = "round";
                         context.beginPath();
                         for (var index = 0; index < points.length; index++) {
                             var x = xAt(points[index][0] * 1000);
@@ -514,30 +590,13 @@ Item {
                                 context.lineTo(x, y);
                             }
                         }
-                        context.lineTo(Math.max(lastX, nowX), lastY);
-                        context.lineTo(Math.max(lastX, nowX), height);
-                        context.lineTo(xAt(points[0][0] * 1000), height);
-                        context.closePath();
-                        context.fillStyle = faint(0.18);
-                        context.fill();
-                        context.strokeStyle = ink;
-                        context.lineWidth = 1.5;
-                        context.beginPath();
-                        for (var line = 0; line < points.length; line++) {
-                            var lx = xAt(points[line][0] * 1000);
-                            var ly = yAt(points[line][1]);
-                            if (line === 0) {
-                                context.moveTo(lx, ly);
-                            } else {
-                                context.lineTo(lx, ly);
-                            }
-                        }
-                        context.lineTo(Math.max(lastX, nowX), lastY);
+                        context.lineTo(nowX, lastY);
                         context.stroke();
                         context.fillStyle = ink;
                         context.beginPath();
-                        context.arc(Math.max(lastX, nowX), lastY, 2.5, 0, 2 * Math.PI);
+                        context.arc(nowX, lastY, 2.5, 0, 2 * Math.PI);
                         context.fill();
+                        context.restore();
                     }
                 }
             }
