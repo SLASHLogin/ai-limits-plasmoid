@@ -28,6 +28,9 @@ id, or in the listed environment variable:
 its setup. A provider can be switched off with `"enabled": false`.
 
 <!-- BEGIN provider-modules -->
+| Provider | Sign-in | Values shown | Setup | Source |
+| --- | --- | --- | --- | --- |
+| [OpenRouter](https://openrouter.ai/settings/credits) | API key | Key spending cap (USD) and account credit balance | apiKey in providers.json, or OPENROUTER_API_KEY | GET https://openrouter.ai/api/v1/key and /api/v1/credits |
 <!-- END provider-modules -->
 
 Official usage pages remain available from each popup row:

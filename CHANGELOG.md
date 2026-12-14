@@ -11,6 +11,8 @@
 - New: prepaid balances show as an amount — `$37.8` in the panel,
   `Credits $37.75` in the popup — and allowances measured in money read
   `$74.50 / $100` instead of a bare count.
+- New: OpenRouter — the API key's spending cap and the account's credit
+  balance, from `apiKey` in providers.json or `OPENROUTER_API_KEY`.
 
 ## 1.4.1
 

@@ -1,0 +1,80 @@
+# SPDX-FileCopyrightText: 2026 SLASHLogin
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Ported from CodexBar's openrouter.js (https://github.com/steipete/CodexBar, MIT).
+"""OpenRouter: the API key's spending cap and the account's credit balance.
+
+Both answer an ordinary API key through OpenRouter's documented API:
+/api/v1/key for the key's own limit and spend counters, /api/v1/credits for
+the credits bought and used across the account.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from ._sdk import Context, balance, dig, error, failure, num, ok, window
+
+SPEC = {
+    "id": "openrouter",
+    "name": "OpenRouter",
+    "shortName": "O",
+    "symbol": "openrouter-symbolic.svg",
+    "url": "https://openrouter.ai/settings/credits",
+    "defaultDetail": "Add an OpenRouter API key to read usage",
+    "auth": "api",
+    "setup": "apiKey in providers.json, or OPENROUTER_API_KEY",
+    "source": "GET https://openrouter.ai/api/v1/key and /api/v1/credits",
+    "values": "Key spending cap (USD) and account credit balance",
+    "icon": {"from": "Lobe Icons openrouter.svg", "license": "MIT", "mark": "OpenRouter logo", "owner": "OpenRouter, Inc."},
+}
+
+DEFAULT_BASE = "https://openrouter.ai/api/v1"
+# The key's limit_reset names the counter its cap is measured against.
+RESET_COUNTERS = {"daily": ("usage_daily", "Day"), "weekly": ("usage_weekly", "Week"), "monthly": ("usage_monthly", "Month")}
+
+
+def key_window(key: dict[str, Any]) -> dict[str, Any] | None:
+    limit = num(key.get("limit"))
+    if limit is None or limit <= 0:
+        return None
+    reset = key.get("limit_reset") if isinstance(key.get("limit_reset"), str) else ""
+    counter, label = RESET_COUNTERS.get(reset.strip().lower(), ("usage", "Key"))
+    remaining = num(key.get("limit_remaining"), allow_negative=True)
+    if remaining is not None:
+        return window("key", label, remaining=min(limit, max(0, remaining)), limit=limit, currency="USD")
+    used = num(key.get(counter))
+    if used is None:
+        used = num(key.get("usage"))
+    return window("key", label, used=used, limit=limit, currency="USD")
+
+
+def fetch(ctx: Context) -> dict[str, Any] | None:
+    token = ctx.secret("apiKey", env=("OPENROUTER_API_KEY",))
+    if not token:
+        return None
+    base = str(ctx.setting("apiUrl", ("OPENROUTER_API_URL",), DEFAULT_BASE)).rstrip("/")
+    if not base.startswith("https://"):
+        base = DEFAULT_BASE
+    headers = {"X-Title": "AI Limits"}
+
+    key_response = ctx.get(f"{base}/key", bearer=token, headers=headers)
+    if not key_response.ok:
+        return failure(key_response, "OpenRouter key request")
+    key = dig(key_response.data, "data")
+    if not isinstance(key, dict):
+        return error("OpenRouter answered the key request without key data")
+
+    credits = None
+    credits_response = ctx.get(f"{base}/credits", bearer=token, headers=headers)
+    if credits_response.ok:
+        data = dig(credits_response.data, "data")
+        total = num(dig(data, "total_credits"))
+        used = num(dig(data, "total_usage"))
+        if total is not None and used is not None:
+            credits = balance("credits", "Credits", max(0.0, total - used), "USD")
+
+    detail = None
+    monthly = num(key.get("usage_monthly"))
+    if monthly is not None:
+        detail = f"${monthly:.2f} this month"
+    return ok([key_window(key)], balances=[credits], detail=detail)

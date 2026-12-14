@@ -14,6 +14,9 @@ sources below.
 Icons of the providers read through provider modules:
 
 <!-- BEGIN provider-modules -->
+| File | Source | License |
+| --- | --- | --- |
+| `openrouter-symbolic.svg` | Lobe Icons openrouter.svg | MIT |
 <!-- END provider-modules -->
 
 The MIT terms are compatible with GPL-3.0-or-later, so those three files are

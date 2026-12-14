@@ -31,6 +31,9 @@ this project does not hold them.
 Marks of the providers read through provider modules:
 
 <!-- BEGIN provider-modules -->
+| File | Mark | Owner |
+| --- | --- | --- |
+| `package/contents/icons/openrouter-symbolic.svg` | OpenRouter logo | OpenRouter, Inc. |
 <!-- END provider-modules -->
 
 `codex-generic-symbolic.svg` depicts no one's mark. It is a neutral terminal
