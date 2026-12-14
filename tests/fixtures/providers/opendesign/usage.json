@@ -1,0 +1,4 @@
+{"workspaceId": "workspace-fixture", "eligible": true, "tier": "go", "windows": [
+  {"durationSeconds": 604800, "usedCredits": "10451", "limitCredits": "150000", "remainingCredits": "139549", "resetsAt": "2026-12-05T18:29:30Z"},
+  {"durationSeconds": 18000, "usedCredits": "500", "limitCredits": "50000", "remainingCredits": "49500", "resetsAt": "2026-12-01T14:29:30Z"}
+]}

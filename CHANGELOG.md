@@ -178,6 +178,8 @@
 - New: Claude Platform — Console API credit balance, subscription and
   purchased credit grants, and spend this month, from a pasted
   platform.claude.com Cookie header (or browser cookies).
+- New: OpenDesign — five-hour and weekly subscription windows, from a
+  pasted amr-api.open-design.ai Cookie header (or browser cookies).
 
 ## 1.4.1
 
