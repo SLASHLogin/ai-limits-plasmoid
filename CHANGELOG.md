@@ -243,6 +243,9 @@
 - New: Groq — spend over the last 30 days, from a pasted console Cookie
   header or browser cookies; Enterprise API keys show request and token
   rates.
+- New: Helmcode — plan credits or per-model token quotas, and the Cloud
+  prepaid balance, from a pasted dashboard Cookie header or browser
+  cookies (Helmcode Cloud and NaN Builders).
 
 ## 1.4.1
 
