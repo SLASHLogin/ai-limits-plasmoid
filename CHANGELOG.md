@@ -305,6 +305,9 @@
 - New: Doubao — Coding Plan and Agent Plan 5h, weekly and monthly windows
   (or the Ark key's request limit), from arkcli auth login, Volcengine
   access keys, or an Ark API key.
+- New: StepFun — 5h and 7d Step Plan rate limits, or the credit balance on
+  credit plans, with plan name, from a pasted Oasis-Token (STEPFUN_TOKEN)
+  or username and password (STEPFUN_USERNAME/STEPFUN_PASSWORD).
 
 ## 1.4.1
 
