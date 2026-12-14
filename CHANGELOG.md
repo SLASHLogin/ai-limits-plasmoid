@@ -112,6 +112,8 @@
 - New: OpenCode Go — 5h, weekly and monthly quota plus the Zen prepaid
   balance, from an API key, the OpenCode CLI login, or an opencode.ai
   cookie.
+- New: Warp — monthly credits used of the plan limit and add-on credits,
+  from a Warp API key (WARP_API_KEY).
 
 ## 1.4.1
 
