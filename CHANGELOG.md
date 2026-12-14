@@ -139,6 +139,8 @@
   key (apiKey or VENICE_API_KEY).
 - New: Synthetic — weekly plan quota (or legacy 5h/weekly lanes) and
   hourly search quota, from an API key (apiKey or SYNTHETIC_API_KEY).
+- New: ElevenLabs — character credits with reset, voice and professional
+  voice slots, from an API key (apiKey or ELEVENLABS_API_KEY).
 
 ## 1.4.1
 

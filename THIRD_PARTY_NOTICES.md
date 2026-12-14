@@ -20,6 +20,7 @@ Icons of the providers read through provider modules:
 | `bedrock-symbolic.svg` | Lobe Icons bedrock.svg | MIT |
 | `deepinfra-symbolic.svg` | Lobe Icons deepinfra.svg | MIT |
 | `deepseek-symbolic.svg` | Lobe Icons deepseek.svg | MIT |
+| `elevenlabs-symbolic.svg` | Lobe Icons elevenlabs.svg | MIT |
 | `exa-symbolic.svg` | Lobe Icons exa.svg | MIT |
 | `fireworks-symbolic.svg` | Lobe Icons fireworks.svg | MIT |
 | `flora-symbolic.svg` | Lobe Icons flora.svg | MIT |

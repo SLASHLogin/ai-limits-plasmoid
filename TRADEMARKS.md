@@ -37,6 +37,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/bedrock-symbolic.svg` | Amazon Bedrock logo | Amazon.com, Inc. |
 | `package/contents/icons/deepinfra-symbolic.svg` | DeepInfra logo | DeepInfra |
 | `package/contents/icons/deepseek-symbolic.svg` | DeepSeek logo | DeepSeek |
+| `package/contents/icons/elevenlabs-symbolic.svg` | ElevenLabs logo | ElevenLabs |
 | `package/contents/icons/exa-symbolic.svg` | Exa logo | Exa Labs, Inc. |
 | `package/contents/icons/fireworks-symbolic.svg` | Fireworks AI logo | Fireworks AI, Inc. |
 | `package/contents/icons/flora-symbolic.svg` | FLORA logo | FLORA |
