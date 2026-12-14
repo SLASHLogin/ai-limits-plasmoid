@@ -256,6 +256,8 @@
   token_v2/Cookie header/cURL capture or browser cookies.
 - New: Langdock — 5-hour and weekly included usage, from a pasted
   app.langdock.com Cookie header or browser cookies.
+- New: ClinePass — 5-hour, weekly, and monthly limits, from an API key or
+  `cline auth`.
 
 ## 1.4.1
 
