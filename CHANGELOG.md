@@ -96,6 +96,8 @@
 - New: Soniox — monthly spend against the organization budget and prepaid
   balance, from an Organization API key in providers.json or
   SONIOX_ORG_API_KEY.
+- New: v0 — billing-cycle balance, API rate limit, and on-demand balance,
+  from a v0 Platform API key in providers.json or V0_API_KEY.
 
 ## 1.4.1
 
