@@ -218,6 +218,8 @@
   accessToken and teamId (VERCEL_ACCESS_TOKEN, VERCEL_TEAM_ID).
 - New: DevPass — plan cycle credits and premium 7d allowance (USD), from
   an LLM Gateway key as apiKey in providers.json (DEVPASS_API_KEY).
+- New: xKiro — daily free-token allowance with reset and wallet balance
+  (USD), from apiKey in providers.json (XKIRO_API_KEY).
 
 ## 1.4.1
 

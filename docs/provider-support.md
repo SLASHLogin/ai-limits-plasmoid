@@ -101,6 +101,7 @@ its setup. A provider can be switched off with `"enabled": false`.
 | [Warp](https://app.warp.dev/settings/billing) | API key | Monthly credits used of the plan limit, and add-on credits remaining | apiKey in providers.json (Warp → Settings → Platform → API Keys), or WARP_API_KEY / WARP_TOKEN | POST https://app.warp.dev/graphql/v2?op=GetRequestLimitInfo |
 | [Wayfinder](https://github.com/itsthelore/wayfinder-router) | Local files | Gateway health, 30-day requests and savings vs the dearest route (detail only; no quota) | wayfinder-router on PATH, or baseUrl in providers.json (or WAYFINDER_GATEWAY_URL); default http://127.0.0.1:8088 | GET {gateway}/healthz, /router/models, /v1/savings?period=30d |
 | [xAI](https://console.x.ai) | API key | Prepaid credit (posted and live estimate, USD) and 30-day spend | apiKey (a Management API key) and teamId in providers.json, or XAI_MANAGEMENT_API_KEY and XAI_TEAM_ID | GET https://management-api.x.ai/v1/billing/teams/<team>/prepaid/balance, /postpaid/invoice/preview, and POST /usage |
+| [xKiro](https://docs.xkiro.com/api/usage/) | API key | Daily free-token allowance with 00:00 UTC reset; wallet balance (USD) | apiKey in providers.json, or XKIRO_API_KEY | GET https://api.xkiro.com/v1/usage |
 | [ZenMux](https://zenmux.ai/platform/management) | API key | Rolling 5h and 7d quotas (%) with reset; PAYG balance (USD) | apiKey (Management API key) in providers.json, or ZENMUX_MANAGEMENT_API_KEY | GET https://zenmux.ai/api/v1/management/subscription/detail and /payg/balance |
 <!-- END provider-modules -->
 

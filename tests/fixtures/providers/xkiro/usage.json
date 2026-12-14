@@ -1,0 +1,3 @@
+{"object": "usage", "plan": null, "user": {"email": "someone@example.invalid"}, "windows": [],
+ "free_tokens": {"used_today": 124035, "limit_per_day": 5000000, "remaining": 4875965},
+ "wallet": {"balance_usd": "4.812300", "held_usd": "0.150000"}}
