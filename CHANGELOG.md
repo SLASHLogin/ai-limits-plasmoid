@@ -260,6 +260,8 @@
   `cline auth`.
 - New: Codebuff — credit quota, weekly rate limit, and plan tier, from an
   API key or `codebuff login`.
+- New: Zed — edit predictions, token spend, and plan, from the Zed editor
+  sign-in or a zed.dev cookie.
 
 ## 1.4.1
 
