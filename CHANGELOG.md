@@ -208,6 +208,9 @@
 - New: llmman — model memory used by loaded models (%), from llmman on
   PATH or baseUrl in providers.json (LLMMAN_HOST; optional
   apiKey/LLMMAN_API_KEY).
+- New: ZenMux — rolling 5h and 7d quotas with reset and PAYG balance
+  (USD), from a Management API key as apiKey in providers.json
+  (ZENMUX_MANAGEMENT_API_KEY).
 
 ## 1.4.1
 

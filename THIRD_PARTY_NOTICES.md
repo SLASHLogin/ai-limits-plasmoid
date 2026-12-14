@@ -54,6 +54,7 @@ Icons of the providers read through provider modules:
 | `venice-symbolic.svg` | Lobe Icons venice.svg | MIT |
 | `vertexai-symbolic.svg` | Lobe Icons vertexai.svg | MIT |
 | `xai-symbolic.svg` | Lobe Icons xai.svg | MIT |
+| `zenmux-symbolic.svg` | Lobe Icons zenmux.svg | MIT |
 <!-- END provider-modules -->
 
 The MIT terms are compatible with GPL-3.0-or-later, so those three files are

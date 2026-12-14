@@ -71,6 +71,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/venice-symbolic.svg` | Venice logo | Venice.ai |
 | `package/contents/icons/vertexai-symbolic.svg` | Vertex AI logo | Google LLC |
 | `package/contents/icons/xai-symbolic.svg` | xAI logo | X.AI Corp. |
+| `package/contents/icons/zenmux-symbolic.svg` | ZenMux logo | ZenMux |
 <!-- END provider-modules -->
 
 `codex-generic-symbolic.svg` depicts no one's mark. It is a neutral terminal
