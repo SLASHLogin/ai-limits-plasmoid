@@ -194,6 +194,8 @@
 - New: LLM Proxy — lowest remaining quota group (%) with reset, requests
   and approx. spend, from apiKey and baseUrl in providers.json
   (LLM_PROXY_API_KEY, LLM_PROXY_BASE_URL).
+- New: ClawRouter — monthly policy budget (USD) with reset and request
+  count, from apiKey in providers.json (CLAWROUTER_API_KEY).
 
 ## 1.4.1
 

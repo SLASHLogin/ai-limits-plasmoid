@@ -38,6 +38,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/bedrock-symbolic.svg` | Amazon Bedrock logo | Amazon.com, Inc. |
 | `package/contents/icons/chutes-symbolic.svg` | Chutes logo | Chutes |
 | `package/contents/icons/claudeplatform-symbolic.svg` | Anthropic logo | Anthropic, PBC |
+| `package/contents/icons/clawrouter-symbolic.svg` | OpenClaw logo | OpenClaw |
 | `package/contents/icons/deepinfra-symbolic.svg` | DeepInfra logo | DeepInfra |
 | `package/contents/icons/deepseek-symbolic.svg` | DeepSeek logo | DeepSeek |
 | `package/contents/icons/elevenlabs-symbolic.svg` | ElevenLabs logo | ElevenLabs |
