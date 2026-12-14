@@ -17,6 +17,7 @@ Icons of the providers read through provider modules:
 | File | Source | License |
 | --- | --- | --- |
 | `azureopenai-symbolic.svg` | Lobe Icons azure.svg | MIT |
+| `exa-symbolic.svg` | Lobe Icons exa.svg | MIT |
 | `fireworks-symbolic.svg` | Lobe Icons fireworks.svg | MIT |
 | `flora-symbolic.svg` | Lobe Icons flora.svg | MIT |
 | `ibmbob-symbolic.svg` | Lobe Icons ibm.svg | MIT |

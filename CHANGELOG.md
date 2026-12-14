@@ -88,6 +88,9 @@
 - New: xAI — prepaid credit (posted and live estimate) and 30-day spend,
   from a Management API key and team ID in providers.json or
   XAI_MANAGEMENT_API_KEY / XAI_TEAM_ID.
+- New: Exa — month-to-date spend of one API key, from a Team Management
+  service key and the API key ID in providers.json or EXA_SERVICE_KEY /
+  EXA_API_KEY_ID.
 
 ## 1.4.1
 
