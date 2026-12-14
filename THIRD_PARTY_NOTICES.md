@@ -46,6 +46,7 @@ Icons of the providers read through provider modules:
 | `kiro-symbolic.svg` | Lobe Icons kiro.svg | MIT |
 | `manus-symbolic.svg` | Lobe Icons manus.svg | MIT |
 | `meshy-symbolic.svg` | Lobe Icons meshy.svg | MIT |
+| `moonshot-symbolic.svg` | Lobe Icons moonshot.svg | MIT |
 | `museai-symbolic.svg` | Lobe Icons muse.svg | MIT |
 | `muse-symbolic.svg` | Lobe Icons muse.svg | MIT |
 | `notion-symbolic.svg` | Lobe Icons notion.svg | MIT |

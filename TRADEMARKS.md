@@ -63,6 +63,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/kiro-symbolic.svg` | Kiro logo | Amazon.com, Inc. |
 | `package/contents/icons/manus-symbolic.svg` | Manus logo | Butterfly Effect Pte. Ltd. |
 | `package/contents/icons/meshy-symbolic.svg` | Meshy logo | Meshy |
+| `package/contents/icons/moonshot-symbolic.svg` | Moonshot AI logo | Moonshot AI |
 | `package/contents/icons/museai-symbolic.svg` | Muse logo | Meta Platforms, Inc. |
 | `package/contents/icons/muse-symbolic.svg` | Muse logo | Meta Platforms, Inc. |
 | `package/contents/icons/notion-symbolic.svg` | Notion logo | Notion Labs, Inc. |

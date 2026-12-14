@@ -281,6 +281,8 @@
   signed-in kiro-cli.
 - New: Gemini — daily Pro, Flash, and Flash Lite quotas and plan, from the
   Gemini CLI's Google sign-in.
+- New: Moonshot — available balance (USD/CNY) and cash deficit, from an
+  API key (apiKey or MOONSHOT_API_KEY, region for China).
 
 ## 1.4.1
 
