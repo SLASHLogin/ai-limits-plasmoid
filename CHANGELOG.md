@@ -39,6 +39,9 @@
   a level bar of its tightest window.
 - New: `limit-widget-helper --text` prints the same snapshot for a
   terminal: each provider's windows, balances, resets, and incidents.
+- New: a Providers page in the settings lists every supported provider —
+  searchable, the ones in use first — with what it reads and how to set
+  it up. It only reads; credentials stay in providers.json.
 - New: OpenRouter — the API key's spending cap and the account's credit
   balance, from `apiKey` in providers.json or `OPENROUTER_API_KEY`.
 

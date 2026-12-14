@@ -1975,15 +1975,33 @@ def snapshot() -> dict[str, Any]:
     }
 
 
+BUILTIN_SETUP = {
+    "codex": ("oauth", "Sign in with the Codex CLI (~/.codex/auth.json)"),
+    "claude": ("oauth", "Sign in with Claude Code (~/.claude/.credentials.json)"),
+    "copilot": ("cli", "Sign in with the GitHub CLI (gh auth login)"),
+    "mistral": ("web", "cookie in providers.json, from admin.mistral.ai/subscription"),
+}
+
+
+def provider_catalog() -> list[dict[str, Any]]:
+    """Every supported provider with how to set it up — no credentials."""
+    catalog = []
+    for spec in PROVIDERS:
+        auth, setup = BUILTIN_SETUP.get(spec["id"], ("", spec["defaultDetail"]))
+        catalog.append({"id": spec["id"], "name": spec["name"], "symbol": spec["symbol"], "url": spec["url"],
+                        "auth": auth, "setup": setup, "values": "", "builtin": True})
+    for spec, _module in load_provider_modules():
+        catalog.append({
+            "id": spec["id"], "name": spec["name"], "symbol": spec["symbol"], "url": spec["url"],
+            "auth": str(spec.get("auth") or ""), "setup": str(spec.get("setup") or spec["defaultDetail"]),
+            "values": str(spec.get("values") or ""), "builtin": False,
+        })
+    return catalog
+
+
 def list_providers() -> str:
     """A plain-text list of every provider and how to set it up."""
-    lines = []
-    for spec in PROVIDERS:
-        lines.append(f"{spec['id']:<18} {spec['name']:<24} built in")
-    for spec, _module in load_provider_modules():
-        how = spec.get("setup") or spec["defaultDetail"]
-        lines.append(f"{spec['id']:<18} {spec['name']:<24} {how}")
-    return "\n".join(lines)
+    return "\n".join(f"{item['id']:<18} {item['name']:<24} {item['setup']}" for item in provider_catalog())
 
 
 def format_amount(value: Any, currency: str | None = None, unit: str | None = None) -> str:
@@ -2050,7 +2068,11 @@ def text_report(payload: dict[str, Any]) -> str:
 def main() -> int:
     arguments = sys.argv[1:]
     if "--list-providers" in arguments:
-        print(list_providers())
+        if "--json" in arguments:
+            json.dump({"providers": provider_catalog()}, sys.stdout, separators=(",", ":"))
+            sys.stdout.write("\n")
+        else:
+            print(list_providers())
         return 0
     if "--text" in arguments:
         print(text_report(snapshot()))

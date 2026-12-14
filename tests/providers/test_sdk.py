@@ -243,6 +243,11 @@ class LoaderTest(unittest.TestCase):
         completed = subprocess.run([sys.executable, str(HELPER), "--list-providers"], capture_output=True,
                                    text=True, timeout=60, check=True)
         self.assertIn("codex", completed.stdout)
+        completed = subprocess.run([sys.executable, str(HELPER), "--list-providers", "--json"], capture_output=True,
+                                   text=True, timeout=60, check=True)
+        catalog = {item["id"]: item for item in json.loads(completed.stdout)["providers"]}
+        self.assertTrue(catalog["claude"]["builtin"])
+        self.assertEqual(set(catalog["codex"]), {"id", "name", "symbol", "url", "auth", "setup", "values", "builtin"})
 
 
 if __name__ == "__main__":
