@@ -144,6 +144,9 @@
 - New: Poe — point balance, from an API key (apiKey or POE_API_KEY).
 - New: Chutes — rolling 4h and monthly subscription quotas (or pay-as-you-
   go chute quotas), from an API key (apiKey or CHUTES_API_KEY).
+- New: Neuralwatt — subscription kWh allowance, key spending allowance,
+  prepaid credit balance, and month's spend, from an API key (apiKey or
+  NEURALWATT_API_KEY).
 
 ## 1.4.1
 
