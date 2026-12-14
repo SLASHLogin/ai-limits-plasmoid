@@ -89,7 +89,7 @@ Item {
         return item.history && item.history.length >= 2;
     })
     readonly property int summaryHeight: row.compact ? 24 : (54 + Math.max(1, row.gauges.length) * 7)
-    implicitHeight: row.summaryHeight + (row.expanded && !row.compact ? row.charts.length * 62 : 0)
+    implicitHeight: row.summaryHeight + (row.expanded && !row.compact ? row.charts.length * 68 : 0)
     Layout.fillWidth: true
     Layout.minimumHeight: implicitHeight
 
@@ -412,7 +412,7 @@ Item {
                 id: chart
                 required property var modelData
                 width: parent ? parent.width : 0
-                height: 62
+                height: 68
 
                 readonly property real endTime: {
                     var reset = typeof chart.modelData.resetAt === "string" ? new Date(chart.modelData.resetAt).getTime() : NaN;
@@ -445,7 +445,7 @@ Item {
                 QQC2.Label {
                     id: chartLabel
                     anchors.top: parent.top
-                    anchors.topMargin: 4
+                    anchors.topMargin: 10
                     anchors.left: parent.left
                     text: row.periodLabel(chart.modelData.label || qsTr("Window"))
                     color: Kirigami.Theme.disabledTextColor
@@ -487,13 +487,7 @@ Item {
                         var faint = function (alpha) {
                             return Qt.rgba(ink.r, ink.g, ink.b, alpha);
                         };
-                        // Baseline: empty.
-                        context.strokeStyle = faint(0.2);
                         context.lineWidth = 1;
-                        context.beginPath();
-                        context.moveTo(0, height - 0.5);
-                        context.lineTo(width, height - 0.5);
-                        context.stroke();
                         if (chart.hasGuide) {
                             context.strokeStyle = faint(0.3);
                             context.beginPath();
