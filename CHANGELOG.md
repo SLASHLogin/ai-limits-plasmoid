@@ -155,6 +155,8 @@
   (apiKey or TAVILY_API_KEY).
 - New: fal — credit balance, from an API key with billing read access
   (apiKey or FAL_KEY).
+- New: Tripo — available credits and reserved credits, from an API key
+  (apiKey or TRIPO_API_KEY).
 
 ## 1.4.1
 
