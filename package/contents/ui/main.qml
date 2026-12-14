@@ -247,7 +247,7 @@ PlasmoidItem {
             if (root.expandedRows[String(provider.id || "")]) {
                 for (var chart = 0; chart < windows.length; chart++) {
                     if (windows[chart].history && windows[chart].history.length >= 2) {
-                        total += 62;
+                        total += 68;
                     }
                 }
             }
@@ -884,13 +884,19 @@ PlasmoidItem {
                 // scrolling is never meaningful; keeping the bar off also
                 // reclaims the height it would otherwise take from the rows.
                 QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
+                // The vertical bar lives in the popup's right margin, centred
+                // in it, rather than over the rows: the rows' Usage buttons
+                // then keep the right edge the Refresh button has, and the
+                // bar sits as far from them as from the popup's edge.
+                QQC2.ScrollBar.vertical: QQC2.ScrollBar {
+                    parent: popup
+                    x: popup.width - 16 + Math.round((16 - width) / 2)
+                    y: 16 + rowsView.y
+                    height: rowsView.height
+                }
 
                 ColumnLayout {
-                    // The vertical bar overlays the content, so once it shows
-                    // the rows give up its width plus a gap; otherwise it
-                    // would paint over the rows' Usage buttons.
-                    width: popup.width - 32 - (rowsView.QQC2.ScrollBar.vertical.visible
-                        ? rowsView.QQC2.ScrollBar.vertical.width + 4 : 0)
+                    width: popup.width - 32
                     spacing: 5
 
                     Repeater {
