@@ -12,6 +12,7 @@ FRANKFURT = "POST https://q.eu-central-1.amazonaws.com/"
 DB = ".local/share/kiro-cli/data.sqlite3"
 USAGE_V2 = 'kiro-cli chat --no-interactive /usage --v2'
 USAGE = 'kiro-cli chat --no-interactive /usage'
+CLI = {"cliReport": True}
 
 
 class KiroTest(ProviderTestCase):
@@ -62,7 +63,7 @@ class KiroTest(ProviderTestCase):
         self.assertEqual(json.loads(self.transport.requests[0]["body"]), {})
 
     def test_unsupported_region_never_sends_the_token(self):
-        ctx = self.context(commands={USAGE_V2: fixture("kiro/usage-report.txt")})
+        ctx = self.context(config=CLI, commands={USAGE_V2: fixture("kiro/usage-report.txt")})
         self.make_db(ctx, profile_arn="arn:aws:codewhisperer:ap-south-1:1:profile/X")
         self.assertEqual(self.fetch(ctx)["state"], "ok")
         self.assertEqual(self.transport.requests, [])
@@ -70,7 +71,7 @@ class KiroTest(ProviderTestCase):
     def test_bonus_grants_fall_back_to_the_cli_report(self):
         body = fixture("kiro/usage-limits.json")
         body["usageBreakdownList"][0]["bonuses"] = [{"displayName": "Welcome", "currentUsage": 1, "usageLimit": 5}]
-        ctx = self.context(routes={US_EAST: body}, commands={USAGE_V2: fixture("kiro/usage-report.txt")})
+        ctx = self.context(config=CLI, routes={US_EAST: body}, commands={USAGE_V2: fixture("kiro/usage-report.txt")})
         self.make_db(ctx)
         record = self.normalized(ctx)
         month = self.window(record, "Month")
@@ -81,12 +82,18 @@ class KiroTest(ProviderTestCase):
         self.assertEqual(record["detail"], "Kiro Free")
 
     def test_cli_without_v2_flag_and_signed_out(self):
-        ctx = self.context(commands={USAGE_V2: (2, "", "error: unexpected argument '--v2' found\n"),
-                                     USAGE: fixture("kiro/usage-report.txt")})
+        ctx = self.context(config=CLI, commands={USAGE_V2: (2, "", "error: unexpected argument '--v2' found\n"),
+                                                 USAGE: fixture("kiro/usage-report.txt")})
         self.assertEqual(self.fetch(ctx)["state"], "ok")
         self.assertEqual(self.runner.calls[-1], USAGE.split(" "))
-        ctx = self.context(commands={USAGE_V2: (1, "Not logged in. Run kiro-cli login\n")})
+        ctx = self.context(config=CLI, commands={USAGE_V2: (1, "Not logged in. Run kiro-cli login\n")})
         self.assertEqual(self.fetch(ctx)["state"], "unauthenticated")
+
+    def test_cli_report_is_opt_in(self):
+        # The report runs as a chat session, so it never runs unasked.
+        ctx = self.context(commands={USAGE_V2: fixture("kiro/usage-report.txt")})
+        self.assertIsNone(self.fetch(ctx))
+        self.assertEqual(self.runner.calls, [])
 
     def test_rejected_token_without_cli(self):
         ctx = self.context(routes={US_EAST: (403, {"message": "expired"})})

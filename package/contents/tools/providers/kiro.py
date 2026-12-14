@@ -29,9 +29,10 @@ SPEC = {
     "url": "https://app.kiro.dev/account/usage",
     "defaultDetail": "Sign in with kiro-cli login to read usage",
     "auth": "cli",
-    "setup": "`kiro-cli login` (reads ~/.local/share/kiro-cli/data.sqlite3, or KIRO_DATA_DIR)",
+    "setup": "`kiro-cli login` (reads ~/.local/share/kiro-cli/data.sqlite3, or KIRO_DATA_DIR); "
+             "cliReport: true allows the /usage chat report as a fallback",
     "source": "POST GetUsageLimits on codewhisperer.us-east-1.amazonaws.com (or q.eu-central-1), "
-              "else `kiro-cli chat --no-interactive /usage --v2`",
+              "else, opted in, `kiro-cli chat --no-interactive /usage --v2`",
     "values": "Monthly plan credits, overage credits against the overage cap, bonus credits, plan",
     "icon": {"from": "Lobe Icons kiro.svg", "license": "MIT", "mark": "Kiro logo", "owner": "Amazon.com, Inc."},
 }
@@ -272,7 +273,9 @@ def parse_report(output: str, now: datetime) -> dict[str, Any]:
 
 
 def from_cli(ctx: Context) -> dict[str, Any] | None:
-    if not ctx.which("kiro-cli"):
+    # The report runs as a non-interactive chat, which Kiro may keep as a
+    # session; one every refresh is the user's call, so it is opt-in.
+    if ctx.setting("cliReport") not in (True, "true", "1") or not ctx.which("kiro-cli"):
         return None
     base = ["kiro-cli", "chat", "--no-interactive", "/usage"]
     result = ctx.run(base + ["--v2"], timeout=20)
@@ -295,5 +298,5 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     if status in (401, 403):
         return unauthenticated("Kiro rejected the CLI's token; run kiro-cli login")
     if state_database(ctx).is_file():
-        return error("Kiro usage is unavailable without plan figures; install kiro-cli for its /usage report")
+        return error("Kiro returned no plan figures; set cliReport: true to read kiro-cli's /usage report")
     return None

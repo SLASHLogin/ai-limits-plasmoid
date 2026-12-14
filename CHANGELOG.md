@@ -324,6 +324,9 @@
   in OpenCode is enough.
 - New: OpenRouter's daily and monthly key caps carry their midnight-UTC
   reset, so they get a reset time, the pace mark, and a burndown.
+- Kiro's fallback to `kiro-cli`'s `/usage` report runs only with
+  `"cliReport": true`: it is a chat session the CLI may keep, and one
+  every refresh is not something to start unasked.
 
 ## 1.4.1
 
