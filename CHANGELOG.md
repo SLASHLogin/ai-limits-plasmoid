@@ -8,6 +8,9 @@
   provider with nothing set up on the machine gets no row at all, so
   supporting many providers costs nothing to someone who uses few.
   `limit-widget-helper --list-providers` lists them with their setup.
+- New: prepaid balances show as an amount — `$37.8` in the panel,
+  `Credits $37.75` in the popup — and allowances measured in money read
+  `$74.50 / $100` instead of a bare count.
 
 ## 1.4.1
 

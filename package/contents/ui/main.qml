@@ -300,10 +300,41 @@ PlasmoidItem {
             }
             return String(Math.round(entries[0].percent)) + "%";
         }
+        // A prepaid balance has no allowance to take a share of, so the
+        // panel shows the amount itself: "$37.8".
+        var balances = provider && provider.balances && typeof provider.balances.length === "number" ? provider.balances : [];
+        if (balances.length > 0) {
+            return root.formatAmount(balances[0], true);
+        }
         if (provider && typeof provider.detail === "string" && provider.detail.toLowerCase().indexOf("unlimited") !== -1) {
             return "100%";
         }
         return "—";
+    }
+
+    // An amount with its currency symbol, or with its unit when it counts
+    // credits rather than money. Compact keeps the panel short: "$37.8",
+    // "$1.2k"; the popup shows cents.
+    function formatAmount(item, compact) {
+        var amount = Number(item.amount);
+        var magnitude = Math.abs(amount);
+        var text;
+        if (!compact) {
+            text = item.currency ? amount.toFixed(2) : String(Math.round(amount * 100) / 100);
+        } else if (magnitude >= 1000) {
+            text = (amount / 1000).toFixed(1) + "k";
+        } else if (magnitude >= 100) {
+            text = amount.toFixed(0);
+        } else if (magnitude >= 10) {
+            text = amount.toFixed(1);
+        } else {
+            text = amount.toFixed(2);
+        }
+        var symbols = { "USD": "$", "EUR": "€", "GBP": "£", "CNY": "¥", "JPY": "¥", "INR": "₹" };
+        if (item.currency) {
+            return symbols[item.currency] !== undefined ? symbols[item.currency] + text : text + " " + item.currency;
+        }
+        return item.unit ? text + " " + item.unit : text;
     }
 
     // Exactly what the panel draws per provider: the icon, the RowLayout's

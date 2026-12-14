@@ -19,6 +19,9 @@ Item {
     readonly property var windows: provider && provider.windows && typeof provider.windows.length === "number"
         ? provider.windows
         : []
+    readonly property var balances: provider && provider.balances && typeof provider.balances.length === "number"
+        ? provider.balances
+        : []
     readonly property bool hasValue: provider
         && typeof provider.remaining === "number"
         && typeof provider.limit === "number"
@@ -68,10 +71,30 @@ Item {
         return typeof item.usedPercentage === "number" || Number(item.limit) === 100;
     }
 
+    function money(value, currency) {
+        var symbols = { "USD": "$", "EUR": "€", "GBP": "£", "CNY": "¥", "JPY": "¥", "INR": "₹" };
+        var text = typeof value === "number" ? value.toFixed(2) : "—";
+        return symbols[currency] !== undefined ? symbols[currency] + text : text + " " + currency;
+    }
+
     function windowValue(item) {
-        return row.isPercentWindow(item)
-            ? row.formatValue(item.remaining) + "%"
-            : row.formatValue(item.remaining) + " / " + row.formatValue(item.limit);
+        if (row.isPercentWindow(item)) {
+            return row.formatValue(item.remaining) + "%";
+        }
+        if (item.currency) {
+            return row.money(item.remaining, item.currency) + " / " + row.money(item.limit, item.currency);
+        }
+        return row.formatValue(item.remaining) + " / " + row.formatValue(item.limit);
+    }
+
+    // Prepaid balances: "Credits $37.75", or "Points 1200 points".
+    function balanceSummary() {
+        return row.balances.map(function (item) {
+            var amount = item.currency
+                ? row.money(item.amount, item.currency)
+                : row.formatValue(item.amount) + (item.unit ? " " + item.unit : "");
+            return (item.label || qsTr("Balance")) + " " + amount;
+        }).join("  ·  ");
     }
 
     // The rolling-period windows arrive labelled "5h" and "7d"; the popup
@@ -146,20 +169,22 @@ Item {
             }
 
             QQC2.Label {
-                visible: row.hasValue
+                visible: row.hasValue || row.balances.length > 0
                 // The value fills whatever width is left and elides, so a
                 // long multi-window summary can never overflow the row and
                 // paint over the Usage button beside it.
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 text: {
+                    var balanceText = row.balanceSummary();
                     if (!row.hasValue) {
-                        return qsTr("—");
+                        return balanceText || qsTr("—");
                     }
                     var body = row.windows.length > 1
                         ? row.windowSummary()
                         : row.windowValue(row.windows.length === 1 ? row.windows[0] : row.provider);
-                    return row.resetHint ? body + " · " + row.resetHint : body + " " + i18n("left");
+                    body = row.resetHint ? body + " · " + row.resetHint : body + " " + i18n("left");
+                    return balanceText ? body + "  ·  " + balanceText : body;
                 }
                 font.bold: true
                 // One size for every row, so a provider with several windows
@@ -168,7 +193,7 @@ Item {
                 font.pixelSize: row.compact ? 11 : 13
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideLeft
-                Accessible.name: row.hasValue ? text : qsTr("Limit unavailable")
+                Accessible.name: row.hasValue || row.balances.length > 0 ? text : qsTr("Limit unavailable")
             }
         }
 
