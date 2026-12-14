@@ -73,6 +73,8 @@
   GITKRAKEN_API_TOKEN/GITKRAKEN_ORG_ID).
 - New: Morse — the API key's spend limit or the account's prepaid balance
   (USD), from an API key (apiKey, or MORSE_API_KEY).
+- New: Meshy — spendable credit balance, from an API key (apiKey, or
+  MESHY_API_KEY).
 
 ## 1.4.1
 
