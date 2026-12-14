@@ -319,6 +319,9 @@
 - New: WorkBuddy — credits left with cycle reset, reward credits, and plan
   name, from a pasted www.workbuddy.cn cookie (plus userAgent for non-
   Chrome sessions) or browser cookie import.
+- New: OpenRouter and DeepSeek reuse the API key OpenCode already stores
+  (`~/.local/share/opencode/opencode.db`), read-only, so connecting them
+  in OpenCode is enough.
 
 ## 1.4.1
 

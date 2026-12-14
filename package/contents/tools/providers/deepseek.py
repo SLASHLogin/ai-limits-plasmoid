@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from ._b2 import amount, money
+from ._opencode import stored_key
 from ._sdk import Context, balance, dig, error, failure, ok, unauthenticated
 
 SPEC = {
@@ -24,7 +25,7 @@ SPEC = {
     "url": "https://platform.deepseek.com/usage",
     "defaultDetail": "Add a DeepSeek API key to read the balance",
     "auth": "api",
-    "setup": "apiKey in providers.json, or DEEPSEEK_API_KEY / DEEPSEEK_KEY; "
+    "setup": "apiKey in providers.json, or DEEPSEEK_API_KEY / DEEPSEEK_KEY, or the key OpenCode stores; "
     "without a key, platformToken (the platform.deepseek.com userToken), "
     "or DEEPSEEK_PLATFORM_TOKEN / DEEPSEEK_USER_TOKEN",
     "source": "GET https://api.deepseek.com/user/balance, "
@@ -118,7 +119,7 @@ def record(balances: list[dict[str, Any]], available: bool | None) -> dict[str, 
 
 
 def fetch(ctx: Context) -> dict[str, Any] | None:
-    key = ctx.secret("apiKey", env=("DEEPSEEK_API_KEY", "DEEPSEEK_KEY"))
+    key = ctx.secret("apiKey", env=("DEEPSEEK_API_KEY", "DEEPSEEK_KEY")) or stored_key(ctx, "deepseek")
     token = None if key else ctx.secret("platformToken", env=("DEEPSEEK_PLATFORM_TOKEN", "DEEPSEEK_USER_TOKEN"))
     if not key and not token:
         return None

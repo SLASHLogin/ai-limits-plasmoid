@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ._opencode import stored_key
 from ._sdk import Context, balance, dig, error, failure, num, ok, window
 
 SPEC = {
@@ -22,7 +23,7 @@ SPEC = {
     "url": "https://openrouter.ai/settings/credits",
     "defaultDetail": "Add an OpenRouter API key to read usage",
     "auth": "api",
-    "setup": "apiKey in providers.json, or OPENROUTER_API_KEY",
+    "setup": "apiKey in providers.json, or OPENROUTER_API_KEY, or the key OpenCode stores",
     "source": "GET https://openrouter.ai/api/v1/key and /api/v1/credits",
     "values": "Key spending cap (USD) and account credit balance",
     "icon": {"from": "Lobe Icons openrouter.svg", "license": "MIT", "mark": "OpenRouter logo", "owner": "OpenRouter, Inc."},
@@ -49,7 +50,7 @@ def key_window(key: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def fetch(ctx: Context) -> dict[str, Any] | None:
-    token = ctx.secret("apiKey", env=("OPENROUTER_API_KEY",))
+    token = ctx.secret("apiKey", env=("OPENROUTER_API_KEY",)) or stored_key(ctx, "openrouter")
     if not token:
         return None
     base = str(ctx.setting("apiUrl", ("OPENROUTER_API_URL",), DEFAULT_BASE)).rstrip("/")
