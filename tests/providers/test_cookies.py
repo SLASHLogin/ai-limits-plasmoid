@@ -7,14 +7,17 @@ Every browser profile and wallet here is fake, built under a temporary home;
 the real user's browsers and keyrings are never touched.
 """
 
+import hashlib
+import json
 import os
 import sqlite3
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
 
-from testkit import FakeRunner, load
+from testkit import FakeRunner, load, sdk
 
 cookies = load("_cookies")
 
@@ -98,6 +101,31 @@ def pairs(header):
     return dict(part.split("=", 1) for part in header.split("; ")) if header else {}
 
 
+CHROMIUM_SCHEMA = """
+CREATE TABLE meta (key LONGVARCHAR NOT NULL UNIQUE PRIMARY KEY, value LONGVARCHAR);
+CREATE TABLE cookies (creation_utc INTEGER NOT NULL DEFAULT 0, host_key TEXT NOT NULL,
+    top_frame_site_key TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, value TEXT NOT NULL,
+    encrypted_value BLOB NOT NULL, path TEXT NOT NULL, expires_utc INTEGER NOT NULL,
+    is_secure INTEGER NOT NULL DEFAULT 1, is_httponly INTEGER NOT NULL DEFAULT 1,
+    last_access_utc INTEGER NOT NULL DEFAULT 0, has_expires INTEGER NOT NULL DEFAULT 1);
+"""
+
+
+def encrypt(value, host, prefix, password, *, version=24):
+    """A cookie value encrypted the way Chromium on Linux stores it."""
+    plain = value.encode("utf-8")
+    if version >= 24:
+        plain = hashlib.sha256(host.encode("utf-8")).digest() + plain
+    key = cookies.pbkdf2_key(password.encode("utf-8"))
+    return prefix + cookies.aes128_cbc_encrypt(key, b" " * 16, cookies.pkcs7_pad(plain), pure=True)
+
+
+V10 = (b"v10", "peanuts")
+CHROME = ".config/google-chrome"
+SECRET_CHROME = "secret-tool lookup application chrome"
+KWALLET_CHROME = "kwallet-query --read-password Chrome Safe Storage --folder Chrome Keys kdewallet"
+
+
 class CookieTestCase(unittest.TestCase):
     """A throwaway home directory with fake browser profiles in it."""
 
@@ -115,6 +143,8 @@ class CookieTestCase(unittest.TestCase):
         self.addCleanup(setattr, tempfile, "tempdir", saved)
         self.runner = FakeRunner({})
         self.env = {}
+        cookies.clear_key_cache()
+        self.addCleanup(cookies.clear_key_cache)
 
     def tearDown(self):
         self.assertEqual(list(self.scratch.iterdir()), [], "a temporary cookie copy was left behind")
@@ -144,6 +174,32 @@ class CookieTestCase(unittest.TestCase):
         connection.commit()
         connection.close()
         return directory
+
+    # -- Chromium -----------------------------------------------------------
+
+    def chromium(self, root, profile, rows, *, version=24, network=True, local_state=None, schema=CHROMIUM_SCHEMA):
+        """A Chromium-family profile under ~/<root>/<profile> holding `rows` of
+        (host, name, value, expiry, how) where how is "plain", or a
+        (prefix, password) pair to encrypt with."""
+        directory = self.home / root / profile
+        database = directory / ("Network/Cookies" if network else "Cookies")
+        database.parent.mkdir(parents=True, exist_ok=True)
+        if local_state is not None:
+            (self.home / root / "Local State").write_text(json.dumps(local_state), encoding="utf-8")
+        connection = sqlite3.connect(database)
+        connection.executescript(schema)
+        connection.execute("INSERT INTO meta VALUES ('version', ?)", (str(version),))
+        for host, name, value, expiry, how in rows:
+            encrypted = b""
+            if how != "plain":
+                encrypted, value = encrypt(value, host, *how, version=version), ""
+            expires = (expiry + cookies.WINDOWS_EPOCH_OFFSET) * 1_000_000 if expiry else 0
+            connection.execute(
+                "INSERT INTO cookies (host_key, name, value, encrypted_value, path, expires_utc) VALUES (?, ?, ?, ?, '/', ?)",
+                (host, name, value, encrypted, expires))
+        connection.commit()
+        connection.close()
+        return database
 
 
 class FirefoxTest(CookieTestCase):
@@ -255,6 +311,185 @@ class FirefoxTest(CookieTestCase):
         self.assertEqual(self.read(["example.com"]), "sid=ok")
         (self.home / ".mozilla/firefox/profiles.ini").write_bytes(b"\xff\xfe[[[ broken")
         self.assertEqual(self.read(["example.com"]), "sid=ok")
+
+
+
+class ChromiumTest(CookieTestCase):
+    def test_v10_with_and_without_the_host_digest(self):
+        for version in (23, 24):
+            with self.subTest(version=version):
+                self.chromium(CHROME, f"Profile {version}", [
+                    (".example.com", "sid", f"secret-{version}", FUTURE, V10),
+                    ("example.com", "plain", "visible", FUTURE, "plain"),
+                ], version=version)
+                self.assertEqual(pairs(self.read(["example.com"])), {"sid": f"secret-{version}", "plain": "visible"})
+                (self.home / CHROME / f"Profile {version}/Network/Cookies").unlink()
+        self.assertEqual(self.runner.calls, [], "v10 needs no wallet")
+
+    def test_v11_from_secret_service(self):
+        self.runner = FakeRunner({SECRET_CHROME: "s3cr3t-pw"})
+        self.chromium(CHROME, "Default", [("example.com", "sid", "from-keyring", FUTURE, (b"v11", "s3cr3t-pw"))])
+        self.assertEqual(self.read(["example.com"]), "sid=from-keyring")
+        self.assertEqual([" ".join(call) for call in self.runner.calls], [SECRET_CHROME])
+
+    def test_v11_from_kwallet_on_plasma(self):
+        self.env = {"XDG_CURRENT_DESKTOP": "KDE"}
+        self.runner = FakeRunner({KWALLET_CHROME: "kde-pw\n", SECRET_CHROME: "wrong"})
+        self.chromium(CHROME, "Default", [("example.com", "sid", "from-kwallet", FUTURE, (b"v11", "kde-pw"))], version=20)
+        self.assertEqual(self.read(["example.com"]), "sid=from-kwallet")
+        self.assertEqual([" ".join(call) for call in self.runner.calls], [KWALLET_CHROME])
+
+    def test_brave_uses_its_own_wallet_entry(self):
+        self.env = {"XDG_CURRENT_DESKTOP": "KDE"}
+        self.runner = FakeRunner({
+            "kwallet-query --read-password Brave Safe Storage --folder Brave Keys kdewallet": "brave-pw"})
+        self.chromium(".config/BraveSoftware/Brave-Browser", "Default",
+                      [("example.com", "sid", "brave", FUTURE, (b"v11", "brave-pw"))])
+        self.assertEqual(self.read(["example.com"]), "sid=brave")
+
+    def test_edge_tries_each_keyring_name(self):
+        self.runner = FakeRunner({
+            "secret-tool lookup application chromium": "chromium-pw",
+            "secret-tool lookup application microsoft-edge": "edge-pw"})
+        self.chromium(".config/microsoft-edge", "Default", [("example.com", "sid", "edge", FUTURE, (b"v11", "edge-pw"))])
+        self.assertEqual(self.read(["example.com"]), "sid=edge")
+
+    def test_locked_or_missing_wallet_yields_nothing(self):
+        self.chromium(CHROME, "Default", [("example.com", "sid", "locked", FUTURE, (b"v11", "pw"))])
+        for commands in ({}, {SECRET_CHROME: (1, "", "locked")}, {SECRET_CHROME: "wrong-password"},
+                         {KWALLET_CHROME: "Failed to read entry Chrome Safe Storage value from the kdewallet wallet."}):
+            with self.subTest(commands=commands):
+                cookies.clear_key_cache()
+                self.runner = FakeRunner(commands)
+                self.assertIsNone(self.read(["example.com"]))
+
+        def explode(*_):
+            raise OSError("no such tool")
+
+        cookies.clear_key_cache()
+        self.runner = explode
+        self.assertIsNone(self.read(["example.com"]))
+
+    def test_wallet_is_asked_once_per_process(self):
+        calls = []
+
+        def slow_runner(argv, timeout, stdin, env):
+            calls.append(argv)
+            time.sleep(0.05)
+            return sdk.CommandResult(0, "pw", "") if argv[0] == "secret-tool" else None
+
+        self.runner = slow_runner
+        self.chromium(CHROME, "Default", [("example.com", "sid", "shared", FUTURE, (b"v11", "pw"))])
+        results = []
+        threads = [threading.Thread(target=lambda: results.append(self.read(["example.com"]))) for _ in range(4)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(results, ["sid=shared"] * 4)
+        self.assertEqual(self.read(["example.com"]), "sid=shared")
+        self.assertEqual(len(calls), 1)
+
+    def test_expiry_and_domains(self):
+        self.chromium(CHROME, "Default", [
+            ("example.com", "old", "x", PAST, V10),
+            ("example.com", "session", "s", 0, V10),
+            ("other.org", "sid", "x", FUTURE, V10),
+        ])
+        self.assertEqual(self.read(["example.com"]), "session=s")
+
+    def test_browser_order(self):
+        self.firefox("a.default", [("example.com", "sid", "firefox", FUTURE)])
+        self.chromium(CHROME, "Default", [("example.com", "sid", "chrome", FUTURE, V10)])
+        self.chromium(".config/chromium", "Default", [("example.com", "sid", "chromium", FUTURE, V10)])
+        self.assertEqual(self.read(["example.com"]), "sid=firefox")
+        for browsers, expected in ((["chrome", "firefox"], "sid=chrome"), (["Chromium"], "sid=chromium"),
+                                   (["google-chrome"], "sid=chrome"), (["opera"], None)):
+            settings = {"browserCookies": {"enabled": True, "browsers": browsers}}
+            self.assertEqual(self.read(["example.com"], settings=settings), expected, browsers)
+
+    def test_required_cookie_falls_through_to_the_next_browser(self):
+        self.firefox("a.default", [("example.com", "theme", "dark", FUTURE)])
+        self.chromium(CHROME, "Default", [("example.com", "session", "chrome", FUTURE, V10)])
+        self.assertEqual(self.read(["example.com"], ["session"]), "session=chrome")
+
+    def test_profile_order_and_setting(self):
+        self.chromium(CHROME, "Default", [("example.com", "sid", "default", FUTURE, V10)],
+                      local_state={"profile": {"last_used": "Profile 2"}})
+        self.chromium(CHROME, "Profile 2", [("example.com", "sid", "two", FUTURE, V10)], network=False)
+        self.assertEqual(self.read(["example.com"]), "sid=two")
+        settings = {"browserCookies": {"enabled": True, "profile": "Default"}}
+        self.assertEqual(self.read(["example.com"], settings=settings), "sid=default")
+        (self.home / CHROME / "Local State").write_text("{broken", encoding="utf-8")
+        self.assertEqual(self.read(["example.com"]), "sid=default")
+
+    def test_opera_keeps_its_profile_in_the_root(self):
+        self.chromium(".config", "opera", [("example.com", "sid", "opera", FUTURE, V10)])
+        self.assertEqual(self.read(["example.com"]), "sid=opera")
+
+    def test_flatpak_and_xdg_config_home(self):
+        self.chromium(".var/app/com.google.Chrome/config/google-chrome", "Default",
+                      [("example.com", "sid", "flatpak", FUTURE, V10)])
+        self.assertEqual(self.read(["example.com"]), "sid=flatpak")
+        self.chromium("elsewhere/chromium", "Default", [("example.com", "sid", "xdg", FUTURE, V10)])
+        self.env = {"XDG_CONFIG_HOME": str(self.home / "elsewhere")}
+        settings = {"browserCookies": {"enabled": True, "browsers": ["chromium"]}}
+        self.assertEqual(self.read(["example.com"], settings=settings), "sid=xdg")
+
+    def test_malformed_databases_and_values(self):
+        garbage = self.home / CHROME / "Default/Network/Cookies"
+        garbage.parent.mkdir(parents=True)
+        garbage.write_bytes(b"\x00garbage" * 200)
+        self.chromium(CHROME, "Profile 1", [], schema="CREATE TABLE meta (key, value);")
+        self.chromium(CHROME, "Profile 2", [
+            ("example.com", "bad_length", "x", FUTURE, V10),
+            ("example.com", "unknown_prefix", "x", FUTURE, (b"v20", "peanuts")),
+            ("example.com", "sid", "good", FUTURE, V10),
+        ], version=24)
+        database = self.home / CHROME / "Profile 2/Network/Cookies"
+        connection = sqlite3.connect(database)
+        connection.execute("UPDATE cookies SET encrypted_value = X'7631301234' WHERE name = 'bad_length'")
+        connection.execute("UPDATE meta SET value = 'not a number'")
+        connection.commit()
+        connection.close()
+        # Without a readable version the host digest is not stripped, so the
+        # value is not valid UTF-8 and is dropped rather than garbled.
+        self.assertIsNone(self.read(["example.com"]))
+        connection = sqlite3.connect(database)
+        connection.execute("UPDATE meta SET value = '24'")
+        connection.commit()
+        connection.close()
+        self.assertEqual(self.read(["example.com"]), "sid=good")
+
+    def test_never_raises(self):
+        self.assertIsNone(cookies.read_cookie_header(["example.com"], [], None))
+        self.assertIsNone(cookies.read_cookie_header(None, None, ENABLED, home=self.home))
+        self.assertIsNone(self.read(["example.com"], settings={"browserCookies": {"enabled": True, "browsers": 7}}))
+
+
+class ContextTest(CookieTestCase):
+    """The reader as the helper wires it into a provider's Context."""
+
+    def test_end_to_end(self):
+        self.runner = FakeRunner({SECRET_CHROME: "pw"})
+        self.chromium(CHROME, "Default", [
+            (".claude.ai", "sessionKey", "sk-ant-sid01-test", FUTURE, (b"v11", "pw")),
+            ("claude.ai", "lastActiveOrg", "org-1", FUTURE, V10),
+        ])
+        settings = {"browserCookies": {"enabled": True, "browsers": ["chrome"]}}
+
+        def context(config=None, settings=settings):
+            return sdk.Context(
+                "claude", config or {}, settings=settings, env={}, home=self.home, runner=self.runner,
+                cookie_reader=lambda domains, required: cookies.read_cookie_header(
+                    domains, required, settings, home=self.home, runner=self.runner, env=self.env))
+
+        header = context().cookie(["claude.ai"], ["sessionKey"])
+        self.assertEqual(pairs(header), {"sessionKey": "sk-ant-sid01-test", "lastActiveOrg": "org-1"})
+        self.assertIsNone(context().cookie(["claude.ai"], ["missing"]))
+        self.assertEqual(context({"cookie": "sessionKey=pasted"}).cookie(["claude.ai"], ["sessionKey"]), "sessionKey=pasted")
+        self.assertIsNone(context(settings={}).cookie(["claude.ai"], ["sessionKey"]))
+        self.assertIsNone(context({"cookieSource": "manual"}).cookie(["claude.ai"], ["sessionKey"]))
 
 
 if __name__ == "__main__":

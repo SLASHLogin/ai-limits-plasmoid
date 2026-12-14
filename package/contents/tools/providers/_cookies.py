@@ -4,7 +4,9 @@
 
 Only consulted when providers.json carries {"browserCookies": {"enabled":
 true}}; a pasted Cookie header always wins over it. Supported: Firefox
-(plaintext values).
+(plaintext values) and the Chromium family (Chrome, Chromium, Brave, Edge,
+Vivaldi, Opera), whose values are decrypted with the browser's key from
+Secret Service or KWallet.
 
 Cookie values are never logged, printed, or written anywhere but a private
 temporary copy of the browser's database, which is deleted straight after.
@@ -14,12 +16,15 @@ from __future__ import annotations
 
 import configparser
 import hashlib
+import json
 import os
 import shutil
 import sqlite3
 import tempfile
+import threading
 import time
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional, Sequence, Tuple, Union
 
@@ -378,6 +383,8 @@ def _load(profile: Profile) -> list[Row]:
 def _profiles(browser: str, home: Path, env: Mapping[str, str], runner: Any) -> list[Profile]:
     if browser == "firefox":
         return _firefox_profiles(home, env)
+    if browser in CHROMIUM:
+        return _chromium_profiles(browser, home, env, runner)
     return []
 
 
@@ -457,3 +464,192 @@ def _firefox_expiry(value: Any) -> float | None:
         return None
     # Recent Firefox versions store milliseconds; older ones seconds.
     return value / 1000 if value > 100_000_000_000 else float(value)
+
+
+# --- the Chromium family -------------------------------------------------------
+#
+# Chromium on Linux (components/os_crypt) prefixes each encrypted value with
+# "v10" (key derived from the fixed password "peanuts") or "v11" (key derived
+# from a random password kept in the desktop secret store: Secret Service
+# attribute application=<name>, or KWallet entry "<Name> Safe Storage" in
+# folder "<Name> Keys"). Which name each browser uses on Linux follows
+# yt-dlp's cookies.py (Unlicense), which recorded them from the wallets.
+
+# browser: (directories under the config home, other directories under the
+# home such as Flatpak and Snap, ((Secret Service application, KWallet name)...))
+CHROMIUM: dict[str, tuple[tuple[str, ...], tuple[str, ...], tuple[tuple[str, str], ...]]] = {
+    "chrome": (("google-chrome",), (".var/app/com.google.Chrome/config/google-chrome",),
+               (("chrome", "Chrome"),)),
+    "chromium": (("chromium",), (".var/app/org.chromium.Chromium/config/chromium", "snap/chromium/common/chromium"),
+                 (("chromium", "Chromium"),)),
+    "brave": (("BraveSoftware/Brave-Browser",), (".var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser",),
+              (("brave", "Brave"),)),
+    "edge": (("microsoft-edge",), (".var/app/com.microsoft.Edge/config/microsoft-edge",),
+             (("chromium", "Chromium"), ("microsoft-edge", "Microsoft Edge"))),
+    "vivaldi": (("vivaldi",), (".var/app/com.vivaldi.Vivaldi/config/vivaldi",),
+                (("chrome", "Chrome"), ("vivaldi", "Vivaldi"))),
+    "opera": (("opera",), (".var/app/com.opera.Opera/config/opera",),
+              (("chromium", "Chromium"), ("opera", "Opera"))),
+}
+CHROMIUM_IV = b" " * 16
+WALLET_TIMEOUT_SECONDS = 20
+KWALLET = "kdewallet"
+# Seconds between 1601-01-01 (Chromium's epoch) and 1970-01-01.
+WINDOWS_EPOCH_OFFSET = 11_644_473_600
+
+# Wallet-derived keys, per browser and home, for the life of the process:
+# providers read cookies from several threads, and a locked wallet should
+# prompt once, not once per provider. Never written to disk.
+_KEY_LOCK = threading.Lock()
+_KEY_CACHE: dict[tuple[str, str], list[bytes]] = {}
+
+
+def clear_key_cache() -> None:
+    with _KEY_LOCK:
+        _KEY_CACHE.clear()
+
+
+class ChromiumKeys:
+    """The candidate keys for one browser; the wallet is asked on first need."""
+
+    def __init__(self, browser: str, home: Path, env: Mapping[str, str], runner: Any) -> None:
+        self.browser, self.home, self.env, self.runner = browser, home, env, runner
+
+    def for_prefix(self, prefix: bytes) -> list[bytes]:
+        empty = pbkdf2_key(b"")  # what Chromium falls back to without a store
+        if prefix == b"v10":
+            return [pbkdf2_key(b"peanuts"), empty]
+        if prefix == b"v11":
+            return self.wallet() + [empty]
+        return []
+
+    def wallet(self) -> list[bytes]:
+        slot = (self.browser, str(self.home))
+        with _KEY_LOCK:
+            if slot not in _KEY_CACHE:
+                passwords = _wallet_passwords(CHROMIUM[self.browser][2], self.env, self.runner)
+                _KEY_CACHE[slot] = [pbkdf2_key(password.encode("utf-8")) for password in passwords]
+            return list(_KEY_CACHE[slot])
+
+
+def _wallet_passwords(names: Sequence[tuple[str, str]], env: Mapping[str, str], runner: Any) -> list[str]:
+    """Every Safe Storage password found for the browser's keyring names.
+    KDE sessions ask KWallet first, like Chromium itself; others Secret Service."""
+    kde = "KDE" in env.get("XDG_CURRENT_DESKTOP", "").upper()
+    found: list[str] = []
+    for application, label in names:
+        lookups = (
+            ["kwallet-query", "--read-password", f"{label} Safe Storage", "--folder", f"{label} Keys", KWALLET],
+            ["secret-tool", "lookup", "application", application],
+        )
+        for argv in (lookups if kde else lookups[::-1]):
+            password = _run_lookup(runner, argv)
+            if password:
+                if password not in found:
+                    found.append(password)
+                break
+    return found
+
+
+def _run_lookup(runner: Any, argv: list[str]) -> str | None:
+    try:
+        result = runner(argv, WALLET_TIMEOUT_SECONDS, None, None)
+    except Exception:  # noqa: BLE001 - a missing or hanging tool is just "no key"
+        return None
+    if result is None or getattr(result, "returncode", 1) != 0:
+        return None
+    output = getattr(result, "stdout", "")
+    if not isinstance(output, str):
+        return None
+    password = output.rstrip("\r\n")
+    # kwallet-query reports a missing entry on stdout with a zero exit code.
+    if not password or password.lower().startswith("failed to read"):
+        return None
+    return password
+
+
+def _chromium_profiles(browser: str, home: Path, env: Mapping[str, str], runner: Any) -> list[Profile]:
+    """Profiles in preference order: the last used one (Local State), then
+    Default, then the rest by most recent cookie activity."""
+    config_dirs, home_dirs, _ = CHROMIUM[browser]
+    roots = _unique([_config_home(home, env) / item for item in config_dirs]
+                    + [home / ".config" / item for item in config_dirs]
+                    + [home / item for item in home_dirs])
+    keys = ChromiumKeys(browser, home, env, runner)
+    profiles: list[Profile] = []
+    for root in roots:
+        if not root.is_dir():
+            continue
+        last_used = _last_used_profile(root)
+        try:
+            directories = [root / "Default"] + sorted(root.glob("Profile *"))
+        except OSError:
+            directories = [root / "Default"]
+        if not (root / "Default").is_dir():
+            directories.append(root)  # Opera keeps its only profile in the root
+        found = []
+        for directory in directories:
+            database = next((path for path in (directory / "Network/Cookies", directory / "Cookies") if path.is_file()), None)
+            if database is None:
+                continue
+            name = "Default" if directory == root else directory.name
+            rank = 0 if name == last_used else 1 if name == "Default" else 2
+            found.append((rank, -_mtime(database), name, database))
+        for _, _, name, database in sorted(found):
+            profiles.append(Profile({name}, database, partial(_chromium_rows, keys)))
+    return profiles
+
+
+def _last_used_profile(root: Path) -> str | None:
+    try:
+        state = json.loads((root / "Local State").read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeDecodeError):
+        return None
+    profile = state.get("profile") if isinstance(state, dict) else None
+    value = profile.get("last_used") if isinstance(profile, dict) else None
+    return value if isinstance(value, str) and value else None
+
+
+def _chromium_rows(keys: ChromiumKeys, connection: sqlite3.Connection) -> list[Row]:
+    try:
+        version = int(connection.execute("SELECT value FROM meta WHERE key = 'version'").fetchone()[0])
+    except (sqlite3.Error, TypeError, ValueError):
+        version = 0
+    rows: list[Row] = []
+    query = "SELECT host_key, name, value, encrypted_value, expires_utc FROM cookies"
+    for host, name, value, encrypted, expires in connection.execute(query):
+        if isinstance(encrypted, (bytes, memoryview)) and len(encrypted):
+            rows.append((host, name, _chromium_expiry(expires), 0,
+                         partial(_decrypt, bytes(encrypted), host, version, keys)))
+        else:
+            rows.append((host, name, _chromium_expiry(expires), 0, value))
+    return rows
+
+
+def _chromium_expiry(value: Any) -> float | None:
+    if not isinstance(value, (int, float)) or value <= 0:
+        return None  # a session cookie
+    return value / 1_000_000 - WINDOWS_EPOCH_OFFSET
+
+
+def _decrypt(blob: bytes, host: Any, version: int, keys: ChromiumKeys) -> str | None:
+    """One cookie value, or None when no key opens it."""
+    payload = blob[3:]
+    if not payload or len(payload) % 16 or not isinstance(host, str):
+        return None
+    digest = hashlib.sha256(host.encode("utf-8")).digest()
+    for key in keys.for_prefix(blob[:3]):
+        plain = pkcs7_unpad(aes128_cbc_decrypt(key, CHROMIUM_IV, payload))
+        if plain is None:
+            continue
+        if version >= 24:
+            # Since database version 24 the value is bound to its host by a
+            # SHA-256 prefix, which also tells a wrong key apart.
+            if plain[:32] != digest:
+                continue
+            plain = plain[32:]
+        try:
+            return plain.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+    return None

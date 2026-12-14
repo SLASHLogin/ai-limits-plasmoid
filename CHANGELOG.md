@@ -46,6 +46,8 @@
   balance, from `apiKey` in providers.json or `OPENROUTER_API_KEY`.
 - New: Optionally read web sessions from Firefox instead of pasting
   cookies
+- New: Optionally read web sessions from Chrome, Chromium, Brave, Edge,
+  Vivaldi and Opera
 
 ## 1.4.1
 
