@@ -8,6 +8,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
+import org.kde.notification
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.plasma.plasmoid
@@ -29,6 +30,12 @@ PlasmoidItem {
     readonly property bool hideEmptyProviders: Plasmoid.configuration.hideEmptyProviders === true
     readonly property bool showExhaustedReset: Plasmoid.configuration.showExhaustedReset !== false
     readonly property bool showPace: Plasmoid.configuration.showPace !== false
+    readonly property int notifyThreshold: Math.max(0, Math.min(100, Number(Plasmoid.configuration.notifyThreshold) || 0))
+    readonly property bool notifyExhausted: Plasmoid.configuration.notifyExhausted !== false
+    // Each window's last remaining share, "provider/window" → percent, so a
+    // refresh can tell a crossing from a value that was already low. Empty
+    // until the first refresh: starting the widget announces nothing.
+    property var lastShares: ({})
     // What the popup's reset hint contains: the short duration until the
     // reset, the absolute date, or both. Anything unknown falls back to the
     // absolute date, which is what the hint has always shown.
@@ -479,6 +486,60 @@ PlasmoidItem {
         return i18n("R %1", label + time);
     }
 
+    // Compare a refresh with the previous one and notify on crossings:
+    // a window falling to the warning threshold, running out, and becoming
+    // usable again. Hidden providers stay quiet; so does a provider whose
+    // read failed, since a failure is not a change in the allowance.
+    function announceChanges(next) {
+        var first = Object.keys(root.lastShares).length === 0;
+        var shares = {};
+        for (var index = 0; index < next.length; index++) {
+            var provider = next[index];
+            if (provider.state !== "ok" && provider.state !== "stale") {
+                continue;
+            }
+            var windows = provider.windows || [];
+            for (var position = 0; position < windows.length; position++) {
+                var item = windows[position];
+                var share = root.remainingPercent(item);
+                if (share === null) {
+                    continue;
+                }
+                var key = String(provider.id) + "/" + String(item.id);
+                shares[key] = share;
+                var before = root.lastShares[key];
+                if (first || before === undefined || !root.providerVisible(provider)) {
+                    continue;
+                }
+                var name = provider.name + (windows.length > 1 ? " " + root.periodLabel(item.label) : "");
+                var reset = typeof item.resetAt === "string" && item.resetAt
+                    ? i18n("Resets %1.", root.formatTimestamp(item.resetAt)) : "";
+                if (root.notifyExhausted && before > 0 && share <= 0) {
+                    root.notify(i18n("%1 is used up", name), reset, "dialog-error-symbolic");
+                } else if (root.notifyThreshold > 0 && before > root.notifyThreshold && share <= root.notifyThreshold && share > 0) {
+                    root.notify(i18n("%1: %2% left", name, Math.round(share)), reset, "dialog-warning-symbolic");
+                } else if (root.notifyExhausted && before <= 0 && share > 0) {
+                    root.notify(i18n("%1 is available again", name), i18n("%1% left.", Math.round(share)), "view-refresh-symbolic");
+                }
+            }
+        }
+        root.lastShares = shares;
+    }
+
+    function notify(title, text, icon) {
+        var notification = notificationComponent.createObject(root, { title: title, text: text, iconName: icon });
+        notification.sendEvent();
+    }
+
+    Component {
+        id: notificationComponent
+        Notification {
+            componentName: "plasma_workspace"
+            eventId: "notification"
+            autoDelete: true
+        }
+    }
+
     FontMetrics {
         id: compactFontMetrics
         font.pixelSize: 10
@@ -508,6 +569,7 @@ PlasmoidItem {
             if (!payload.providers || !Array.isArray(payload.providers)) {
                 throw new Error("Invalid provider payload");
             }
+            root.announceChanges(payload.providers);
             root.providers = payload.providers;
             // Record what exists so the settings page can offer a checkbox for
             // providers it could not otherwise enumerate, such as any that only

@@ -17,6 +17,8 @@ KCM.SimpleKCM {
     property alias cfg_showExhaustedReset: showExhaustedReset.checked
     property alias cfg_resetTextFormat: resetTextFormat.currentValue
     property alias cfg_showPace: showPace.checked
+    property alias cfg_notifyThreshold: notifyThreshold.value
+    property alias cfg_notifyExhausted: notifyExhausted.checked
     // Not aliases: the checkbox list and the order buttons write these as
     // comma-separated strings.
     property string cfg_hiddenProviders: ""
@@ -144,6 +146,28 @@ KCM.SimpleKCM {
         QQC2.CheckBox {
             id: showPace
             text: i18n("Mark the even-use pace on each usage bar")
+            checked: true
+        }
+
+        QQC2.SpinBox {
+            id: notifyThreshold
+            Kirigami.FormData.label: i18n("Notify below:")
+            from: 0
+            to: 50
+            stepSize: 5
+            value: 10
+            textFromValue: function (value, locale) {
+                return value === 0 ? i18n("Off") : String(value) + "%";
+            }
+            valueFromText: function (text, locale) {
+                var number = Number(text.replace(/[^0-9]/g, ""));
+                return isNaN(number) ? 0 : number;
+            }
+        }
+
+        QQC2.CheckBox {
+            id: notifyExhausted
+            text: i18n("Notify when a window runs out and when it is usable again")
             checked: true
         }
 

@@ -30,6 +30,10 @@
   the popup (hover for the description, click for the status page) and
   an outage marks its icon in the panel. Turn it off with
   `{"status": {"enabled": false}}` in providers.json.
+- New: notifications. A window falling to 10% left (configurable, or
+  off), running out, and becoming usable again each raise a desktop
+  notification with the reset time. Hidden providers stay quiet, and a
+  failed read is never announced as a change.
 - New: OpenRouter — the API key's spending cap and the account's credit
   balance, from `apiKey` in providers.json or `OPENROUTER_API_KEY`.
 
