@@ -196,6 +196,9 @@
   (LLM_PROXY_API_KEY, LLM_PROXY_BASE_URL).
 - New: ClawRouter — monthly policy budget (USD) with reset and request
   count, from apiKey in providers.json (CLAWROUTER_API_KEY).
+- New: sub2api — key quota and 5h/1d/7d rate limits, or subscription
+  day/week/month limits (USD), and wallet balance, from apiKey and baseUrl
+  in providers.json (SUB2API_API_KEY, SUB2API_BASE_URL).
 
 ## 1.4.1
 

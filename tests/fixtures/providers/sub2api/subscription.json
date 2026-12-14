@@ -1,0 +1,11 @@
+{
+  "mode": "unrestricted",
+  "isValid": true,
+  "planName": "Fixture Group",
+  "balance": 8.5,
+  "subscription": {
+    "daily_usage_usd": 12, "weekly_usage_usd": 70, "monthly_usage_usd": 280,
+    "daily_limit_usd": 120, "weekly_limit_usd": 700, "monthly_limit_usd": 2800,
+    "expires_at": "2027-01-15T00:00:00Z"
+  }
+}
