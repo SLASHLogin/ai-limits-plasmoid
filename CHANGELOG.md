@@ -83,6 +83,8 @@
   OPENAI_ADMIN_KEY.
 - New: Azure OpenAI — deployment reachability and model, from an API key,
   endpoint, and deployment in providers.json or AZURE_OPENAI_* variables.
+- New: Fireworks — spend over the last 30 days, from an API key in
+  providers.json or FIREWORKS_API_KEY.
 
 ## 1.4.1
 
