@@ -258,6 +258,8 @@
   app.langdock.com Cookie header or browser cookies.
 - New: ClinePass — 5-hour, weekly, and monthly limits, from an API key or
   `cline auth`.
+- New: Codebuff — credit quota, weekly rate limit, and plan tier, from an
+  API key or `codebuff login`.
 
 ## 1.4.1
 

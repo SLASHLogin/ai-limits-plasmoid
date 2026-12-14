@@ -1,0 +1,14 @@
+{
+  "hasSubscription": true,
+  "subscription": {
+    "status": "active",
+    "tier": "pro",
+    "billingPeriodEnd": "2026-12-15T00:00:00Z"
+  },
+  "rateLimit": {
+    "weeklyUsed": 2100,
+    "weeklyLimit": 7000,
+    "weeklyResetsAt": "2026-12-08T00:00:00Z"
+  },
+  "email": "someone@example.invalid"
+}
