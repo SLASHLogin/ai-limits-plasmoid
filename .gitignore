@@ -3,3 +3,7 @@ dist/
 *.qmlc
 __pycache__/
 .claude/settings.local.json
+
+# Recorded vendor output is test data, whatever a global ignore says about
+# its extension.
+!tests/fixtures/**

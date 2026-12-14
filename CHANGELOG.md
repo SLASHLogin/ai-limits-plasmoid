@@ -275,6 +275,8 @@
   app.augmentcode.com cookie.
 - New: Droid (Factory) — 5-hour, weekly, and monthly token limits and
   extra balance, from a Factory API key or an app.factory.ai cookie.
+- New: JetBrains AI — monthly AI credits, next refill, and top-up credits,
+  read from the IDE's own files.
 
 ## 1.4.1
 
