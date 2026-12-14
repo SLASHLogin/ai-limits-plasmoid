@@ -1,0 +1,12 @@
+{
+  "data": {
+    "rollingFiveHourLimit": {"percentRemaining": 0.75, "tickPercent": 0.02, "resetAt": 1764597600},
+    "weeklyTokenLimit": {
+      "nextRegenAt": "2026-12-05T05:00:00.000Z",
+      "percentRemaining": 98.0,
+      "maxCredits": "$36.00",
+      "remainingCredits": "$35.28"
+    },
+    "search": {"hourly": {"limit": 250, "requests": 2}}
+  }
+}
