@@ -25,8 +25,10 @@
   window under the gauges. A shaded wedge is the even-use guide, full at
   the window's start and empty at its reset; the line is what was actually
   left, ending in a dot at now; the caption reads `20% left · pace 36%`. A
-  chevron marks rows that open, and a window with too little history yet
-  says `Collecting history`. When a window will run out before it resets,
+  chevron marks rows that open. A window whose history does not yet span
+  a visible stretch of it is zoomed to what was recorded, with the slice
+  of the guide it covers (`87% left · pace 56% · last 45min`); under two
+  minutes of history it says `Collecting history`. When a window will run out before it resets,
   the row says so: `Out ~14:20`.
 - New: service incidents. Providers with a public status page — OpenAI,
   Anthropic, GitHub, Gemini, Cursor, and a few more — are checked every

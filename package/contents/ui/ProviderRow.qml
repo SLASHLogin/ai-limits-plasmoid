@@ -127,18 +127,43 @@ Item {
         return covered / Math.max(1, span.end - span.start) * row.plotWidth >= 12;
     }
 
+    // History too short for the whole window still plots once it spans two
+    // minutes: zoomed to the recorded stretch, from its first sample to now.
+    function chartZoomable(item) {
+        var points = row.chartPoints(item);
+        return points.length >= 2 && Date.now() - points[0][0] * 1000 >= 120000;
+    }
+
+    // How a window's chart draws: over the whole window, zoomed to the
+    // recorded stretch, or not yet ("" — a caption only).
+    function chartMode(item) {
+        return row.chartReady(item) ? "window" : (row.chartZoomable(item) ? "zoom" : "");
+    }
+
     // Windows that have any history to show when the row is open, and
-    // whether any of them has enough to plot, which makes the row openable.
+    // whether any of them can be plotted, which makes the row openable.
     readonly property var charts: row.windows.filter(function (item) {
         return row.chartPoints(item).length > 0;
     })
     readonly property bool expandable: !row.compact && row.charts.some(function (item) {
-        return row.chartReady(item);
+        return row.chartMode(item) !== "";
     })
     readonly property bool showCharts: row.expanded && row.expandable
     readonly property int chartsHeight: row.charts.reduce(function (total, item) {
-        return total + (row.chartReady(item) ? 56 : 20);
+        return total + (row.chartMode(item) !== "" ? 56 : 20);
     }, 0) + 6
+
+    // A stretch of time in its biggest unit, as the panel writes it.
+    function spanText(ms) {
+        var minutes = ms / 60000;
+        if (minutes >= 60 * 24) {
+            return i18n("%1d", Math.round(minutes / 1440));
+        }
+        if (minutes >= 60) {
+            return i18n("%1h", Math.round(minutes / 60));
+        }
+        return i18n("%1min", Math.max(1, Math.round(minutes)));
+    }
     readonly property int summaryHeight: row.compact ? 24 : (54 + Math.max(1, row.gauges.length) * 7)
     // The summary is centred in its area, leaving slack below the reset
     // line. Open charts start right after the text instead, so the gap to
@@ -467,6 +492,8 @@ Item {
     // have left at each moment, full at the window's start, empty at its
     // reset on the tile's right edge. The line is what was actually left;
     // its dot is now. Above the wedge is slower than even, inside it faster.
+    // A window with only a short history is zoomed to that stretch instead,
+    // with the slice of the guide it covers, and its caption says so.
     Column {
         visible: row.showCharts
         anchors.top: summaryArea.bottom
@@ -484,9 +511,16 @@ Item {
             delegate: Item {
                 id: chart
                 required property var modelData
-                readonly property bool ready: row.chartReady(chart.modelData)
+                readonly property string mode: row.chartMode(chart.modelData)
+                readonly property bool ready: chart.mode !== ""
                 readonly property var span: row.chartSpan(chart.modelData)
                 readonly property var points: row.chartPoints(chart.modelData)
+                // What the tile's width covers: the whole window, or the
+                // recorded stretch up to now when zoomed.
+                readonly property real viewStart: chart.mode === "zoom"
+                    ? chart.points[0][0] * 1000 : chart.span.start
+                readonly property real viewEnd: chart.mode === "zoom"
+                    ? Math.min(Date.now(), chart.span.end) : chart.span.end
                 readonly property real share: {
                     var item = chart.modelData;
                     return typeof item.remaining === "number" && item.limit > 0
@@ -518,11 +552,17 @@ Item {
                 QQC2.Label {
                     anchors.baseline: chartLabel.baseline
                     anchors.right: parent.right
-                    text: !chart.ready
-                        ? qsTr("Collecting history")
-                        : (chart.pace >= 0
+                    text: {
+                        if (!chart.ready) {
+                            return qsTr("Collecting history");
+                        }
+                        var text = chart.pace >= 0
                             ? qsTr("%1% left · pace %2%").arg(Math.round(chart.share)).arg(Math.round(chart.pace))
-                            : qsTr("%1% left").arg(Math.round(chart.share)))
+                            : qsTr("%1% left").arg(Math.round(chart.share));
+                        return chart.mode === "zoom"
+                            ? text + " · " + qsTr("last %1").arg(row.spanText(chart.viewEnd - chart.viewStart))
+                            : text;
+                    }
                     color: Kirigami.Theme.disabledTextColor
                     font.pixelSize: 10
                 }
@@ -546,10 +586,15 @@ Item {
                         var tint = function (alpha) {
                             return Qt.rgba(ink.r, ink.g, ink.b, alpha);
                         };
-                        var duration = Math.max(1, chart.span.end - chart.span.start);
+                        var duration = Math.max(1, chart.viewEnd - chart.viewStart);
                         var xAt = function (time) {
-                            var x = (time - chart.span.start) / duration * width;
+                            var x = (time - chart.viewStart) / duration * width;
                             return Math.max(1.5, Math.min(width - 3, x));
+                        };
+                        // The even-use share at a moment of the window.
+                        var guideAt = function (time) {
+                            var whole = Math.max(1, chart.span.end - chart.span.start);
+                            return Math.max(0, Math.min(100, (chart.span.end - time) / whole * 100));
                         };
                         var yAt = function (share) {
                             return 2 + (1 - share / 100) * (height - 4);
@@ -565,8 +610,8 @@ Item {
                         if (chart.span.guide) {
                             context.fillStyle = tint(0.10);
                             context.beginPath();
-                            context.moveTo(0, yAt(100));
-                            context.lineTo(width, yAt(0));
+                            context.moveTo(0, yAt(guideAt(chart.viewStart)));
+                            context.lineTo(width, yAt(guideAt(chart.viewEnd)));
                             context.lineTo(width, height);
                             context.lineTo(0, height);
                             context.closePath();
