@@ -1,0 +1,19 @@
+{
+  "usesTokenRateLimitsBilling": true,
+  "extraUsageBalanceCents": 2500,
+  "overagePreference": "core",
+  "extraUsageAllowed": true,
+  "tokenRateLimitsRolloutEligible": true,
+  "limits": {
+    "standard": {
+      "fiveHour": { "usedPercent": 12, "secondsRemaining": 3600 },
+      "weekly": { "usedPercent": 34, "secondsRemaining": 7200 },
+      "monthly": { "usedPercent": 56, "windowEnd": "2026-11-30T00:00:00Z" }
+    },
+    "core": {
+      "fiveHour": { "usedPercent": 7, "secondsRemaining": 1800 },
+      "weekly": { "usedPercent": 8, "secondsRemaining": 2800 },
+      "monthly": { "usedPercent": 9, "secondsRemaining": 3800 }
+    }
+  }
+}

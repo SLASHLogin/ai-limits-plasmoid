@@ -273,6 +273,8 @@
   cache or a windsurf.com session bundle.
 - New: Augment — billing-cycle credits and plan, from the Auggie CLI or an
   app.augmentcode.com cookie.
+- New: Droid (Factory) — 5-hour, weekly, and monthly token limits and
+  extra balance, from a Factory API key or an app.factory.ai cookie.
 
 ## 1.4.1
 
