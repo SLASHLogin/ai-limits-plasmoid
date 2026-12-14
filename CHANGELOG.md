@@ -165,6 +165,8 @@
   www.raycast.com Cookie header (or browser cookies).
 - New: TypeSafe — credit balance and spend this billing cycle, from a
   pasted console.typesafe.ai Cookie header (or browser cookies).
+- New: Charm Hyper — Hypercredit balance, from an API key (HYPER_API_KEY)
+  or a pasted hyper.charm.land Cookie header.
 
 ## 1.4.1
 
