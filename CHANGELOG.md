@@ -316,6 +316,9 @@
   "international" (SILICONFLOW_API_KEY).
 - New: Trae CN — credits used of the total with plan name, from a pasted
   trae.cn cookie or browser cookie import.
+- New: WorkBuddy — credits left with cycle reset, reward credits, and plan
+  name, from a pasted www.workbuddy.cn cookie (plus userAgent for non-
+  Chrome sessions) or browser cookie import.
 
 ## 1.4.1
 

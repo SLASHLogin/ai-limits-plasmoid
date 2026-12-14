@@ -80,6 +80,7 @@ Icons of the providers read through provider modules:
 | `vercel-symbolic.svg` | Lobe Icons vercel.svg | MIT |
 | `vertexai-symbolic.svg` | Lobe Icons vertexai.svg | MIT |
 | `windsurf-symbolic.svg` | Lobe Icons windsurf.svg | MIT |
+| `workbuddy-symbolic.svg` | Lobe Icons workbuddy.svg | MIT |
 | `xai-symbolic.svg` | Lobe Icons xai.svg | MIT |
 | `mimo-symbolic.svg` | Lobe Icons xiaomimimo.svg | MIT |
 | `zai-symbolic.svg` | Lobe Icons zai.svg | MIT |

@@ -97,6 +97,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/vercel-symbolic.svg` | Vercel logo | Vercel Inc. |
 | `package/contents/icons/vertexai-symbolic.svg` | Vertex AI logo | Google LLC |
 | `package/contents/icons/windsurf-symbolic.svg` | Windsurf logo | Cognition AI, Inc. |
+| `package/contents/icons/workbuddy-symbolic.svg` | WorkBuddy logo | Tencent |
 | `package/contents/icons/xai-symbolic.svg` | xAI logo | X.AI Corp. |
 | `package/contents/icons/mimo-symbolic.svg` | Xiaomi MiMo logo | Xiaomi |
 | `package/contents/icons/zai-symbolic.svg` | Z.ai logo | Zhipu AI |
