@@ -68,6 +68,7 @@ Icons of the providers read through provider modules:
 | `qwencloud-symbolic.svg` | Lobe Icons qwen.svg | MIT |
 | `replicate-symbolic.svg` | Lobe Icons replicate.svg | MIT |
 | `sakana-symbolic.svg` | Lobe Icons sakana.svg | MIT |
+| `siliconflow-symbolic.svg` | Lobe Icons siliconcloud.svg | MIT |
 | `stepfun-symbolic.svg` | Lobe Icons stepfun.svg | MIT |
 | `sub2api-symbolic.svg` | Lobe Icons sub2api.svg | MIT |
 | `tavily-symbolic.svg` | Lobe Icons tavily.svg | MIT |

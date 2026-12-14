@@ -85,6 +85,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/qwencloud-symbolic.svg` | Qwen logo | Alibaba Cloud |
 | `package/contents/icons/replicate-symbolic.svg` | Replicate logo | Replicate, Inc. |
 | `package/contents/icons/sakana-symbolic.svg` | Sakana AI logo | Sakana AI Co., Ltd. |
+| `package/contents/icons/siliconflow-symbolic.svg` | SiliconFlow logo | SiliconFlow |
 | `package/contents/icons/stepfun-symbolic.svg` | StepFun logo | StepFun |
 | `package/contents/icons/sub2api-symbolic.svg` | Sub2API logo | Sub2API project |
 | `package/contents/icons/tavily-symbolic.svg` | Tavily logo | Tavily |

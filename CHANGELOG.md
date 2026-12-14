@@ -311,6 +311,9 @@
 - New: LongCat — token pack used/total and pending fuel packs, from a
   pasted longcat.chat cookie (LONGCAT_MANUAL_COOKIE) or browser cookie
   import.
+- New: SiliconFlow — account balance (CNY or USD), from a
+  cloud.siliconflow.cn cookie (China) or an API key with region
+  "international" (SILICONFLOW_API_KEY).
 
 ## 1.4.1
 
