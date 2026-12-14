@@ -75,6 +75,9 @@
   (USD), from an API key (apiKey, or MORSE_API_KEY).
 - New: Meshy — spendable credit balance, from an API key (apiKey, or
   MESHY_API_KEY).
+- New: Higgsfield — plan credits left in the selected workspace, from the
+  Higgsfield CLI's sign-in (higgsfield auth login, higgsfield workspace
+  set <id>).
 
 ## 1.4.1
 
