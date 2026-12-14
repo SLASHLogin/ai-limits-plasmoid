@@ -168,6 +168,8 @@ class LoaderTest(unittest.TestCase):
                 "HOME": str(base),
             })
             env.pop("LIMIT_WIDGET_DISABLE_AUTO", None)
+            env["LIMIT_WIDGET_NO_STATUS"] = "1"
+            env["XDG_STATE_HOME"] = str(base / "state")
             env.update(extra_env or {})
             completed = subprocess.run([sys.executable, str(HELPER), "--json"], env=env, capture_output=True,
                                        text=True, timeout=60, check=True)

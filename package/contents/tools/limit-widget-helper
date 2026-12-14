@@ -1586,6 +1586,148 @@ def codexbar_extra_providers(covered: set[str], program: str | None = None) -> l
     return rows
 
 
+# --- Provider status ---------------------------------------------------------
+#
+# Service incidents, from the providers' public status pages: Statuspage.io's
+# api/v2/status.json, and Google Workspace's incident feed for Gemini. The
+# mapping is CodexBar's (MIT). Only providers with a row are checked, and the
+# answers are cached for a few minutes so a short refresh interval does not
+# poll every page on every run. Opt out with {"status": {"enabled": false}}.
+
+STATUS_PAGES = {
+    "codex": "https://status.openai.com",
+    "openai": "https://status.openai.com",
+    "claude": "https://status.claude.com",
+    "claudeplatform": "https://status.claude.com",
+    "copilot": "https://www.githubstatus.com",
+    "cursor": "https://status.cursor.com",
+    "factory": "https://status.factory.ai",
+    "augment": "https://status.augmentcode.com",
+    "huggingface": "https://status.huggingface.co",
+    "tripo": "https://tripo3d.statuspage.io",
+    "zoommate": "https://www.zoomstatus.com",
+}
+WORKSPACE_STATUS_URL = "https://www.google.com/appsstatus/dashboard/incidents.json"
+WORKSPACE_PRODUCTS = {"gemini": "npdyhgECDJ6tB66MxXyo", "antigravity": "npdyhgECDJ6tB66MxXyo"}
+WORKSPACE_STATUS_PAGE = "https://www.google.com/appsstatus/dashboard/"
+STATUS_CACHE_SECONDS = 240
+STATUS_RANK = {"none": 0, "unknown": 1, "maintenance": 1, "minor": 2, "major": 3, "critical": 4}
+
+
+def statuspage_status(payload: Any) -> dict[str, Any] | None:
+    status = payload.get("status") if isinstance(payload, dict) else None
+    if not isinstance(status, dict):
+        return None
+    indicator = status.get("indicator")
+    if indicator not in STATUS_RANK:
+        indicator = "unknown"
+    description = status.get("description")
+    return {
+        "indicator": indicator,
+        "description": description.strip()[:120] if isinstance(description, str) else "",
+    }
+
+
+def workspace_indicator(status: Any, severity: Any) -> str:
+    mapped = {
+        "AVAILABLE": "none",
+        "SERVICE_INFORMATION": "minor",
+        "SERVICE_DISRUPTION": "major",
+        "SERVICE_OUTAGE": "critical",
+        "SERVICE_MAINTENANCE": "maintenance",
+        "SCHEDULED_MAINTENANCE": "maintenance",
+    }.get(str(status or "").upper())
+    if mapped:
+        return mapped
+    return {"low": "minor", "medium": "major", "high": "critical"}.get(str(severity or "").lower(), "minor")
+
+
+def workspace_summary(text: Any) -> str:
+    if not isinstance(text, str):
+        return ""
+    for line in text.replace("\r", "\n").split("\n"):
+        cleaned = line.strip()
+        lowered = cleaned.lower()
+        if not cleaned or lowered.startswith(("**summary", "**description")) or lowered == "summary":
+            continue
+        return cleaned.replace("**", "").strip()[:120]
+    return ""
+
+
+def workspace_status(payload: Any, product: str) -> dict[str, Any] | None:
+    """The most severe active incident affecting a Workspace product."""
+    if not isinstance(payload, list):
+        return None
+    best: dict[str, Any] = {"indicator": "none", "description": ""}
+    for incident in payload:
+        if not isinstance(incident, dict) or incident.get("end"):
+            continue
+        products = incident.get("affected_products") or []
+        ids = {item.get("id") for item in products if isinstance(item, dict)}
+        if product not in ids and incident.get("product", {}).get("id") != product:
+            continue
+        updates = incident.get("updates") if isinstance(incident.get("updates"), list) else []
+        update = incident.get("most_recent_update") or (updates[-1] if updates else {})
+        if not isinstance(update, dict):
+            update = {}
+        indicator = workspace_indicator(update.get("status") or incident.get("status_impact"), incident.get("severity"))
+        if STATUS_RANK[indicator] > STATUS_RANK[best["indicator"]]:
+            best = {"indicator": indicator, "description": workspace_summary(update.get("text") or incident.get("external_desc"))}
+    return best
+
+
+def status_cache_path() -> Path:
+    cache = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(cache) / "limit-widget" / "status.json"
+
+
+def fetch_status(provider_id: str) -> dict[str, Any] | None:
+    if provider_id in WORKSPACE_PRODUCTS:
+        payload, _, code, error = http_json(WORKSPACE_STATUS_URL, {"User-Agent": USER_AGENT, "Accept": "application/json"})
+        result = workspace_status(payload, WORKSPACE_PRODUCTS[provider_id]) if code == 200 and not error else None
+        return {**result, "url": WORKSPACE_STATUS_PAGE} if result else None
+    page = STATUS_PAGES.get(provider_id)
+    if not page:
+        return None
+    payload, _, code, error = http_json(page + "/api/v2/status.json", {"User-Agent": USER_AGENT, "Accept": "application/json"})
+    result = statuspage_status(payload) if code == 200 and not error else None
+    return {**result, "url": page} if result else None
+
+
+def attach_status(providers: list[dict[str, Any]], now: float | None = None) -> None:
+    """Add each provider's service status, from cache when it is fresh."""
+    now = time.time() if now is None else now
+    # A provider the user is not signed in to has no outage worth showing.
+    wanted = [row["id"] for row in providers
+              if row.get("state") in {"ok", "stale", "rateLimited", "error"}
+              and (row["id"] in STATUS_PAGES or row["id"] in WORKSPACE_PRODUCTS)]
+    if not wanted:
+        return
+    path = status_cache_path()
+    cache = load_json(path)
+    if not isinstance(cache, dict):
+        cache = {}
+    stale = [provider_id for provider_id in wanted
+             if not isinstance(cache.get(provider_id), dict)
+             or not isinstance(cache[provider_id].get("checkedAt"), (int, float))
+             or now - cache[provider_id]["checkedAt"] >= STATUS_CACHE_SECONDS]
+    if stale:
+        with ThreadPoolExecutor(max_workers=PROVIDER_WORKERS) as pool:
+            for provider_id, result in zip(stale, pool.map(fetch_status, stale)):
+                # A failed check keeps the last answer rather than claiming
+                # an outage — or an all-clear — it never saw.
+                if result is not None:
+                    cache[provider_id] = {**result, "checkedAt": now}
+        try:
+            write_json_atomic(path, cache)
+        except OSError:
+            pass
+    for row in providers:
+        entry = cache.get(row["id"])
+        if row["id"] in wanted and isinstance(entry, dict) and entry.get("indicator") in STATUS_RANK:
+            row["status"] = {key: entry.get(key) for key in ("indicator", "description", "url")}
+
+
 # --- Usage history -------------------------------------------------------------
 #
 # Each run records the remaining share of every window, so the popup can draw
@@ -1821,6 +1963,10 @@ def snapshot() -> dict[str, Any]:
 
     if os.environ.get("LIMIT_WIDGET_NO_HISTORY") != "1":
         record_history(output)
+    status_preference = settings.get("status")
+    status_off = isinstance(status_preference, dict) and status_preference.get("enabled") is False
+    if auto and not status_off and os.environ.get("LIMIT_WIDGET_NO_STATUS") != "1":
+        attach_status(output)
 
     return {
         "version": VERSION,
