@@ -34,6 +34,7 @@ Icons of the providers read through provider modules:
 | `fal-symbolic.svg` | Lobe Icons fal.svg | MIT |
 | `fireworks-symbolic.svg` | Lobe Icons fireworks.svg | MIT |
 | `flora-symbolic.svg` | Lobe Icons flora.svg | MIT |
+| `gemini-symbolic.svg` | Lobe Icons gemini.svg | MIT |
 | `googleaiultra-symbolic.svg` | Lobe Icons google.svg | MIT |
 | `googledeveloper-symbolic.svg` | Lobe Icons google.svg | MIT |
 | `grok-symbolic.svg` | Lobe Icons grok.svg | MIT |

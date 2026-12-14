@@ -279,6 +279,8 @@
   read from the IDE's own files.
 - New: Kiro — monthly plan credits, overage, and bonus credits, from the
   signed-in kiro-cli.
+- New: Gemini — daily Pro, Flash, and Flash Lite quotas and plan, from the
+  Gemini CLI's Google sign-in.
 
 ## 1.4.1
 

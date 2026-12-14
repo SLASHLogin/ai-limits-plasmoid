@@ -51,6 +51,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/fal-symbolic.svg` | fal logo | Features & Labels, Inc. |
 | `package/contents/icons/fireworks-symbolic.svg` | Fireworks AI logo | Fireworks AI, Inc. |
 | `package/contents/icons/flora-symbolic.svg` | FLORA logo | FLORA |
+| `package/contents/icons/gemini-symbolic.svg` | Gemini logo | Google LLC |
 | `package/contents/icons/googleaiultra-symbolic.svg` | Google logo | Google LLC |
 | `package/contents/icons/googledeveloper-symbolic.svg` | Google logo | Google LLC |
 | `package/contents/icons/grok-symbolic.svg` | Grok logo | xAI Corp. |
