@@ -208,7 +208,7 @@ PlasmoidItem {
     readonly property string statusLine: {
         // "Available" means the provider reported a number to show: a share
         // of an allowance, or a prepaid balance when it has no allowance.
-        var known = providers.filter(function (provider) {
+        var known = displayedProviders.filter(function (provider) {
             if (typeof provider.remaining === "number" && typeof provider.limit === "number") {
                 return true;
             }
@@ -223,7 +223,7 @@ PlasmoidItem {
         if (root.errorText) {
             return root.errorText;
         }
-        return String(known) + " / " + String(providers.length) + " available";
+        return String(known) + " / " + String(displayedProviders.length) + " available";
     }
     // The one-line summary the tooltip shows. It honors "hide providers with no
     // usage yet", so an empty provider drops out of it as it drops out of the
