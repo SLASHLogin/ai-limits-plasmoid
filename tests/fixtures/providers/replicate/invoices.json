@@ -1,0 +1,5 @@
+{"invoices": [
+  {"type": "monthly-usage", "started_at": "2026-12-01T00:00:00Z", "ended_before": "2027-01-01T00:00:00Z", "total_cost_before_adjustments": "12.34"},
+  {"type": "monthly-usage", "started_at": "2026-11-01T00:00:00Z", "ended_before": "2026-12-01T00:00:00Z", "total_cost_before_adjustments": "40.00"},
+  {"type": "credit-purchase", "ended_before": null, "total_cost_before_adjustments": "20.00"}
+]}

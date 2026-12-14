@@ -159,6 +159,8 @@
   (apiKey or TRIPO_API_KEY).
 - New: abliteration.ai — prepaid credit balance (USD) and credits used,
   from an API key (apiKey or ABLITERATION_API_KEY).
+- New: Replicate — spend this month and prepaid credit balance, from a
+  pasted replicate.com Cookie header (or browser cookies).
 
 ## 1.4.1
 

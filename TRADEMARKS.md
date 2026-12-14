@@ -58,6 +58,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/opencodego-symbolic.svg` | OpenCode logo | Anomaly Innovations, Inc. |
 | `package/contents/icons/openrouter-symbolic.svg` | OpenRouter logo | OpenRouter, Inc. |
 | `package/contents/icons/poe-symbolic.svg` | Poe logo | Quora, Inc. |
+| `package/contents/icons/replicate-symbolic.svg` | Replicate logo | Replicate, Inc. |
 | `package/contents/icons/tavily-symbolic.svg` | Tavily logo | Tavily |
 | `package/contents/icons/tripo-symbolic.svg` | Tripo logo | VAST |
 | `package/contents/icons/v0-symbolic.svg` | v0 logo | Vercel Inc. |
