@@ -109,6 +109,9 @@
   balance and plan, from `grok login` or a pasted GROK_OAUTH_TOKEN.
 - New: OpenCode — 5h and weekly quota, or spend and Zen balance for pay-
   as-you-go workspaces, from an opencode.ai cookie (pasted or browser).
+- New: OpenCode Go — 5h, weekly and monthly quota plus the Zen prepaid
+  balance, from an API key, the OpenCode CLI login, or an opencode.ai
+  cookie.
 
 ## 1.4.1
 
