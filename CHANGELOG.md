@@ -60,6 +60,9 @@
 - New: FLORA — available workspace balance and spend this month, from an
   API key with billing permission and a workspace ID (apiKey/workspaceId,
   or FLORA_API_KEY/FLORA_WORKSPACE_ID).
+- New: Munito — spend today and this month against the organization's
+  spend limits, from an Admin API key (apiKey, or
+  MUNITO_API_KEY/MUNITO_ADMIN_KEY).
 
 ## 1.4.1
 
