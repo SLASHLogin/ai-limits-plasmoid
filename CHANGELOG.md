@@ -132,6 +132,9 @@
   reset, from Hermes Agent signed in to Google AI Ultra.
 - New: DeepSeek — prepaid balance (paid and granted split), from an API
   key (apiKey or DEEPSEEK_API_KEY) or a pasted platformToken.
+- New: DeepInfra — prepaid balance, billing-cycle spend against the
+  spending limit, and this month's spend, from an API key (apiKey or
+  DEEPINFRA_API_KEY).
 
 ## 1.4.1
 
