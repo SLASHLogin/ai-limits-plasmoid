@@ -264,6 +264,9 @@
   sign-in or a zed.dev cookie.
 - New: Kilo — credit balance, Kilo Pass allowance, plan and auto top-up,
   from an API key or `kilo auth login`.
+- New: Amp — Tier agent dollars and orb hours, Amp Free, individual and
+  workspace credits, from the Amp CLI, an access token, or an ampcode.com
+  cookie.
 
 ## 1.4.1
 
