@@ -163,6 +163,8 @@
   pasted replicate.com Cookie header (or browser cookies).
 - New: Raycast — monthly AI credits left and renewal date, from a pasted
   www.raycast.com Cookie header (or browser cookies).
+- New: TypeSafe — credit balance and spend this billing cycle, from a
+  pasted console.typesafe.ai Cookie header (or browser cookies).
 
 ## 1.4.1
 

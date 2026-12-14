@@ -44,6 +44,7 @@ Icons of the providers read through provider modules:
 | `replicate-symbolic.svg` | Lobe Icons replicate.svg | MIT |
 | `tavily-symbolic.svg` | Lobe Icons tavily.svg | MIT |
 | `tripo-symbolic.svg` | Lobe Icons tripo.svg | MIT |
+| `typesafe-symbolic.svg` | Lobe Icons typesafeai.svg | MIT |
 | `v0-symbolic.svg` | Lobe Icons v0.svg | MIT |
 | `venice-symbolic.svg` | Lobe Icons venice.svg | MIT |
 | `vertexai-symbolic.svg` | Lobe Icons vertexai.svg | MIT |

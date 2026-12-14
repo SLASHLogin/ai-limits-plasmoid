@@ -61,6 +61,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/replicate-symbolic.svg` | Replicate logo | Replicate, Inc. |
 | `package/contents/icons/tavily-symbolic.svg` | Tavily logo | Tavily |
 | `package/contents/icons/tripo-symbolic.svg` | Tripo logo | VAST |
+| `package/contents/icons/typesafe-symbolic.svg` | TypeSafe logo | TypeSafe AI |
 | `package/contents/icons/v0-symbolic.svg` | v0 logo | Vercel Inc. |
 | `package/contents/icons/venice-symbolic.svg` | Venice logo | Venice.ai |
 | `package/contents/icons/vertexai-symbolic.svg` | Vertex AI logo | Google LLC |
