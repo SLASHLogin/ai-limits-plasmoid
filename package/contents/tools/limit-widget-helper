@@ -1586,6 +1586,154 @@ def codexbar_extra_providers(covered: set[str], program: str | None = None) -> l
     return rows
 
 
+# --- Usage history -------------------------------------------------------------
+#
+# Each run records the remaining share of every window, so the popup can draw
+# how a window was spent and estimate when it runs out at the current rate.
+# Only those shares and timestamps are kept — no credential, account, or
+# detail text — under $XDG_STATE_HOME/limit-widget/history.json.
+
+HISTORY_KEEP_SECONDS = 8 * 24 * 60 * 60
+HISTORY_MIN_GAP_SECONDS = 240
+HISTORY_MAX_SAMPLES = 2500
+HISTORY_POINTS = 48
+
+
+def history_path() -> Path:
+    state = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+    return Path(state) / "limit-widget" / "history.json"
+
+
+def remaining_share(window: dict[str, Any]) -> float | None:
+    remaining, limit = window.get("remaining"), window.get("limit")
+    if not isinstance(remaining, (int, float)) or not isinstance(limit, (int, float)) or limit <= 0:
+        return None
+    return round(max(0.0, min(100.0, remaining / limit * 100)), 2)
+
+
+def window_start(window: dict[str, Any], reset: float | None) -> float | None:
+    if reset is None:
+        return None
+    minutes = window.get("windowMinutes")
+    if isinstance(minutes, (int, float)) and minutes > 0:
+        return reset - minutes * 60
+    if window.get("period") == "month":
+        moment = datetime.fromtimestamp(reset, timezone.utc)
+        year, month = (moment.year, moment.month - 1) if moment.month > 1 else (moment.year - 1, 12)
+        try:
+            return moment.replace(year=year, month=month).timestamp()
+        except ValueError:  # the 31st of a month the previous one lacks
+            return moment.replace(year=year, month=month, day=28).timestamp()
+    return None
+
+
+def parse_time(value: Any) -> float | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.timestamp()
+
+
+def downsample(samples: list[list[float]], count: int) -> list[list[float]]:
+    if len(samples) <= count:
+        return samples
+    step = (len(samples) - 1) / (count - 1)
+    return [samples[round(index * step)] for index in range(count)]
+
+
+def current_run(samples: list[list[float]]) -> list[list[float]]:
+    """The samples since the window last refilled: a rise in the remaining
+    share is a reset, and spending before it says nothing about the rate now."""
+    start = 0
+    for index in range(1, len(samples)):
+        if samples[index][1] > samples[index - 1][1] + 0.5:
+            start = index
+    return samples[start:]
+
+
+def runs_out_at(samples: list[list[float]], reset: float | None, now: float) -> str | None:
+    """When the window empties at the rate since it last refilled, if before
+    its reset. Needs at least half an hour of spending to say anything."""
+    run = current_run(samples)
+    if len(run) < 3:
+        return None
+    first, last = run[0], run[-1]
+    elapsed, spent = last[0] - first[0], first[1] - last[1]
+    if elapsed < 1800 or spent <= 0 or last[1] <= 0:
+        return None
+    moment = now + last[1] / (spent / elapsed)
+    if reset is not None and moment >= reset:
+        return None
+    return datetime.fromtimestamp(moment, timezone.utc).isoformat()
+
+
+def record_history(providers: list[dict[str, Any]], now: float | None = None) -> None:
+    """Add this run's shares to the history file and attach each window's
+    recent history (and projected exhaustion) to the output."""
+    now = time.time() if now is None else now
+    path = history_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        lock = open(path.with_suffix(".lock"), "a")
+    except OSError:
+        return
+    with lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        stored = load_json(path)
+        if not isinstance(stored, dict):
+            stored = {}
+        for provider in providers:
+            if provider.get("state") not in {"ok", "rateLimited"}:
+                continue
+            series = stored.setdefault(provider["id"], {})
+            if not isinstance(series, dict):
+                series = stored[provider["id"]] = {}
+            for window in provider.get("windows", []):
+                share = remaining_share(window)
+                if share is None:
+                    continue
+                samples = series.get(window["id"])
+                if not isinstance(samples, list):
+                    samples = []
+                samples = [item for item in samples if isinstance(item, list) and len(item) == 2
+                           and all(isinstance(value, (int, float)) for value in item)
+                           and now - item[0] <= HISTORY_KEEP_SECONDS and item[0] <= now]
+                if not samples or now - samples[-1][0] >= HISTORY_MIN_GAP_SECONDS or samples[-1][1] != share:
+                    samples.append([round(now), share])
+                samples = samples[-HISTORY_MAX_SAMPLES:]
+                series[window["id"]] = samples
+
+                reset = parse_time(window.get("resetAt"))
+                start = window_start(window, reset)
+                visible = [item for item in samples if start is None or item[0] >= start]
+                if len(visible) >= 2:
+                    window["history"] = downsample(visible, HISTORY_POINTS)
+                projected = runs_out_at(visible, reset, now)
+                if projected:
+                    window["runsOutAt"] = projected
+        # Providers that stopped reporting age out with their samples.
+        for provider_id in list(stored):
+            series = stored[provider_id]
+            if not isinstance(series, dict):
+                del stored[provider_id]
+                continue
+            for window_id in list(series):
+                samples = series[window_id]
+                if not isinstance(samples, list) or not samples or now - samples[-1][0] > HISTORY_KEEP_SECONDS:
+                    del series[window_id]
+            if not series:
+                del stored[provider_id]
+        try:
+            write_json_atomic(path, stored)
+        except OSError:
+            pass
+
+
 def snapshot() -> dict[str, Any]:
     directory = config_dir()
     preferences = load_json(directory / "providers.json")
@@ -1670,6 +1818,9 @@ def snapshot() -> dict[str, Any]:
         program = codexbar_program(configured_path)
         if program:
             output.extend(codexbar_extra_providers(covered, program))
+
+    if os.environ.get("LIMIT_WIDGET_NO_HISTORY") != "1":
+        record_history(output)
 
     return {
         "version": VERSION,

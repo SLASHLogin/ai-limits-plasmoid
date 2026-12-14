@@ -20,6 +20,12 @@ root="$(cd "$here/.." && pwd)"
 export PYTHONPATH="$here/nonet${PYTHONPATH:+:$PYTHONPATH}"
 export PATH="$here/nonet/bin:$PATH"
 
+# Usage history is state the collector writes; keep the suite's out of the
+# real ~/.local/state.
+XDG_STATE_HOME="$(mktemp -d)"
+export XDG_STATE_HOME
+trap 'rm -rf "$XDG_STATE_HOME"' EXIT
+
 status=0
 for suite in "$here/test_helper.py" "$here/test_vendor_parsing.py"; do
     echo "== $(basename "$suite")"
