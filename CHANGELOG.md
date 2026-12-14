@@ -71,6 +71,8 @@
 - New: GitKraken AI — weekly AI credits, personal and organization pool,
   from a gitkraken.dev session token (apiKey/orgId, or
   GITKRAKEN_API_TOKEN/GITKRAKEN_ORG_ID).
+- New: Morse — the API key's spend limit or the account's prepaid balance
+  (USD), from an API key (apiKey, or MORSE_API_KEY).
 
 ## 1.4.1
 
