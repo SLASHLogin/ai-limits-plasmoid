@@ -286,6 +286,8 @@
 - New: z.ai — Coding Plan 5h and weekly windows, MCP allowance, and the
   BigModel CN balance (CNY), from an API key (apiKey or Z_AI_API_KEY,
   region "bigmodel-cn" for China).
+- New: MiniMax — 5h and weekly prompt windows, per-service quotas and
+  points balance, from a Coding Plan API key or a platform session cookie.
 
 ## 1.4.1
 
