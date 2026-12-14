@@ -294,6 +294,9 @@
 - New: Alibaba Coding Plan — 5-hour, weekly, and monthly request quotas
   with the plan name, from a pasted Model Studio / Bailian console cookie
   or a DashScope API key (region "international" or "china").
+- New: Alibaba Token Plan — Team credits or Personal 5-hour/weekly/monthly
+  usage, from the Bailian CLI (`bl`) or a pasted Bailian console cookie
+  (region "intl", "cn", "intl-personal", or "cn-personal").
 
 ## 1.4.1
 

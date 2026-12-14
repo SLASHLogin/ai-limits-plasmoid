@@ -1,0 +1,6 @@
+{
+  "code": "200",
+  "data": {"DataV2": {"data": {"success": false, "errorCode": "BailianGateway.Workspace.NotAuthorised",
+                               "errorMsg": "Workspace is not authorised"}}},
+  "successResponse": true
+}

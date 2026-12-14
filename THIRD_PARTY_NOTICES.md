@@ -17,6 +17,7 @@ Icons of the providers read through provider modules:
 | File | Source | License |
 | --- | --- | --- |
 | `alibaba-symbolic.svg` | Lobe Icons bailian.svg | MIT |
+| `alibabatokenplan-symbolic.svg` | Lobe Icons bailian.svg | MIT |
 | `amp-symbolic.svg` | Lobe Icons amp.svg | MIT |
 | `atlascloud-symbolic.svg` | Lobe Icons atlascloud.svg | MIT |
 | `azureopenai-symbolic.svg` | Lobe Icons azure.svg | MIT |

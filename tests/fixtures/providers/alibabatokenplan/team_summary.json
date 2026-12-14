@@ -1,0 +1,21 @@
+{
+  "code": "200",
+  "successResponse": true,
+  "data": {
+    "TotalCount": 1,
+    "Data": [
+      {
+        "InstanceCode": "token-plan-fixture",
+        "Status": "NORMAL",
+        "EndTime": 1798718400000,
+        "EquityList": [
+          {
+            "Type": "CREDITS",
+            "CycleTotalValue": "1000",
+            "CycleSurplusValue": "875"
+          }
+        ]
+      }
+    ]
+  }
+}

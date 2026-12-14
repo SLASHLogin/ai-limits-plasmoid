@@ -1,0 +1,37 @@
+{
+  "Success": true,
+  "Data": {
+    "Items": [
+      {
+        "SeatId": "seat-1",
+        "Status": "NORMAL",
+        "StartTime": 1790942400000,
+        "EndTime": 1813406400000,
+        "EquityList": [
+          {"EquityType": "CREDITS", "CycleStartTime": 1790942400000, "CycleEndTime": 1798718400000,
+           "CycleTotalValue": 5000, "CycleSurplusValue": 4000}
+        ]
+      },
+      {
+        "SeatId": "seat-2",
+        "Status": "NORMAL",
+        "StartTime": 1790942400000,
+        "EndTime": 1813406400000,
+        "EquityList": [
+          {"EquityType": "CREDITS", "CycleStartTime": 1790942400000, "CycleEndTime": 1798718400000,
+           "CycleTotalValue": 5000, "CycleSurplusValue": 2500}
+        ]
+      },
+      {
+        "SeatId": "seat-3",
+        "Status": "RELEASED",
+        "StartTime": 1790942400000,
+        "EndTime": 1813406400000,
+        "EquityList": []
+      }
+    ],
+    "Total": 3,
+    "PageNo": 1,
+    "PageSize": 10
+  }
+}
