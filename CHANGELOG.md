@@ -17,6 +17,13 @@
   their length from the source or label; monthly allowances (Copilot,
   Mistral) run from one calendar month before their reset. Switch it off
   in the settings' Display section.
+- New: the collector keeps a short usage history — each window's
+  remaining share and its time, nothing else, for eight days in
+  `~/.local/state/limit-widget/history.json` — and projects when a window
+  will run out at the rate since it last refilled.
+- New: click a provider row to open its burndown: the remaining share
+  through each window against a dashed even-use guide. When a window will
+  run out before it resets, the row says so: `Out ~14:20`.
 - New: OpenRouter — the API key's spending cap and the account's credit
   balance, from `apiKey` in providers.json or `OPENROUTER_API_KEY`.
 

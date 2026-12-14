@@ -16,6 +16,10 @@ Item {
     // its closest reset, e.g. "R 5H 14:30". Empty means no hint.
     property string resetHint: ""
     property bool showPace: true
+    // Whether the burndown charts under the summary are open. The applet
+    // owns the state, so the popup can size itself to the open rows.
+    property bool expanded: false
+    signal toggled()
 
     readonly property var windows: provider && provider.windows && typeof provider.windows.length === "number"
         ? provider.windows
@@ -80,7 +84,12 @@ Item {
         return (end - now) / (end - start);
     }
 
-    implicitHeight: row.compact ? 24 : (54 + Math.max(1, row.gauges.length) * 7)
+    // Windows with enough recorded history to draw how they were spent.
+    readonly property var charts: row.windows.filter(function (item) {
+        return item.history && item.history.length >= 2;
+    })
+    readonly property int summaryHeight: row.compact ? 24 : (54 + Math.max(1, row.gauges.length) * 7)
+    implicitHeight: row.summaryHeight + (row.expanded && !row.compact ? row.charts.length * 62 : 0)
     Layout.fillWidth: true
     Layout.minimumHeight: implicitHeight
 
@@ -164,14 +173,52 @@ Item {
             var label = row.windows.length > 1 ? row.periodLabel(item.label || qsTr("Window")) + " " : "";
             resets.push(label + formatted);
         }
-        return resets.length > 0 ? qsTr("Next reset: ") + resets.join(" · ") : "";
+        var text = resets.length > 0 ? qsTr("Next reset: ") + resets.join(" · ") : "";
+        var out = row.runsOut();
+        return out ? (text ? out + " · " + text : out) : text;
+    }
+
+    // The soonest a window empties at its current rate, when that is before
+    // it resets: "Out ~14:20". The collector only projects from half an hour
+    // or more of spending since the window last refilled.
+    function runsOut() {
+        var soonest = 0;
+        for (var index = 0; index < row.windows.length; index++) {
+            var item = row.windows[index];
+            var moment = typeof item.runsOutAt === "string" ? new Date(item.runsOutAt).getTime() : NaN;
+            if (!isNaN(moment) && moment > Date.now() && (soonest === 0 || moment < soonest)) {
+                soonest = moment;
+            }
+        }
+        if (soonest === 0) {
+            return "";
+        }
+        var date = new Date(soonest);
+        var format = soonest - Date.now() < 24 * 60 * 60 * 1000 ? "HH:mm" : "d MMM HH:mm";
+        return qsTr("Out ~%1").arg(Qt.formatDateTime(date, format));
+    }
+
+    Item {
+        id: summaryArea
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: row.summaryHeight
+    }
+
+    // A click on a row with recorded history opens its burndown charts.
+    MouseArea {
+        anchors.fill: summaryArea
+        enabled: !row.compact && row.charts.length > 0
+        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: row.toggled()
     }
 
     Kirigami.Icon {
         id: providerIcon
         anchors.left: parent.left
         anchors.leftMargin: row.compact ? 0 : 2
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenter: summaryArea.verticalCenter
         width: row.compact ? 16 : 28
         height: width
         source: Qt.resolvedUrl("../icons/" + (row.provider.symbol || "codex-symbolic.svg"))
@@ -185,7 +232,7 @@ Item {
         anchors.leftMargin: row.compact ? 7 : 12
         anchors.right: row.compact ? parent.right : usageButton.left
         anchors.rightMargin: row.compact ? 0 : 8
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenter: summaryArea.verticalCenter
         spacing: row.compact ? 0 : 3
 
         RowLayout {
@@ -299,7 +346,7 @@ Item {
         id: usageButton
         visible: !row.compact && !!row.provider.url
         anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenter: summaryArea.verticalCenter
         width: 28
         height: 28
         display: QQC2.AbstractButton.IconOnly
@@ -310,5 +357,107 @@ Item {
         QQC2.ToolTip.visible: usageButton.hovered
         QQC2.ToolTip.text: "Open " + row.provider.name + " usage website"
         QQC2.ToolTip.delay: 500
+    }
+
+    // Burndown: the remaining share through the window, against the dashed
+    // even-use guide from full at the window's start to empty at its reset.
+    Column {
+        visible: row.expanded && !row.compact
+        anchors.top: summaryArea.bottom
+        anchors.left: parent.left
+        anchors.leftMargin: 42
+        anchors.right: parent.right
+        anchors.rightMargin: 36
+        spacing: 0
+
+        Repeater {
+            model: row.expanded && !row.compact ? row.charts : []
+
+            delegate: Item {
+                id: chart
+                required property var modelData
+                width: parent ? parent.width : 0
+                height: 62
+
+                readonly property real endTime: {
+                    var reset = typeof chart.modelData.resetAt === "string" ? new Date(chart.modelData.resetAt).getTime() : NaN;
+                    var last = chart.modelData.history[chart.modelData.history.length - 1][0] * 1000;
+                    return isNaN(reset) ? last : reset;
+                }
+                readonly property real startTime: {
+                    if (typeof chart.modelData.windowMinutes === "number" && !isNaN(chart.endTime)) {
+                        return chart.endTime - chart.modelData.windowMinutes * 60000;
+                    }
+                    if (chart.modelData.period === "month") {
+                        var begin = new Date(chart.endTime);
+                        begin.setMonth(begin.getMonth() - 1);
+                        return begin.getTime();
+                    }
+                    return chart.modelData.history[0][0] * 1000;
+                }
+                readonly property bool hasGuide: typeof chart.modelData.windowMinutes === "number"
+                    || chart.modelData.period === "month"
+
+                QQC2.Label {
+                    id: chartLabel
+                    anchors.top: parent.top
+                    anchors.topMargin: 4
+                    text: row.periodLabel(chart.modelData.label || qsTr("Window"))
+                    color: Kirigami.Theme.disabledTextColor
+                    font.pixelSize: 10
+                }
+
+                Canvas {
+                    id: plot
+                    anchors.top: chartLabel.bottom
+                    anchors.topMargin: 2
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 40
+                    property color ink: Kirigami.Theme.textColor
+                    onInkChanged: requestPaint()
+                    onWidthChanged: requestPaint()
+                    Component.onCompleted: requestPaint()
+
+                    onPaint: {
+                        var context = getContext("2d");
+                        context.reset();
+                        var span = Math.max(1, chart.endTime - chart.startTime);
+                        var xAt = function (time) {
+                            return Math.max(0, Math.min(width, (time - chart.startTime) / span * width));
+                        };
+                        var yAt = function (share) {
+                            return 1 + (1 - share / 100) * (height - 2);
+                        };
+                        context.strokeStyle = Qt.rgba(ink.r, ink.g, ink.b, 0.25);
+                        context.lineWidth = 1;
+                        context.strokeRect(0.5, 0.5, width - 1, height - 1);
+                        if (chart.hasGuide) {
+                            context.strokeStyle = Qt.rgba(ink.r, ink.g, ink.b, 0.45);
+                            context.setLineDash([3, 3]);
+                            context.beginPath();
+                            context.moveTo(0, yAt(100));
+                            context.lineTo(width, yAt(0));
+                            context.stroke();
+                            context.setLineDash([]);
+                        }
+                        var points = chart.modelData.history;
+                        context.strokeStyle = ink;
+                        context.lineWidth = 1.5;
+                        context.beginPath();
+                        for (var index = 0; index < points.length; index++) {
+                            var x = xAt(points[index][0] * 1000);
+                            var y = yAt(points[index][1]);
+                            if (index === 0) {
+                                context.moveTo(x, y);
+                            } else {
+                                context.lineTo(x, y);
+                            }
+                        }
+                        context.stroke();
+                    }
+                }
+            }
+        }
     }
 }

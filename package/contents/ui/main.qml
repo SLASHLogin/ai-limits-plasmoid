@@ -93,6 +93,8 @@ PlasmoidItem {
     }
 
     property bool loading: false
+    // Rows whose burndown charts are open, by provider id.
+    property var expandedRows: ({})
     property string lastUpdated: ""
     property string errorText: ""
     property var providers: [
@@ -207,6 +209,13 @@ PlasmoidItem {
             }
             // Keep in sync with ProviderRow's implicitHeight.
             total += 54 + Math.max(1, gauges) * 7;
+            if (root.expandedRows[String(provider.id || "")]) {
+                for (var chart = 0; chart < windows.length; chart++) {
+                    if (windows[chart].history && windows[chart].history.length >= 2) {
+                        total += 62;
+                    }
+                }
+            }
         }
         return total + Math.max(0, displayedProviders.length - 1) * 5;
     }
@@ -703,6 +712,13 @@ PlasmoidItem {
                             required property var modelData
                             provider: modelData
                             showPace: root.showPace
+                            expanded: !!root.expandedRows[String(modelData.id || "")]
+                            onToggled: {
+                                var next = Object.assign({}, root.expandedRows);
+                                var id = String(modelData.id || "");
+                                next[id] = !next[id];
+                                root.expandedRows = next;
+                            }
                             resetHint: root.exhaustedReset(modelData)
                         }
                     }
