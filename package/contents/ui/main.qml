@@ -387,6 +387,12 @@ PlasmoidItem {
             }
             var remaining = root.remainingPercent(window);
             if (remaining === null || remaining > 0) {
+                // Antigravity's windows are separate model pools: Gemini
+                // running out leaves Claude usable, so the reset stands in
+                // for the values only once every pool is exhausted.
+                if (provider.id === "antigravity" && remaining !== null) {
+                    return null;
+                }
                 continue;
             }
             var reset = new Date(window.resetAt).getTime();

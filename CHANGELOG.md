@@ -8,6 +8,10 @@
   Models are folded into one window per vendor — Gemini and Claude — at the
   tightest model of each, with the plan tier as the row's detail. The row is
   blank while the app is closed.
+- Antigravity's windows are independent model pools, so one running out
+  does not stop the other. The panel keeps both values while either pool
+  has quota left, and shows only the time until the closest reset once
+  every pool is exhausted.
 
 ## 1.4.1
 
