@@ -1,0 +1,5 @@
+{"updated_at": "2026-12-01T11:30:00Z", "sessions_scanned": 7,
+ "windows": {
+   "today": {"input": 1000, "output": 200, "cache_read": 300, "cache_create": 0},
+   "week": {"input": 900000, "output": 100000, "cache_read": 500000, "cache_create": 0},
+   "all_time": {"input": 2000000, "output": 500000, "cache_read": 1000000, "cache_create": 0}}}

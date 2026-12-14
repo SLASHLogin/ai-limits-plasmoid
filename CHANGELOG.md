@@ -299,6 +299,9 @@
   (region "intl", "cn", "intl-personal", or "cn-personal").
 - New: Qwen Cloud — Team credit pool or Individual 5-hour/weekly/monthly
   usage, from a pasted home.qwencloud.com cookie.
+- New: Xiaomi MiMo — Token Plan credits and console balance with plan
+  name, from a Token Plan API key (MIMO_API_KEY, region cn/sgp) or a
+  mimo.mi.com session cookie.
 
 ## 1.4.1
 
