@@ -128,6 +128,8 @@
   `TBH_CREDENTIAL_BACKEND=file muse login` or a pasted dca: token.
 - New: CodeRabbit — reviews this billing period and its reset date, from
   the signed-in coderabbit CLI.
+- New: Google AI Ultra — the shared monthly coding-agent allowance and its
+  reset, from Hermes Agent signed in to Google AI Ultra.
 
 ## 1.4.1
 
