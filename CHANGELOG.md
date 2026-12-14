@@ -157,6 +157,8 @@
   (apiKey or FAL_KEY).
 - New: Tripo — available credits and reserved credits, from an API key
   (apiKey or TRIPO_API_KEY).
+- New: abliteration.ai — prepaid credit balance (USD) and credits used,
+  from an API key (apiKey or ABLITERATION_API_KEY).
 
 ## 1.4.1
 

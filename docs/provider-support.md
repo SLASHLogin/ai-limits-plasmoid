@@ -30,6 +30,7 @@ its setup. A provider can be switched off with `"enabled": false`.
 <!-- BEGIN provider-modules -->
 | Provider | Sign-in | Values shown | Setup | Source |
 | --- | --- | --- | --- | --- |
+| [abliteration.ai](https://abliteration.ai) | API key | Prepaid credit balance (USD) and credits used | apiKey in providers.json, or ABLITERATION_API_KEY | GET https://api.abliteration.ai/v1/credits |
 | [Aerostack](https://app.aerostack.dev) | API key | Monthly AI tokens against the account allowance | apiKey (account JWT) in providers.json, or AEROSTACK_TOKEN | GET https://api.aerostack.dev/api/billing/usage |
 | [Atlas Cloud](https://www.atlascloud.ai/console) | API key | Account balance (USD) | apiKey in providers.json, or ATLASCLOUD_API_KEY | GET https://api.atlascloud.ai/public/v1/balance |
 | [Azure OpenAI](https://ai.azure.com) | API key | Deployment status and model; no quota is exposed | apiKey, endpoint (https://<resource>.openai.azure.com), deployment, optional apiVersion in providers.json, or AZURE_OPENAI_API_KEY, AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_DEPLOYMENT_NAME, AZURE_OPENAI_API_VERSION | POST <endpoint>/openai/deployments/<deployment>/chat/completions (a one-token validation request) |
