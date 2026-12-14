@@ -237,10 +237,10 @@ PlasmoidItem {
         }
         return String(known) + " / " + String(displayedProviders.length) + " available";
     }
-    // The one-line summary the tooltip shows. It honors "hide providers with no
-    // usage yet", so an empty provider drops out of it as it drops out of the
-    // panel.
-    readonly property string compactSummary: orderedProviders.filter(function (provider) {
+    // The one-line summary the tooltip shows. It starts from displayedProviders
+    // so providers switched off in settings or hidden by "Show unavailable
+    // providers" stay out, and also honors "hide providers with no usage yet".
+    readonly property string compactSummary: displayedProviders.filter(function (provider) {
         return !root.hideEmptyProviders || !root.providerIsEmpty(provider);
     }).map(function (provider) {
         // As in the panel: an exhausted window makes the percentages
