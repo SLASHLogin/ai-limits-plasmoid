@@ -249,6 +249,8 @@
 - New: ZoomMate — credits used against the budget cap, from browser
   cookies, a pasted Zoom Cookie header, or a cURL capture of the
   credits/status request.
+- New: X API — the prepaid API credit balance, from a pasted console.x.com
+  Cookie header or browser cookies.
 
 ## 1.4.1
 
