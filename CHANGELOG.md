@@ -124,6 +124,8 @@
 - New: Nous Portal — daily, weekly, and monthly usage (or the monthly
   credit grant), large-model allowance, top-up and usable credits, from a
   Hermes Agent login (`hermes auth add nous`).
+- New: Muse Code — 5-hour and weekly subscription usage, from
+  `TBH_CREDENTIAL_BACKEND=file muse login` or a pasted dca: token.
 
 ## 1.4.1
 
