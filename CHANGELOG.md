@@ -63,6 +63,9 @@
 - New: Munito — spend today and this month against the organization's
   spend limits, from an Admin API key (apiKey, or
   MUNITO_API_KEY/MUNITO_ADMIN_KEY).
+- New: Future AGI — AI credits and gateway requests against the free
+  allowances, from an API key and secret key (apiKey/secretKey, or
+  FI_API_KEY/FI_SECRET_KEY).
 
 ## 1.4.1
 
