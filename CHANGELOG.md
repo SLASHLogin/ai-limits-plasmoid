@@ -191,6 +191,9 @@
 - New: Bifrost — virtual-key budgets (USD) and token/request rate limits,
   from apiKey and baseUrl in providers.json (BIFROST_API_KEY,
   BIFROST_BASE_URL).
+- New: LLM Proxy — lowest remaining quota group (%) with reset, requests
+  and approx. spend, from apiKey and baseUrl in providers.json
+  (LLM_PROXY_API_KEY, LLM_PROXY_BASE_URL).
 
 ## 1.4.1
 
