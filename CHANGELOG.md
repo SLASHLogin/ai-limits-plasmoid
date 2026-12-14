@@ -2,6 +2,8 @@
 
 ## 1.7.0
 
+- Fixed: the available count still included providers that were switched
+  off or hidden by "Show unavailable providers".
 - Fixed: Copilot keeps showing its allowance once usage passes the plan limit.
   GitHub reports spending past the allowance as a negative balance, which the
   collector rejected as unreadable, so the row went blank. It now shows 0 left.
