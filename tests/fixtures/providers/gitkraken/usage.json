@@ -1,0 +1,10 @@
+{
+  "data": {
+    "used": 12500,
+    "limit": 400000,
+    "resetsOn": "2026-12-06T00:00:00Z",
+    "organization": {"used": 20000, "limit": 100000},
+    "sharedUsed": 5000
+  },
+  "error": null
+}
