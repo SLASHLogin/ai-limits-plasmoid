@@ -33,6 +33,7 @@ Marks of the providers read through provider modules:
 <!-- BEGIN provider-modules -->
 | File | Mark | Owner |
 | --- | --- | --- |
+| `package/contents/icons/azureopenai-symbolic.svg` | Azure logo | Microsoft Corporation |
 | `package/contents/icons/flora-symbolic.svg` | FLORA logo | FLORA |
 | `package/contents/icons/ibmbob-symbolic.svg` | IBM logo | International Business Machines Corporation |
 | `package/contents/icons/meshy-symbolic.svg` | Meshy logo | Meshy |

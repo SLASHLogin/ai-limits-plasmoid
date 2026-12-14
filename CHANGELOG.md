@@ -81,6 +81,8 @@
 - New: OpenAI — month-to-date organization spend, or API credit grants for
   legacy keys, from an Admin API key in providers.json or
   OPENAI_ADMIN_KEY.
+- New: Azure OpenAI — deployment reachability and model, from an API key,
+  endpoint, and deployment in providers.json or AZURE_OPENAI_* variables.
 
 ## 1.4.1
 
