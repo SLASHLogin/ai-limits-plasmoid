@@ -69,6 +69,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/typesafe-symbolic.svg` | TypeSafe logo | TypeSafe AI |
 | `package/contents/icons/v0-symbolic.svg` | v0 logo | Vercel Inc. |
 | `package/contents/icons/venice-symbolic.svg` | Venice logo | Venice.ai |
+| `package/contents/icons/vercel-symbolic.svg` | Vercel logo | Vercel Inc. |
 | `package/contents/icons/vertexai-symbolic.svg` | Vertex AI logo | Google LLC |
 | `package/contents/icons/xai-symbolic.svg` | xAI logo | X.AI Corp. |
 | `package/contents/icons/zenmux-symbolic.svg` | ZenMux logo | ZenMux |

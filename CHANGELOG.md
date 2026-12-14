@@ -213,6 +213,9 @@
   (ZENMUX_MANAGEMENT_API_KEY).
 - New: TrustedRouter — key spending limit (USD) and monthly spend, from
   apiKey in providers.json (TRUSTEDROUTER_API_KEY).
+- New: Vercel AI Gateway — team credit balance (USD), or a personal budget
+  (USD) with reset, from apiKey in providers.json (AI_GATEWAY_API_KEY), or
+  accessToken and teamId (VERCEL_ACCESS_TOKEN, VERCEL_TEAM_ID).
 
 ## 1.4.1
 
