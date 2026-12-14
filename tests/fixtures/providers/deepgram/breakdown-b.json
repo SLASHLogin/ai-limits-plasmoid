@@ -1,0 +1,7 @@
+{
+  "start": "2026-11-01",
+  "end": "2026-12-01",
+  "results": [
+    {"hours": 0.75, "total_hours": 0.75, "tokens_in": 4000, "tokens_out": 1500, "requests": 8}
+  ]
+}

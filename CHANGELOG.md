@@ -91,6 +91,8 @@
 - New: Exa — month-to-date spend of one API key, from a Team Management
   service key and the API key ID in providers.json or EXA_SERVICE_KEY /
   EXA_API_KEY_ID.
+- New: Deepgram — request count, audio hours, tokens, and TTS characters,
+  from an API key with usage:read in providers.json or DEEPGRAM_API_KEY.
 
 ## 1.4.1
 
