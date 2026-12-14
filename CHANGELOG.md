@@ -277,6 +277,8 @@
   extra balance, from a Factory API key or an app.factory.ai cookie.
 - New: JetBrains AI — monthly AI credits, next refill, and top-up credits,
   read from the IDE's own files.
+- New: Kiro — monthly plan credits, overage, and bonus credits, from the
+  signed-in kiro-cli.
 
 ## 1.4.1
 
