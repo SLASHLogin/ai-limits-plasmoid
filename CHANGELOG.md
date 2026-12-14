@@ -175,6 +175,9 @@
   header (or browser cookies).
 - New: Parallel — prepaid credit balance and pending debit, from a pasted
   platform.parallel.ai Cookie header (or browser cookies).
+- New: Claude Platform — Console API credit balance, subscription and
+  purchased credit grants, and spend this month, from a pasted
+  platform.claude.com Cookie header (or browser cookies).
 
 ## 1.4.1
 

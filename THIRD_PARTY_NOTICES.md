@@ -20,6 +20,7 @@ Icons of the providers read through provider modules:
 | `azureopenai-symbolic.svg` | Lobe Icons azure.svg | MIT |
 | `bedrock-symbolic.svg` | Lobe Icons bedrock.svg | MIT |
 | `chutes-symbolic.svg` | Lobe Icons chutes.svg | MIT |
+| `claudeplatform-symbolic.svg` | Lobe Icons anthropic.svg | MIT |
 | `deepinfra-symbolic.svg` | Lobe Icons deepinfra.svg | MIT |
 | `deepseek-symbolic.svg` | Lobe Icons deepseek.svg | MIT |
 | `elevenlabs-symbolic.svg` | Lobe Icons elevenlabs.svg | MIT |
