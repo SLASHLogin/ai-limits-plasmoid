@@ -33,6 +33,7 @@ Marks of the providers read through provider modules:
 <!-- BEGIN provider-modules -->
 | File | Mark | Owner |
 | --- | --- | --- |
+| `package/contents/icons/flora-symbolic.svg` | FLORA logo | FLORA |
 | `package/contents/icons/openrouter-symbolic.svg` | OpenRouter logo | OpenRouter, Inc. |
 <!-- END provider-modules -->
 

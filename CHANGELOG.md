@@ -57,6 +57,9 @@
   an API key (apiKey, or SAIL_API_KEY).
 - New: Sofya — available, plan, and purchased credits, from an API key
   (apiKey, or SOFYA_API_KEY).
+- New: FLORA — available workspace balance and spend this month, from an
+  API key with billing permission and a workspace ID (apiKey/workspaceId,
+  or FLORA_API_KEY/FLORA_WORKSPACE_ID).
 
 ## 1.4.1
 

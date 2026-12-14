@@ -32,6 +32,7 @@ its setup. A provider can be switched off with `"enabled": false`.
 | --- | --- | --- | --- | --- |
 | [Aerostack](https://app.aerostack.dev) | API key | Monthly AI tokens against the account allowance | apiKey (account JWT) in providers.json, or AEROSTACK_TOKEN | GET https://api.aerostack.dev/api/billing/usage |
 | [Cosmic AI](https://app.cosmicjs.com) | API key | Project AI input and output tokens against the plan allowance | apiKey (Personal Access Token) and projectId in providers.json, or COSMIC_TOKEN and COSMIC_PROJECT_ID | GET https://dapi.cosmicjs.com/v3/projects/usage?project_id=… |
+| [FLORA](https://app.flora.ai) | API key | Available workspace balance and spend this month | apiKey (with billing permission) and workspaceId (ws_…) in providers.json, or FLORA_API_KEY and FLORA_WORKSPACE_ID | GET https://app.flora.ai/api/v1/workspaces/{id}/usage |
 | [OpenRouter](https://openrouter.ai/settings/credits) | API key | Key spending cap (USD) and account credit balance | apiKey in providers.json, or OPENROUTER_API_KEY | GET https://openrouter.ai/api/v1/key and /api/v1/credits |
 | [Sail Research](https://www.sailresearch.com) | API key | Organization credit balance (USD) and spend over the last 30 days | apiKey in providers.json, or SAIL_API_KEY | GET https://api.sailresearch.com/v2/usage/summary?range=30d |
 | [Sofya](https://sofya.co) | API key | Available, plan, and purchased credits | apiKey in providers.json, or SOFYA_API_KEY | GET https://sofya.co/v1/auth/me |

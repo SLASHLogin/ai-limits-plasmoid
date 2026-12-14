@@ -16,6 +16,7 @@ Icons of the providers read through provider modules:
 <!-- BEGIN provider-modules -->
 | File | Source | License |
 | --- | --- | --- |
+| `flora-symbolic.svg` | Lobe Icons flora.svg | MIT |
 | `openrouter-symbolic.svg` | Lobe Icons openrouter.svg | MIT |
 <!-- END provider-modules -->
 
