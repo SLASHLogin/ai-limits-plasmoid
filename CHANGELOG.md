@@ -254,6 +254,8 @@
 - New: Notion AI — Standard and Select monthly AI credits (or the rolling
   and monthly windows) and the Notion Credits balance, from a pasted
   token_v2/Cookie header/cURL capture or browser cookies.
+- New: Langdock — 5-hour and weekly included usage, from a pasted
+  app.langdock.com Cookie header or browser cookies.
 
 ## 1.4.1
 

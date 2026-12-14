@@ -1,0 +1,3 @@
+[{"result": {"data": {"json": {"hasIncludedUsageLimits": true, "planUsage": {
+  "sessionUsageLimitsEnabled": true, "sessionUsagePercent": 37.5, "sessionResetsAt": "2026-12-01T14:00:00.123Z",
+  "weeklyUsagePercent": 61, "weeklyResetsAt": "2026-12-04T09:00:00Z"}}}}}]
