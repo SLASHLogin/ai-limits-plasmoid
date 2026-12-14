@@ -48,6 +48,14 @@ class RecordsTest(unittest.TestCase):
         self.assertEqual(item["used_percentage"], 60.0)
         self.assertEqual(item["resetAt"], "2025-12-01T00:00:00+00:00")
 
+    def test_window_length_and_datetime_reset(self):
+        from datetime import datetime, timezone
+        item = sdk.window("d", "Day", used=1, limit=4, minutes=1440,
+                          reset_at=datetime(2026, 12, 2, tzinfo=timezone.utc))
+        self.assertEqual(item["windowMinutes"], 1440)
+        self.assertEqual(item["resetAt"], "2026-12-02T00:00:00+00:00")
+        self.assertEqual(_helper().normalize_window(item, "d", "Day")["windowMinutes"], 1440)
+
     def test_counted_window_needs_a_limit(self):
         self.assertIsNone(sdk.window("x", "X", used=3))
         self.assertIsNone(sdk.window("x", "X", used=3, limit=0))

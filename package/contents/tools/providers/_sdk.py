@@ -96,9 +96,12 @@ def dig(value: Any, *path: Any) -> Any:
 
 
 def iso(value: Any) -> str | None:
-    """An ISO-8601 UTC timestamp from an ISO string or epoch seconds/ms."""
+    """An ISO-8601 UTC timestamp from a datetime, an ISO string, or epoch seconds/ms."""
     if value is None or isinstance(value, bool):
         return None
+    if isinstance(value, datetime):
+        moment = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        return moment.astimezone(timezone.utc).isoformat()
     if isinstance(value, str):
         text = value.strip()
         if not text:
@@ -163,14 +166,19 @@ def window(
     reset_at: Any = None,
     unit: str | None = None,
     currency: str | None = None,
+    minutes: Any = None,
 ) -> dict[str, Any] | None:
     """One usage window, or None when the numbers do not define one.
 
     Give a percentage (used_percent or remaining_percent, 0-100), or two of
     used / remaining / limit. Nothing is guessed: a window without a positive
     limit is not a window, so the applet shows "—" instead of a fake value.
+    `minutes` states the window's length when its label does not ("Day"),
+    for the even-pace marker and the burndown.
     """
     reset = iso(reset_at)
+    span = num(minutes)
+    extra: dict[str, Any] = {"windowMinutes": span} if span else {}
     if used_percent is not None or remaining_percent is not None:
         if used_percent is not None:
             used_value = clamp_percent(used_percent)
@@ -185,6 +193,7 @@ def window(
             "unit": "percent",
             "used_percentage": used_value,
             "resetAt": reset,
+            **extra,
         }
 
     limit_value = num(limit)
@@ -206,6 +215,7 @@ def window(
         "limit": limit_value,
         "used": used_value,
         "resetAt": reset,
+        **extra,
     }
     if currency:
         record["currency"] = currency.upper()
