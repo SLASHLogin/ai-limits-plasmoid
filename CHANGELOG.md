@@ -51,6 +51,8 @@
 - New: Cosmic AI — project input and output tokens against the plan
   allowance, from a Personal Access Token and project ID
   (apiKey/projectId, or COSMIC_TOKEN/COSMIC_PROJECT_ID).
+- New: Aerostack — monthly AI tokens against the account allowance, from
+  an account JWT (apiKey, or AEROSTACK_TOKEN).
 
 ## 1.4.1
 
