@@ -328,6 +328,10 @@ def normalize(raw: Any, spec: dict[str, Any]) -> dict[str, Any]:
         state = raw.get("state", "ok")
         if state not in {"ok", "stale", "rateLimited"}:
             state = "ok"
+    elif raw.get("state") == "ok" and isinstance(raw.get("detail"), str) and raw["detail"].strip():
+        # Read fine, nothing to measure, something to say: spend without an
+        # allowance, or a plan with no metered limit.
+        state = "ok"
     else:
         state = raw.get("state", "unknown")
         if state not in {

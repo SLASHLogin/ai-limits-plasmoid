@@ -237,7 +237,8 @@ def ok(
     detail: str | None = None,
     source_url: str | None = None,
 ) -> dict[str, Any]:
-    """A successful read. Empty windows and balances are dropped."""
+    """A successful read. Empty windows and balances are dropped; a read with
+    neither, but with a detail such as "$12.30 this month", is still ok."""
     record: dict[str, Any] = {
         "state": "ok",
         "windows": [item for item in windows if item],
@@ -247,9 +248,11 @@ def ok(
         record["detail"] = detail
     if source_url:
         record["sourceUrl"] = source_url
-    if not record["windows"] and not record["balances"]:
+    # A read with nothing measurable is only a success when it says
+    # something — a spend figure, a plan state — in its detail.
+    if not record["windows"] and not record["balances"] and not detail:
         record["state"] = "unknown"
-        record.setdefault("detail", "No usage data in the response")
+        record["detail"] = "No usage data in the response"
     return record
 
 

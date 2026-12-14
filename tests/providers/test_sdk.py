@@ -57,6 +57,13 @@ class RecordsTest(unittest.TestCase):
     def test_ok_without_values_is_unknown(self):
         self.assertEqual(sdk.ok([None])["state"], "unknown")
 
+    def test_ok_with_only_a_detail_stays_ok(self):
+        record = sdk.ok([None], detail="$12.30 this month")
+        self.assertEqual(record["state"], "ok")
+        spec = {"id": "x", "name": "X", "shortName": "X", "symbol": "s.svg", "url": "", "defaultDetail": ""}
+        normalized = _helper().normalize(record, spec)
+        self.assertEqual((normalized["state"], normalized["detail"]), ("ok", "$12.30 this month"))
+
     def test_failure_by_status(self):
         self.assertEqual(sdk.failure(sdk.Response(401))["state"], "unauthenticated")
         self.assertEqual(sdk.failure(sdk.Response(403))["state"], "forbidden")
