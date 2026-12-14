@@ -220,6 +220,9 @@
   an LLM Gateway key as apiKey in providers.json (DEVPASS_API_KEY).
 - New: xKiro — daily free-token allowance with reset and wallet balance
   (USD), from apiKey in providers.json (XKIRO_API_KEY).
+- New: Chatbox AI — plan quota with reset, reward and top-up credits,
+  image generations, from a License Key as apiKey in providers.json
+  (CHATBOX_LICENSE_KEY).
 
 ## 1.4.1
 
