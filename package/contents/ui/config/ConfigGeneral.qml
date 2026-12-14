@@ -17,6 +17,9 @@ KCM.SimpleKCM {
     property alias cfg_showExhaustedReset: showExhaustedReset.checked
     property alias cfg_resetTextFormat: resetTextFormat.currentValue
     property alias cfg_showPace: showPace.checked
+    // A string, not an alias: ComboBox.currentValue is read-only, so the
+    // saved value is applied to the box once it has its model.
+    property string cfg_panelMode: "all"
     property alias cfg_notifyThreshold: notifyThreshold.value
     property alias cfg_notifyExhausted: notifyExhausted.checked
     // Not aliases: the checkbox list and the order buttons write these as
@@ -141,6 +144,20 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: i18n("Display:")
             text: i18n("Show the closest reset when a 5h/weekly window is exhausted")
             checked: true
+        }
+
+        QQC2.ComboBox {
+            id: panelMode
+            Kirigami.FormData.label: i18n("Panel shows:")
+            model: [
+                { value: "all", text: i18n("Every provider's values") },
+                { value: "tightest", text: i18n("Only the provider closest to running out") },
+                { value: "bars", text: i18n("Icons with level bars") }
+            ]
+            textRole: "text"
+            valueRole: "value"
+            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_panelMode))
+            onActivated: page.cfg_panelMode = currentValue
         }
 
         QQC2.CheckBox {

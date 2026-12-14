@@ -35,6 +35,11 @@
         <entry name="showPace" type="Bool">
             <default>true</default>
         </entry>
+        <!-- What the panel draws: "all" providers' values, only the
+             "tightest" one, or icons with level "bars". -->
+        <entry name="panelMode" type="String">
+            <default>all</default>
+        </entry>
         <!-- Notify when a window's remaining share falls to this percentage
              or below, and again when it is exhausted. 0 turns warnings off;
              exhaustion is still announced unless notifyExhausted is off. -->

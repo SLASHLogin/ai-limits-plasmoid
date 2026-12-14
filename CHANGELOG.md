@@ -34,6 +34,9 @@
   off), running out, and becoming usable again each raise a desktop
   notification with the reset time. Hidden providers stay quiet, and a
   failed read is never announced as a change.
+- New: panel modes. Besides every provider's values, the panel can show
+  only the provider closest to running out, or each provider's icon with
+  a level bar of its tightest window.
 - New: OpenRouter — the API key's spending cap and the account's credit
   balance, from `apiKey` in providers.json or `OPENROUTER_API_KEY`.
 
