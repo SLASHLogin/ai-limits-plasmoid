@@ -40,6 +40,7 @@ Icons of the providers read through provider modules:
 | `opencodego-symbolic.svg` | Lobe Icons opencode.svg | MIT |
 | `openrouter-symbolic.svg` | Lobe Icons openrouter.svg | MIT |
 | `poe-symbolic.svg` | Lobe Icons poe.svg | MIT |
+| `tavily-symbolic.svg` | Lobe Icons tavily.svg | MIT |
 | `v0-symbolic.svg` | Lobe Icons v0.svg | MIT |
 | `venice-symbolic.svg` | Lobe Icons venice.svg | MIT |
 | `vertexai-symbolic.svg` | Lobe Icons vertexai.svg | MIT |

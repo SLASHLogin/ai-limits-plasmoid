@@ -151,6 +151,8 @@
   ATLASCLOUD_API_KEY).
 - New: Linkup — credit balance (USD), from an API key (apiKey or
   LINKUP_API_KEY).
+- New: Tavily — account plan credits and API key credits, from an API key
+  (apiKey or TAVILY_API_KEY).
 
 ## 1.4.1
 
