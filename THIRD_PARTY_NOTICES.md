@@ -25,6 +25,7 @@ Icons of the providers read through provider modules:
 | `huggingface-symbolic.svg` | Lobe Icons huggingface.svg | MIT |
 | `ibmbob-symbolic.svg` | Lobe Icons ibm.svg | MIT |
 | `meshy-symbolic.svg` | Lobe Icons meshy.svg | MIT |
+| `ollama-symbolic.svg` | Lobe Icons ollama.svg | MIT |
 | `openai-symbolic.svg` | Lobe Icons openai.svg | MIT |
 | `opencode-symbolic.svg` | Lobe Icons opencode.svg | MIT |
 | `opencodego-symbolic.svg` | Lobe Icons opencode.svg | MIT |

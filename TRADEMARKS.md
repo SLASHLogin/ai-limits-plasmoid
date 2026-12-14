@@ -42,6 +42,7 @@ Marks of the providers read through provider modules:
 | `package/contents/icons/huggingface-symbolic.svg` | Hugging Face logo | Hugging Face, Inc. |
 | `package/contents/icons/ibmbob-symbolic.svg` | IBM logo | International Business Machines Corporation |
 | `package/contents/icons/meshy-symbolic.svg` | Meshy logo | Meshy |
+| `package/contents/icons/ollama-symbolic.svg` | Ollama logo | Ollama Inc. |
 | `package/contents/icons/openai-symbolic.svg` | OpenAI logo | OpenAI |
 | `package/contents/icons/opencode-symbolic.svg` | OpenCode logo | Anomaly Innovations, Inc. |
 | `package/contents/icons/opencodego-symbolic.svg` | OpenCode logo | Anomaly Innovations, Inc. |

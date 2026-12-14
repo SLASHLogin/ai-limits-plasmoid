@@ -114,6 +114,9 @@
   cookie.
 - New: Warp — monthly credits used of the plan limit and add-on credits,
   from a Warp API key (WARP_API_KEY).
+- New: Ollama — monthly included credits (or 5h/7d meters) and purchased
+  credit balance, from an API key (OLLAMA_API_KEY) or an ollama.com
+  session cookie.
 
 ## 1.4.1
 
