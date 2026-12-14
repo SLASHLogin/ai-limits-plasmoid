@@ -876,6 +876,7 @@ PlasmoidItem {
             }
 
             QQC2.ScrollView {
+                id: rowsView
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -885,7 +886,11 @@ PlasmoidItem {
                 QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
 
                 ColumnLayout {
-                    width: popup.width - 32
+                    // The vertical bar overlays the content, so once it shows
+                    // the rows give up its width plus a gap; otherwise it
+                    // would paint over the rows' Usage buttons.
+                    width: popup.width - 32 - (rowsView.QQC2.ScrollBar.vertical.visible
+                        ? rowsView.QQC2.ScrollBar.vertical.width + 4 : 0)
                     spacing: 5
 
                     Repeater {
