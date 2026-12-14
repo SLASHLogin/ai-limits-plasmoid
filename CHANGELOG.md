@@ -262,6 +262,8 @@
   API key or `codebuff login`.
 - New: Zed — edit predictions, token spend, and plan, from the Zed editor
   sign-in or a zed.dev cookie.
+- New: Kilo — credit balance, Kilo Pass allowance, plan and auto top-up,
+  from an API key or `kilo auth login`.
 
 ## 1.4.1
 
