@@ -137,7 +137,11 @@ def user_access_token(ctx: Context, adc: dict[str, Any]) -> tuple[str | None, di
 def service_account_token(ctx: Context) -> tuple[str | None, dict[str, Any] | None]:
     if not ctx.which("gcloud"):
         return None, error("Service-account credentials need the gcloud CLI to mint a token")
-    result = ctx.run(["gcloud", "auth", "application-default", "print-access-token"])
+    # gcloud reads the service account from GOOGLE_APPLICATION_CREDENTIALS;
+    # one named only in providers.json would otherwise be ignored, and gcloud
+    # would mint a token for a different login.
+    environment = {**ctx.env, "GOOGLE_APPLICATION_CREDENTIALS": str(credentials_path(ctx))}
+    result = ctx.run(["gcloud", "auth", "application-default", "print-access-token"], env=environment)
     token = result.stdout.strip() if result and result.returncode == 0 else ""
     if not token:
         return None, unauthenticated("gcloud could not mint a token for the service account")

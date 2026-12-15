@@ -114,7 +114,7 @@ class VertexAITest(ProviderTestCase):
 
     def test_service_account_uses_gcloud_token(self):
         adc = {"type": "service_account", "client_email": "bot@example-project.iam.gserviceaccount.com",
-               "private_key": "-----BEGIN PRIVATE KEY-----\nexample\n-----END PRIVATE KEY-----\n",
+               "private_key": "placeholder-key-material",
                "project_id": "example-project"}
         ctx = self.context(
             files={".config/sa.json": adc},
@@ -125,6 +125,19 @@ class VertexAITest(ProviderTestCase):
         record = self.fetch(ctx)
         self.assertEqual(record["state"], "ok")
         self.assertEqual(self.transport.header(0, "Authorization"), "Bearer ya29.sa-token")
+
+    def test_gcloud_is_told_which_credentials_file(self):
+        # A service account named only in providers.json must reach gcloud.
+        adc = {"type": "service_account", "client_email": "bot@example.iam.gserviceaccount.com",
+               "private_key": "placeholder-key-material", "project_id": "example-project"}
+        ctx = self.context(
+            config={"credentialsFile": "~/keys/sa.json"},
+            files={"keys/sa.json": adc},
+            commands={"gcloud auth application-default print-access-token": "ya29.sa-token\n"},
+            routes={SERIES: {"timeSeries": []}},
+        )
+        self.assertEqual(self.fetch(ctx)["state"], "ok")
+        self.assertEqual(self.runner.envs[0]["GOOGLE_APPLICATION_CREDENTIALS"], str(ctx.home / "keys/sa.json"))
 
     def test_service_account_without_gcloud(self):
         adc = {"client_email": "bot@example.iam.gserviceaccount.com", "private_key": "k"}

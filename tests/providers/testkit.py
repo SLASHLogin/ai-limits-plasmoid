@@ -116,9 +116,12 @@ class FakeRunner:
     def __init__(self, commands: Mapping[str, Any]) -> None:
         self.commands = dict(commands)
         self.calls: list[list[str]] = []
+        # The environment each call was given (None: inherited).
+        self.envs: list[Mapping[str, str] | None] = []
 
     def __call__(self, argv: Sequence[str], timeout: float, stdin: str | None, env: Mapping[str, str] | None) -> Any:
         self.calls.append(list(argv))
+        self.envs.append(dict(env) if env is not None else None)
         key = " ".join(argv)
         if key not in self.commands:
             return None
