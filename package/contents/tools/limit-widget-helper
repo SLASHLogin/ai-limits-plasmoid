@@ -1024,7 +1024,8 @@ def process_alive(pid: int) -> bool:
     """
     try:
         os.kill(pid, 0)
-    except OSError:
+    except (OSError, OverflowError):
+        # OverflowError: a corrupt file's pid does not fit a pid_t.
         return False
     return True
 
@@ -1062,7 +1063,8 @@ def antigravity_servers() -> list[dict[str, Any]]:
         token = record.get("csrfToken")
         if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0 or not process_alive(pid):
             continue
-        if not isinstance(token, str) or not token or any(c in token for c in "\r\n"):
+        # The token travels as a header, which must be printable ASCII.
+        if not isinstance(token, str) or not token or not all(" " < c < "\x7f" for c in token):
             continue
         https_port = valid_port(record.get("httpsPort"))
         http_port = valid_port(record.get("httpPort"))
@@ -1100,6 +1102,7 @@ def loopback_json(url: str, headers: dict[str, str], data: bytes) -> tuple[Any |
             except (ValueError, TypeError):
                 return None, response.status, "Invalid JSON response"
     except HTTPError as error:
+        error.close()
         return None, error.code, None
     except (OSError, URLError, TimeoutError, HTTPException):
         # A port a stale daemon file names may now belong to anything; a
@@ -1225,7 +1228,8 @@ def antigravity_source() -> dict[str, Any]:
     first_failure: tuple[Any | None, int, str | None] | None = None
     for server in servers:
         payload, status, error = antigravity_status(server)
-        if not error and 200 <= status < 300:
+        # A reused port can answer 200 with something that is not the app.
+        if not error and 200 <= status < 300 and isinstance(payload, dict):
             break
         first_failure = first_failure or (payload, status, error)
     else:

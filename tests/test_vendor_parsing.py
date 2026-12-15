@@ -19,6 +19,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 HELPER = Path(os.environ.get(
@@ -600,14 +601,23 @@ class VendorParsingTest(unittest.TestCase):
     def test_antigravity_pid_of_another_user_is_not_the_app(self):
         """A pid this user may not signal was reused; the app runs as the user."""
         h = load_helper()
-
-        def kill(pid, signal):
-            raise PermissionError(1, "Operation not permitted")
-        h.os.kill = kill
-        try:
+        # The helper shares this process's os module, so the patch must be
+        # undone on the module itself rather than through the helper.
+        denied = PermissionError(1, "Operation not permitted")
+        with mock.patch.object(os, "kill", side_effect=denied):
             self.assertFalse(h.process_alive(1))
-        finally:
-            h.os.kill = os.kill
+
+    def test_antigravity_malformed_daemon_records_are_skipped(self):
+        """A corrupt daemon file must cost its own server, not the whole run."""
+        h = load_helper()
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            (directory / "huge.json").write_text(json.dumps({
+                "pid": 2 ** 40, "httpsPort": 4443, "csrfToken": "big"}))
+            (directory / "unicode.json").write_text(json.dumps({
+                "pid": os.getpid(), "httpsPort": 4443, "csrfToken": "snow\u2603"}))
+            h.antigravity_daemon_dir = lambda: directory
+            self.assertEqual(h.antigravity_servers(), [])
 
     def test_antigravity_loopback_request_refuses_redirects(self):
         h = self.helper
@@ -673,6 +683,21 @@ class VendorParsingTest(unittest.TestCase):
 
         record = h.antigravity_source()
         self.assertEqual(record["detail"], "Antigravity refused the quota request")
+
+    def test_antigravity_non_object_answer_tries_the_next_server(self):
+        """A reused port answering 200 with something else is not the app."""
+        h = self.helper
+        h.antigravity_servers = lambda: [
+            {"httpsPort": 1, "httpPort": None, "csrfToken": "reused"},
+            {"httpsPort": 2, "httpPort": None, "csrfToken": "live"},
+        ]
+        answers = {
+            "reused": ([], 200, None),
+            "live": (fixture("antigravity-user-status.json"), 200, None),
+        }
+        h.loopback_json = lambda url, headers, data: answers[headers["X-Codeium-Csrf-Token"]]
+
+        self.assertEqual(h.antigravity_source()["state"], "ok")
 
 
 class SnapshotPrecedenceTest(unittest.TestCase):
