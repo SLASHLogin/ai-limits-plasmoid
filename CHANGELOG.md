@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- Fixed: "Show unavailable providers" now applies to the panel too. Providers
+  with a failed read stay visible in both the panel and the popup, where their
+  error is explained.
+
 ## 1.4.1
 
 - Fixed: a Codex login whose refresh token CLIProxyAPI had already rotated
