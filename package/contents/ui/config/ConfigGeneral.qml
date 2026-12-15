@@ -15,14 +15,15 @@ KCM.SimpleKCM {
     property alias cfg_showUnsupported: showUnsupported.checked
     property alias cfg_hideEmptyProviders: hideEmptyProviders.checked
     property alias cfg_showExhaustedReset: showExhaustedReset.checked
-    property alias cfg_resetTextFormat: resetTextFormat.currentValue
     property alias cfg_showPace: showPace.checked
-    // A string, not an alias: ComboBox.currentValue is read-only, so the
+    // Strings, not aliases: ComboBox.currentValue is read-only, so the
     // saved value is applied to the box once it has its model.
     property string cfg_panelMode: "all"
+    property string cfg_resetTextFormat: "long"
     // The dialog sets the saved value — and Defaults or Reset set it again —
     // after the page is built, so the box follows every change of it.
     onCfg_panelModeChanged: panelMode.currentIndex = Math.max(0, panelMode.indexOfValue(page.cfg_panelMode))
+    onCfg_resetTextFormatChanged: resetTextFormat.currentIndex = Math.max(0, resetTextFormat.indexOfValue(page.cfg_resetTextFormat))
     property alias cfg_notifyThreshold: notifyThreshold.value
     property alias cfg_notifyExhausted: notifyExhausted.checked
     // Not aliases: the checkbox list and the order buttons write these as
@@ -194,8 +195,6 @@ KCM.SimpleKCM {
         QQC2.ComboBox {
             id: resetTextFormat
             Kirigami.FormData.label: i18n("Popup reset text:")
-            // "long", matching the main.xml default.
-            currentIndex: 1
             model: [
                 { value: "short", text: i18n("Short duration (30min)") },
                 { value: "long", text: i18n("Long date (14 Oct 12:25)") },
@@ -203,6 +202,8 @@ KCM.SimpleKCM {
             ]
             textRole: "text"
             valueRole: "value"
+            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_resetTextFormat))
+            onActivated: page.cfg_resetTextFormat = currentValue
         }
 
         ColumnLayout {
