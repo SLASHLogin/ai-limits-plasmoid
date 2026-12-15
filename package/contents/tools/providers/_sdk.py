@@ -410,12 +410,14 @@ def urllib_transport(method: str, url: str, headers: Mapping[str, str], body: by
             # tell a sign-in page from the dashboard by it.
             return Response(response.status, response.read(), dict(response.headers.items()), url=response.geturl())
     except HTTPError as failure_response:
-        try:
-            payload = failure_response.read() if failure_response.fp else b""
-        except OSError:
-            payload = b""
-        headers_out = dict(failure_response.headers.items()) if failure_response.headers else {}
-        return Response(failure_response.code, payload, headers_out, url=failure_response.geturl() or url)
+        # An error response holds the connection open until it is closed.
+        with failure_response:
+            try:
+                payload = failure_response.read() if failure_response.fp else b""
+            except OSError:
+                payload = b""
+            headers_out = dict(failure_response.headers.items()) if failure_response.headers else {}
+            return Response(failure_response.code, payload, headers_out, url=failure_response.geturl() or url)
     except (OSError, URLError, TimeoutError, ValueError):
         return Response(0, error="network request failed", url=url)
 

@@ -21,6 +21,21 @@ def redirect(handler, url, target, code=302):
     return handler.redirect_request(request, None, code, "Found", {}, target)
 
 
+class refused:
+    """assertRaises(HTTPError) that also closes the error, as the transport does."""
+
+    def __init__(self, test):
+        self.context = test.assertRaises(HTTPError)
+
+    def __enter__(self):
+        return self.context.__enter__()
+
+    def __exit__(self, *exc):
+        handled = self.context.__exit__(*exc)
+        self.context.exception.close()
+        return handled
+
+
 class SdkTransportTest(unittest.TestCase):
     def setUp(self):
         self.handler = sdk.GuardedRedirectHandler()
@@ -39,11 +54,11 @@ class SdkTransportTest(unittest.TestCase):
         self.assertIsNone(moved.get_header("Authorization"))
 
     def test_https_to_http_is_refused(self):
-        with self.assertRaises(HTTPError):
+        with refused(self):
             redirect(self.handler, "https://api.example.com/a", "http://api.example.com/a")
 
     def test_plain_http_redirect_to_a_public_host_is_refused(self):
-        with self.assertRaises(HTTPError):
+        with refused(self):
             redirect(self.handler, "http://127.0.0.1:4000/a", "http://example.com/a")
         moved = redirect(self.handler, "http://127.0.0.1:4000/a", "http://127.0.0.1:4000/b")
         self.assertEqual(moved.get_header("Authorization"), "Bearer secret")
@@ -56,7 +71,7 @@ class SdkTransportTest(unittest.TestCase):
 
     def test_malformed_redirects_and_urls_fail_the_request(self):
         for target in ("https://example.com:99999/", "https://[bad/"):
-            with self.assertRaises(HTTPError):
+            with refused(self):
                 redirect(self.handler, "https://api.example.com/a", target)
         response = sdk.urllib_transport("GET", "https://[::1", {}, None, 1)
         self.assertEqual((response.status, response.error), (0, "Refusing a malformed URL"))
@@ -82,7 +97,7 @@ class HelperTransportTest(unittest.TestCase):
         self.assertEqual(moved.get_header("User-agent"), "limit-widget")
 
     def test_malformed_redirect_is_refused_not_raised(self):
-        with self.assertRaises(HTTPError):
+        with refused(self):
             redirect(self.handler, "https://chatgpt.com/a", "https://chatgpt.com:99999/")
         moved = redirect(self.handler, "https://chatgpt.com/a", "https://chatgpt.com:443/b")
         self.assertEqual(moved.get_header("Authorization"), "Bearer secret")
@@ -95,7 +110,7 @@ class HelperTransportTest(unittest.TestCase):
     def test_same_origin_keeps_and_http_is_refused(self):
         moved = redirect(self.handler, "https://chatgpt.com/a", "https://chatgpt.com/b")
         self.assertEqual(moved.get_header("Authorization"), "Bearer secret")
-        with self.assertRaises(HTTPError):
+        with refused(self):
             redirect(self.handler, "https://chatgpt.com/a", "http://chatgpt.com/a")
 
 

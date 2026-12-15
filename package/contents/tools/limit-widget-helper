@@ -460,12 +460,14 @@ def http_json(url: str, headers: dict[str, str], method: str = "GET", data: byte
             except (ValueError, TypeError):
                 return None, dict(response.headers.items()), response.status, "Invalid JSON response"
     except HTTPError as error:
-        try:
-            body = error.read()
-            parsed = json.loads(body) if body else None
-        except (OSError, ValueError, TypeError):
-            parsed = None
-        return parsed, dict(error.headers.items()) if error.headers else {}, error.code, None
+        # An error response holds the connection open until it is closed.
+        with error:
+            try:
+                body = error.read() if error.fp else b""
+                parsed = json.loads(body) if body else None
+            except (OSError, ValueError, TypeError):
+                parsed = None
+            return parsed, dict(error.headers.items()) if error.headers else {}, error.code, None
     except (OSError, URLError, TimeoutError, ValueError):
         # ValueError: a URL, or a redirect's, that urllib cannot parse.
         return None, {}, 0, "Network request failed"
@@ -478,6 +480,7 @@ def http_text(url: str, headers: dict[str, str]) -> tuple[str | None, int, str |
         with urlopen(request, timeout=COMMAND_TIMEOUT_SECONDS) as response:
             return response.read().decode("utf-8", errors="replace"), response.status, None
     except HTTPError as error:
+        error.close()
         return None, error.code, None
     except (OSError, URLError, TimeoutError, ValueError):
         return None, 0, "Network request failed"
