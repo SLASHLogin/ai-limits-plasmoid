@@ -165,7 +165,7 @@ PlasmoidItem {
         }
         return String(known) + " / " + String(providers.length) + " available";
     }
-    readonly property string compactSummary: orderedProviders.map(function (provider) {
+    readonly property string compactSummary: displayedProviders.map(function (provider) {
         // As in the panel: an exhausted window makes the percentages
         // unusable, so the tooltip shows the time until the reset alone.
         var reset = root.panelReset(provider);
@@ -214,7 +214,7 @@ PlasmoidItem {
     // compact panel representation below intentionally does not render it.
     Plasmoid.icon: "view-statistics"
     toolTipMainText: i18n("AI limits")
-    toolTipSubText: root.compactSummary + " — " + root.statusLine
+    toolTipSubText: root.compactSummary ? root.compactSummary + " — " + root.statusLine : root.statusLine
     Plasmoid.status: root.loading ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
 
     function defaultProvider(id, name, shortName, symbol, url) {
@@ -503,7 +503,7 @@ PlasmoidItem {
         Layout.preferredWidth: implicitWidth
         Layout.maximumWidth: implicitWidth
         Layout.minimumHeight: implicitHeight
-        Accessible.name: "AI limits: " + root.compactSummary
+        Accessible.name: root.compactSummary ? i18n("AI limits: %1", root.compactSummary) : i18n("AI limits")
 
         Rectangle {
             anchors.fill: parent
