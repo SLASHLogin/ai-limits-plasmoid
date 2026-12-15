@@ -17,6 +17,8 @@ schema = org.freedesktop.Secret.Generic
 attribute.url = https://zed.dev
 attribute.username = 4242
 """
+# Zed's data directory: the keyring is only asked when Zed is installed.
+INSTALLED = {".local/share/zed/db/0-stable/db.sqlite": ""}
 
 
 class ZedTest(ProviderTestCase):
@@ -27,10 +29,41 @@ class ZedTest(ProviderTestCase):
 
     def test_not_configured(self):
         self.assertIsNone(self.fetch(self.context()))
-        self.assertIsNone(self.fetch(self.context(commands={SECRET_TOOL: (1, "")})))
+        self.assertIsNone(self.fetch(self.context(files=INSTALLED, commands={SECRET_TOOL: (1, "")})))
+
+    def test_keyring_is_not_asked_without_zed(self):
+        # A locked keyring would prompt on every refresh for a user who
+        # never installed Zed.
+        ctx = self.context(commands={SECRET_TOOL: KEYRING_ITEM})
+        self.assertIsNone(self.fetch(ctx))
+        self.assertEqual(self.runner.calls, [])
+
+    def test_the_zed_item_is_picked_from_several(self):
+        browser = """[/org/freedesktop/secrets/collection/login/3]
+label = zed.dev (Firefox)
+secret = browser-password
+attribute.url = https://zed.dev
+attribute.username = someone@example.com
+"""
+        ctx = self.context(files=INSTALLED, commands={SECRET_TOOL: KEYRING_ITEM + browser},
+                           routes={EDITOR: fixture("zed/users-me.json")})
+        self.assertEqual(self.fetch(ctx)["state"], "ok")
+        self.assertEqual(self.transport.header(0, "Authorization"), "4242 keyring-token")
+        ctx = self.context(files=INSTALLED, commands={SECRET_TOOL: browser + KEYRING_ITEM},
+                           routes={EDITOR: fixture("zed/users-me.json")})
+        self.assertEqual(self.fetch(ctx)["state"], "ok")
+        self.assertEqual(self.transport.header(0, "Authorization"), "4242 keyring-token")
+
+    def test_attributes_on_stderr_join_their_own_item(self):
+        out = "[/org/freedesktop/secrets/collection/login/7]\nlabel = zed-github-account\nsecret = keyring-token\n"
+        err = "[/org/freedesktop/secrets/collection/login/7]\nattribute.username = 4242\n"
+        ctx = self.context(files=INSTALLED, commands={SECRET_TOOL: (0, out, err)},
+                           routes={EDITOR: fixture("zed/users-me.json")})
+        self.assertEqual(self.fetch(ctx)["state"], "ok")
 
     def test_editor_sign_in_from_the_secret_service(self):
-        ctx = self.context(commands={SECRET_TOOL: KEYRING_ITEM}, routes={EDITOR: fixture("zed/users-me.json")})
+        ctx = self.context(files=INSTALLED, commands={SECRET_TOOL: KEYRING_ITEM},
+                           routes={EDITOR: fixture("zed/users-me.json")})
         record = self.normalized(ctx)
         self.assertEqual(record["state"], "ok")
         predictions = self.window(record, "Predictions")

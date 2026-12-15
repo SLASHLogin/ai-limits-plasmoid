@@ -67,30 +67,48 @@ def editor_servers(ctx: Context) -> tuple[str, str | None]:
     return service, server.rstrip("/") + "/client/users/me"
 
 
+def zed_installed(ctx: Context) -> bool:
+    """Whether Zed has ever run here: its config or data directory, or the
+    editor on PATH. Only then is the Secret Service asked for its sign-in,
+    so a locked keyring does not prompt everyone else on every refresh."""
+    return (ctx.config_home / "zed").is_dir() or (ctx.data_home / "zed").is_dir() \
+        or bool(ctx.which("zed") or ctx.which("zeditor"))
+
+
+def keyring_items(output: str, errors: str) -> list[dict[str, str]]:
+    """secret-tool search output, one dict per "[/org/freedesktop/...]" item.
+
+    Depending on the version, attributes land on stderr while label and
+    secret land on stdout; both streams carry the item's path header, so
+    their lines are joined per item rather than across items.
+    """
+    items: dict[str, dict[str, str]] = {}
+    for stream in (output, errors):
+        current: str | None = None
+        for line in stream.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("[") and stripped.endswith("]"):
+                current = stripped
+                items.setdefault(current, {})
+                continue
+            key, sep, value = line.partition(" = ")
+            if sep and current is not None:
+                items[current].setdefault(key.strip(), value.strip())
+    return list(items.values())
+
+
 def keyring_credentials(ctx: Context, service: str) -> tuple[str, str] | None:
     """The (user id, access token) Zed stored in the Secret Service."""
-    if not ctx.which("secret-tool"):
+    if not zed_installed(ctx) or not ctx.which("secret-tool"):
         return None
     result = ctx.run(["secret-tool", "search", "url", service])
     if result is None or result.returncode != 0:
         return None
-    user_id = token = label = None
-    # secret-tool prints "key = value" lines per item; attributes may land on
-    # stderr depending on the version, so both streams are read.
-    for line in (result.stdout + "\n" + result.stderr).splitlines():
-        key, sep, value = line.partition(" = ")
-        if not sep:
-            continue
-        key = key.strip()
-        if key == "label":
-            label = value.strip()
-        elif key == "secret":
-            token = value.strip()
-        elif key == "attribute.username":
-            user_id = value.strip()
-    if label not in (None, KEYRING_LABEL) or not user_id or not token:
-        return None
-    return user_id, token
+    for item in keyring_items(result.stdout, result.stderr):
+        user_id, token = item.get("attribute.username"), item.get("secret")
+        if item.get("label") == KEYRING_LABEL and user_id and token:
+            return user_id, token
+    return None
 
 
 def plan_label(value: Any) -> str | None:
