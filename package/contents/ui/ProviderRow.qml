@@ -543,6 +543,10 @@ Item {
                     y: 8
                     height: 12
                     anchors.left: parent.left
+                    // The window's name keeps up to half the tile; a longer
+                    // one elides rather than run under the caption.
+                    width: Math.min(implicitWidth, parent.width / 2)
+                    elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
                     text: row.periodLabel(chart.modelData.label || qsTr("Window"))
                     color: Kirigami.Theme.textColor
@@ -551,7 +555,11 @@ Item {
 
                 QQC2.Label {
                     anchors.baseline: chartLabel.baseline
+                    anchors.left: chartLabel.right
+                    anchors.leftMargin: 8
                     anchors.right: parent.right
+                    horizontalAlignment: Text.AlignRight
+                    elide: Text.ElideLeft
                     text: {
                         if (!chart.ready) {
                             return qsTr("Collecting history");
