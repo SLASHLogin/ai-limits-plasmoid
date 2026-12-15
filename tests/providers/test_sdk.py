@@ -92,6 +92,18 @@ class RecordsTest(unittest.TestCase):
         self.assertEqual(only_balance["state"], "ok")
 
 
+class FiniteValuesTest(unittest.TestCase):
+    def test_nan_and_infinity_are_not_numbers(self):
+        helper = _helper()
+        for value in (float("nan"), float("inf"), float("-inf")):
+            self.assertIsNone(helper.finite_number(value))
+        spec = {"id": "x", "name": "X", "shortName": "X", "symbol": "s.svg", "url": "", "defaultDetail": ""}
+        record = helper.normalize({"windows": [{"remaining": float("nan"), "limit": 10},
+                                               {"used_percentage": float("inf")}]}, spec)
+        self.assertEqual(record["windows"], [])
+        json.dumps(record, allow_nan=False)
+
+
 class WindowSpanTest(unittest.TestCase):
     """How long a window runs, for the even-pace marker."""
 

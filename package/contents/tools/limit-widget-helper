@@ -173,7 +173,9 @@ def provider_records(payload: Any) -> dict[str, dict[str, Any]]:
 def finite_number(value: Any) -> int | float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    if value < 0:
+    # NaN and the infinities would reach the applet as invalid JSON and blank
+    # the whole widget, not just this value.
+    if not math.isfinite(value) or value < 0:
         return None
     return value
 
