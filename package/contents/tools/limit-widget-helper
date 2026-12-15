@@ -792,11 +792,11 @@ def mistral_timestamp(value: Any) -> str | None:
 def mistral_cookie() -> str | None:
     """The Admin-console session cookie, pasted into providers.json.
 
-    Mistral's plan allowances are only exposed to a browser session, and
-    browser cookie import is unavailable on Linux, so the user pastes the
-    Cookie header from admin.mistral.ai into
+    Mistral's plan allowances are only exposed to a browser session, so the
+    user pastes the Cookie header from admin.mistral.ai into
     {"providers": {"mistral": {"cookie": "..."}}} — the same manual mode
-    CodexBar uses. Keep the file 0600: it holds a session credential.
+    CodexBar uses. The opt-in browser cookie import serves the provider
+    modules only. Keep the file 0600: it holds a session credential.
     """
     record = provider_records(load_json(config_dir() / "providers.json")).get("mistral")
     if not isinstance(record, dict):
