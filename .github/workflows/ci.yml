@@ -65,8 +65,14 @@ jobs:
             package/contents/tools/limit-widget-helper \
             helper/limit-widget-claude-statusline \
             helper/limit-widget-setup \
+            package/contents/tools/providers/*.py \
+            tools/gen-provider-docs.py \
             tests/test_helper.py \
             tests/test_vendor_parsing.py
+
+      # docs/provider-support.md is generated from the modules' SPECs.
+      - name: Check the generated provider docs are current
+        run: python3 tools/gen-provider-docs.py --check
 
       - name: Build the Store archive
         run: ./tools/make-store-archive.sh
