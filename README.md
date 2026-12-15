@@ -11,9 +11,9 @@ issue and ask; a rough patch with a question attached is fine. See
 
 A small Plasma 6 panel widget for keeping AI usage limits in one monochrome
 view: ChatGPT, Claude Code, GitHub Copilot, and Mistral Vibe built in, plus
-more than a hundred further providers — Gemini, Cursor, OpenRouter, DeepSeek,
-z.ai, Kimi, Kiro, Amp, Warp, Perplexity, and the rest of what
-[CodexBar](https://github.com/steipete/CodexBar) covers — with nothing extra to
+more than a hundred further providers — Gemini, Grok Build (formerly Cursor),
+OpenRouter, DeepSeek, z.ai, Kimi, Kiro, Amp, Warp, Perplexity, and the rest of
+what [CodexBar](https://github.com/steipete/CodexBar) covers — with nothing extra to
 install. The panel shows a compact value per provider; clicking it opens a
 popup with one symbolic row per provider.
 
