@@ -32,7 +32,7 @@
   within the popup rather than resizing it. When a window will run out before it resets,
   the row says so: `Out ~14:20`.
 - New: service incidents. Providers with a public status page — OpenAI,
-  Anthropic, GitHub, Gemini, Cursor, and a few more — are checked every
+  Anthropic, GitHub, Gemini, Grok Build, and a few more — are checked every
   few minutes; an incident puts a warning beside the provider's name in
   the popup (hover for the description, click for the status page) and
   an outage marks its icon in the panel. Turn it off with
