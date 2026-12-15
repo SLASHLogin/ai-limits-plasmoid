@@ -503,7 +503,7 @@ PlasmoidItem {
         Layout.preferredWidth: implicitWidth
         Layout.maximumWidth: implicitWidth
         Layout.minimumHeight: implicitHeight
-        Accessible.name: "AI limits: " + root.compactSummary
+        Accessible.name: root.compactSummary ? "AI limits: " + root.compactSummary : i18n("AI limits")
 
         Rectangle {
             anchors.fill: parent
