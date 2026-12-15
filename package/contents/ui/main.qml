@@ -263,10 +263,10 @@ PlasmoidItem {
         if (typeof value !== "string" || !value) {
             return "";
         }
-        // The helper emits UTC with microsecond precision. ECMAScript's ISO
-        // parser only defines three fractional digits, so trim before handing
-        // it to Date; the result then renders in the local zone and locale.
-        var parsed = new Date(value.replace(/(\.\d{3})\d+/, "$1"));
+        // The helper emits UTC ISO 8601, which Qt's Date parses directly
+        // (extra fractional digits included, like every other resetAt);
+        // the result renders in the local zone and locale.
+        var parsed = new Date(value);
         if (isNaN(parsed.getTime())) {
             return value;
         }
