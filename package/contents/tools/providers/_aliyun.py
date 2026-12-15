@@ -441,7 +441,7 @@ def personal_usage(
         "plan": plan_name, "used": None, "total": None, "remaining": None, "reset": None, "count": None,
         "five": (five, reset_for("per5HourResetTime", five)),
         "week": (week, reset_for("per1WeekResetTime", week)),
-        "month": (month, reset(usage.get("per1MonthResetTime"))),
+        "month": (month, reset_for("per1MonthResetTime", month)),
     }
 
 
