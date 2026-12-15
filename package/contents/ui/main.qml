@@ -135,11 +135,16 @@ PlasmoidItem {
         return true;
     }
 
+    // What "Show unavailable providers" keeps when it is off. A failed read is
+    // a started provider that could not be read, not an unavailable one, so it
+    // stays — in the panel as "—", and in the popup, the only place its error
+    // detail is shown.
+    function providerAvailable(provider) {
+        return root.showUnsupported || ["ok", "stale", "error", "rateLimited"].indexOf(provider.state) !== -1;
+    }
+
     readonly property var displayedProviders: orderedProviders.filter(function (provider) {
-        if (!root.providerVisible(provider)) {
-            return false;
-        }
-        return root.showUnsupported || provider.state === "ok" || provider.state === "stale";
+        return root.providerVisible(provider) && root.providerAvailable(provider);
     })
     // The panel alone honors "hide providers with no usage yet" — the popup is
     // the place to look a provider up in, so it keeps listing every row.
@@ -151,8 +156,7 @@ PlasmoidItem {
         if (!root.providerVisible(provider) || String(provider.id || "").indexOf("codexbar:") === 0) {
             return false;
         }
-        // A failed read is a started provider, so it stays in the panel.
-        if (!root.showUnsupported && ["ok", "stale", "error", "rateLimited"].indexOf(provider.state) === -1) {
+        if (!root.providerAvailable(provider)) {
             return false;
         }
         return !root.hideEmptyProviders || !root.providerIsEmpty(provider);
