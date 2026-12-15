@@ -597,6 +597,83 @@ class VendorParsingTest(unittest.TestCase):
             servers = h.antigravity_servers()
         self.assertEqual([s["csrfToken"] for s in servers], ["live"])
 
+    def test_antigravity_pid_of_another_user_is_not_the_app(self):
+        """A pid this user may not signal was reused; the app runs as the user."""
+        h = load_helper()
+
+        def kill(pid, signal):
+            raise PermissionError(1, "Operation not permitted")
+        h.os.kill = kill
+        try:
+            self.assertFalse(h.process_alive(1))
+        finally:
+            h.os.kill = os.kill
+
+    def test_antigravity_loopback_request_refuses_redirects(self):
+        h = self.helper
+        handlers = []
+
+        class Opener:
+            def open(self, request, timeout):
+                raise h.HTTPException("not HTTP")
+
+        def build_opener(*given):
+            handlers.extend(given)
+            return Opener()
+        h.build_opener = build_opener
+
+        payload, status, error = h.loopback_json("https://127.0.0.1:1/x", {}, b"{}")
+        # A reply that is not HTTP fails this request instead of the run.
+        self.assertEqual((payload, status, error), (None, 0, "Network request failed"))
+        refusing = [x for x in handlers if isinstance(x, h.NoRedirect)]
+        self.assertEqual(len(refusing), 1)
+        self.assertIsNone(refusing[0].redirect_request(None, None, 302, "Found", {}, "https://elsewhere"))
+
+    def antigravity_payload(self, configs):
+        return {"userStatus": {"cascadeModelConfigData": {"clientModelConfigs": configs}}}
+
+    def test_antigravity_unreadable_reset_without_a_fraction_is_unknown(self):
+        """Only a reset that parses makes an omitted fraction a zero."""
+        h = self.helper
+        self.stub_antigravity(self.antigravity_payload([
+            {"modelId": "gemini-a", "quotaInfo": {"resetTime": "tomorrow"}},
+            {"modelId": "claude-a", "quotaInfo": {"remainingFraction": 0.5, "resetTime": "2026-12-15T00:00:00Z"}},
+        ]))
+        record = h.antigravity_source()
+        self.assertEqual([w["label"] for w in record["windows"]], ["Claude"])
+
+    def test_antigravity_resets_compare_as_moments_not_strings(self):
+        h = self.helper
+        self.stub_antigravity(self.antigravity_payload([
+            {"modelId": "gemini-a", "quotaInfo": {"resetTime": "2026-12-15T01:30:00Z"}},
+            {"modelId": "gemini-b", "quotaInfo": {"resetTime": "2026-12-15T02:00:00+01:00"}},
+        ]))
+        gemini = self.windows_by_label(h.antigravity_source())["Gemini"]
+        self.assertEqual(gemini["resetAt"], "2026-12-15T01:00:00+00:00")
+
+    def test_antigravity_label_fallback_names_the_same_family(self):
+        h = self.helper
+        self.stub_antigravity(self.antigravity_payload([
+            {"label": "GPT-OSS 120B (Medium)", "quotaInfo": {"remainingFraction": 0.25, "resetTime": "2026-12-15T00:00:00Z"}},
+        ]))
+        record = h.antigravity_source()
+        self.assertEqual([w["label"] for w in record["windows"]], ["GPT"])
+
+    def test_antigravity_reports_the_newest_server_s_failure(self):
+        h = self.helper
+        h.antigravity_servers = lambda: [
+            {"httpsPort": 1, "httpPort": None, "csrfToken": "newest"},
+            {"httpsPort": 2, "httpPort": None, "csrfToken": "oldest"},
+        ]
+        answers = {
+            "newest": (None, 403, None),
+            "oldest": (None, 0, "Network request failed"),
+        }
+        h.loopback_json = lambda url, headers, data: answers[headers["X-Codeium-Csrf-Token"]]
+
+        record = h.antigravity_source()
+        self.assertEqual(record["detail"], "Antigravity refused the quota request")
+
 
 class SnapshotPrecedenceTest(unittest.TestCase):
     """A saved limits.json snapshot is the credential-free fallback.
