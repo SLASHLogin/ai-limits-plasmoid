@@ -566,6 +566,10 @@ class Context:
         except OSError:
             Path(temporary).unlink(missing_ok=True)
             return False
+        except BaseException:
+            # Interrupted mid-write: leave no temporary file behind.
+            Path(temporary).unlink(missing_ok=True)
+            raise
 
     # -- configuration and secrets -----------------------------------------
 
