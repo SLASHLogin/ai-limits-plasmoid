@@ -199,10 +199,10 @@ codexbar config enable --provider cursor
 
 The widget runs `codexbar usage --format json` only if `codexbar` is on `PATH`.
 It contributes providers this widget has no native collector for; Codex,
-Claude, Copilot, and Mistral keep their built-in ones, so nothing breaks if you
-remove the binary. Extra providers appear in the popup and are kept out of the
-panel, which would otherwise grow past the width of the screen. Turn it off
-with:
+Claude, Copilot, Mistral, and Antigravity keep their built-in ones, so nothing
+breaks if you remove the binary. Extra providers appear in the popup and are
+kept out of the panel, which would otherwise grow past the width of the screen.
+Turn it off with:
 
 ```json
 { "providers": { "codexbar": { "enabled": false } } }
@@ -263,6 +263,10 @@ no server belonging to this project.
   `chatgpt.com` (Codex usage), `api.anthropic.com` and `platform.claude.com`
   (Claude usage and token refresh), and `api.github.com` via the `gh` CLI
   (Copilot quota). Requests carry your existing login and nothing else.
+- Antigravity's quota is asked of the language server the running app starts
+  on `127.0.0.1`, with the port and request token from the app's own
+  `~/.gemini/antigravity/daemon/` files. That request never leaves the
+  machine and carries no Google login.
 - The optional Mistral session cookie is read from
   `~/.config/limit-widget/providers.json` and sent only to `admin.mistral.ai`
   and `console.mistral.ai`, never anywhere else. When the Vibe Code window
