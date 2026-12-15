@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+
+- Fixed: the available count still included providers that were switched
+  off or hidden by "Show unavailable providers".
+
 ## 1.4.1
 
 - Fixed: a Codex login whose refresh token CLIProxyAPI had already rotated
