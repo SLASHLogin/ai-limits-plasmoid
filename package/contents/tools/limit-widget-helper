@@ -37,8 +37,8 @@ from datetime import datetime, timezone
 from types import ModuleType
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 # The provider modules sit inside the installed widget package; compiled
 # caches would be left behind there by every upgrade.
@@ -403,6 +403,40 @@ def run_source(command: Any) -> tuple[Any | None, str | None]:
         return json.loads(completed.stdout), None
     except (ValueError, TypeError):
         return None, "Provider command returned invalid JSON"
+
+
+class GuardedRedirectHandler(HTTPRedirectHandler):
+    """Follow a redirect only over HTTPS, and never carry this request's
+    Authorization or Cookie to another origin.
+
+    urllib's own handler copies every header onto the redirected request,
+    so a session bounced to a sign-in host would receive it too. The
+    provider modules' transport in providers/_sdk.py applies the same rule.
+    """
+
+    SAFE_HEADERS = frozenset({"user-agent", "accept", "accept-language", "accept-encoding"})
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: N802 - urllib's name
+        if urlsplit(newurl).scheme.lower() != "https":
+            raise HTTPError(newurl, code, "refusing a redirect away from HTTPS", headers, fp)
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+
+        def origin(url: str) -> tuple[str, str, int | None]:
+            parts = urlsplit(url)
+            return parts.scheme.lower(), (parts.hostname or "").lower(), parts.port
+
+        if redirected is not None and origin(newurl) != origin(req.full_url):
+            redirected.headers = {key: value for key, value in redirected.headers.items()
+                                  if key.lower() in self.SAFE_HEADERS}
+            redirected.unredirected_hdrs = {}
+        return redirected
+
+
+HTTP_OPENER = build_opener(GuardedRedirectHandler)
+
+
+def urlopen(request: Request, timeout: float) -> Any:
+    return HTTP_OPENER.open(request, timeout=timeout)
 
 
 def http_json(url: str, headers: dict[str, str], method: str = "GET", data: bytes | None = None) -> tuple[Any | None, dict[str, str], int, str | None]:

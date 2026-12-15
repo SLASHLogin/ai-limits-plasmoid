@@ -334,6 +334,12 @@
 - Kiro's fallback to `kiro-cli`'s `/usage` report runs only with
   `"cliReport": true`: it is a chat session the CLI may keep, and one
   every refresh is not something to start unasked.
+- Security: a redirect no longer carries an API key or session cookie
+  to another host. urllib copied every header onto the redirected
+  request, so an expired session bounced to a sign-in page handed it the
+  user's cookie. Redirects now keep credentials only on the same origin,
+  never leave HTTPS, and plain HTTP goes only to loopback and
+  local-network hosts.
 
 ## 1.4.1
 

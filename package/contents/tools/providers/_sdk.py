@@ -44,9 +44,10 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
+import ipaddress
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 TIMEOUT_SECONDS = 8
 COMMAND_TIMEOUT_SECONDS = 20
@@ -333,20 +334,82 @@ class Response:
 Transport = Callable[[str, str, Mapping[str, str], "bytes | None", float], Response]
 
 
+# Headers a redirect may carry to another origin. Everything else — Authorization,
+# Cookie, api-key, x-api-key, CSRF tokens, vendor key headers — stays with the
+# origin it was meant for.
+CROSS_ORIGIN_HEADERS = frozenset({"user-agent", "accept", "accept-language", "accept-encoding"})
+
+
+def plain_http_allowed(host: str | None) -> bool:
+    """Plain HTTP is for self-hosted endpoints on this machine or the local
+    network only: loopback, private and link-local addresses, and .local."""
+    name = (host or "").strip("[]").rstrip(".").lower()
+    if name == "localhost" or name.endswith(".localhost") or (name.endswith(".local") and len(name) > 6):
+        return True
+    try:
+        address = ipaddress.ip_address(name)
+    except ValueError:
+        return False
+    return address.is_loopback or address.is_private or address.is_link_local
+
+
+def origin(url: str) -> tuple[str, str, int | None]:
+    parts = urlsplit(url)
+    scheme = parts.scheme.lower()
+    try:
+        port = parts.port or {"https": 443, "http": 80}.get(scheme)
+    except ValueError:
+        port = None
+    return scheme, (parts.hostname or "").lower(), port
+
+
+class GuardedRedirectHandler(HTTPRedirectHandler):
+    """Follow redirects without handing credentials to anyone else.
+
+    urllib's own handler copies every header onto the redirected request,
+    so an expired session bounced to a sign-in host, or a gateway answering
+    with an http:// Location, would receive the user's key or cookie. Here a
+    redirect may not leave HTTPS or reach a public host over plain HTTP, and
+    one that changes origin keeps only harmless headers.
+    """
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: N802 - urllib's name
+        target = urlsplit(newurl)
+        if target.scheme.lower() not in ("https", "http"):
+            raise HTTPError(newurl, code, "refusing a redirect to a non-HTTP URL", headers, fp)
+        if target.scheme.lower() == "http" and (
+                urlsplit(req.full_url).scheme.lower() == "https" or not plain_http_allowed(target.hostname)):
+            raise HTTPError(newurl, code, "refusing a redirect to plain HTTP", headers, fp)
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is not None and origin(newurl) != origin(req.full_url):
+            redirected.headers = {key: value for key, value in redirected.headers.items()
+                                  if key.lower() in CROSS_ORIGIN_HEADERS}
+            redirected.unredirected_hdrs = {}
+        return redirected
+
+
+OPENER = build_opener(GuardedRedirectHandler)
+
+
 def urllib_transport(method: str, url: str, headers: Mapping[str, str], body: bytes | None, timeout: float) -> Response:
-    if not url.startswith(("https://", "http://")):
+    parts = urlsplit(url)
+    if parts.scheme not in ("https", "http"):
         return Response(0, error="Refusing a non-HTTP URL", url=url)
+    if parts.scheme == "http" and not plain_http_allowed(parts.hostname):
+        return Response(0, error="Refusing plain HTTP to a public host", url=url)
     request = Request(url, headers=dict(headers), method=method, data=body)
     try:
-        with urlopen(request, timeout=timeout) as response:
-            return Response(response.status, response.read(), dict(response.headers.items()), url=url)
+        with OPENER.open(request, timeout=timeout) as response:
+            # The URL the response came from, after any redirect: modules
+            # tell a sign-in page from the dashboard by it.
+            return Response(response.status, response.read(), dict(response.headers.items()), url=response.geturl())
     except HTTPError as failure_response:
         try:
-            payload = failure_response.read()
+            payload = failure_response.read() if failure_response.fp else b""
         except OSError:
             payload = b""
         headers_out = dict(failure_response.headers.items()) if failure_response.headers else {}
-        return Response(failure_response.code, payload, headers_out, url=url)
+        return Response(failure_response.code, payload, headers_out, url=failure_response.geturl() or url)
     except (OSError, URLError, TimeoutError, ValueError):
         return Response(0, error="network request failed", url=url)
 
