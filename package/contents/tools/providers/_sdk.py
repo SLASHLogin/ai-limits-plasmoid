@@ -40,6 +40,7 @@ import math
 import os
 import shutil
 import subprocess
+import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -537,6 +538,27 @@ class Context:
 
     def now(self) -> datetime:
         return self._now()
+
+    def write_private(self, value: str | Path, text: str) -> bool:
+        """Replace a small cache file atomically, readable by the user only.
+
+        The temporary file has a unique name, so overlapping collector runs
+        do not trip over each other. False when it could not be written.
+        """
+        target = self.path(value)
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            descriptor, temporary = tempfile.mkstemp(prefix=target.name + ".", suffix=".tmp", dir=target.parent)
+        except OSError:
+            return False
+        try:
+            with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+                stream.write(text)
+            os.replace(temporary, target)
+            return True
+        except OSError:
+            Path(temporary).unlink(missing_ok=True)
+            return False
 
     # -- configuration and secrets -----------------------------------------
 

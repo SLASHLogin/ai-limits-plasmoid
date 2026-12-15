@@ -147,12 +147,11 @@ def cached_action(ctx: Context) -> str | None:
 
 def remember_action(ctx: Context, action: str | None) -> None:
     path = cache_file(ctx)
+    if action:
+        ctx.write_private(path, action + "\n")
+        return
     try:
-        if action:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(action + "\n", encoding="utf-8")
-        elif path.exists():
-            path.unlink()
+        path.unlink(missing_ok=True)
     except OSError:
         pass
 

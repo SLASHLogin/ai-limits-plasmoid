@@ -151,6 +151,15 @@ class ContextTest(ProviderTestCase):
         self.assertEqual(sent["body"], b'{"a":1}')
         self.assertEqual(sent["headers"]["Authorization"], "Bearer t")
 
+    def test_write_private_is_atomic_and_user_only(self):
+        ctx = self.context()
+        target = ctx.cache_home / "limit-widget" / "x.json"
+        self.assertTrue(ctx.write_private(target, "one"))
+        self.assertTrue(ctx.write_private(target, "two"))
+        self.assertEqual(target.read_text(), "two")
+        self.assertEqual(os.stat(target).st_mode & 0o777, 0o600)
+        self.assertEqual([path.name for path in target.parent.iterdir()], ["x.json"])
+
     def test_run_uses_the_runner(self):
         ctx = self.context(commands={"tool usage --json": (0, {"left": 3})})
         result = ctx.run(["tool", "usage", "--json"])

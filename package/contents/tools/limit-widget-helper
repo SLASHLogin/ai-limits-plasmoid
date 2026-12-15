@@ -32,6 +32,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from types import ModuleType
@@ -134,21 +135,19 @@ def load_json(path: Path) -> Any:
 
 def write_json_atomic(path: Path, payload: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    # These files hold OAuth tokens, so the descriptor is opened 0600 rather
-    # than written under the umask and narrowed afterwards: a chmod after the
-    # write leaves the token world-readable for the length of the write.
-    # O_CREAT leaves an existing file's mode alone, and a .tmp left behind by an
-    # older build would still carry 0644, so drop it before creating the new one.
-    temporary.unlink(missing_ok=True)
-    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    # These files hold OAuth tokens, so the temporary file is created 0600
+    # rather than written under the umask and narrowed afterwards: a chmod
+    # after the write leaves the token world-readable for the length of the
+    # write. Its name is unique, so two collector runs writing at once — a
+    # manual refresh over a timer one — cannot remove each other's file.
+    descriptor, temporary = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
             json.dump(payload, stream, separators=(",", ":"))
+        os.replace(temporary, path)
     except BaseException:
-        temporary.unlink(missing_ok=True)
+        Path(temporary).unlink(missing_ok=True)
         raise
-    temporary.replace(path)
 
 
 def provider_records(payload: Any) -> dict[str, dict[str, Any]]:

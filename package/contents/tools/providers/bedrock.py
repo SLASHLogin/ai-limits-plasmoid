@@ -270,15 +270,7 @@ def cached_spend(ctx: Context, key: str) -> float | None:
 
 
 def store_spend(ctx: Context, key: str, amount: float) -> None:
-    target = cache_file(ctx)
-    try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        temporary = target.with_suffix(".tmp")
-        temporary.write_text(json.dumps({"key": key, "amount": amount, "fetchedAt": ctx.now().isoformat()}),
-                             encoding="utf-8")
-        temporary.replace(target)
-    except OSError:
-        pass
+    ctx.write_private(cache_file(ctx), json.dumps({"key": key, "amount": amount, "fetchedAt": ctx.now().isoformat()}))
 
 
 def monthly_spend(ctx: Context, creds: dict[str, str], region: str) -> tuple[float | None, dict[str, Any] | None]:
