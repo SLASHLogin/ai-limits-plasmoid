@@ -77,6 +77,20 @@ class StatusTest(unittest.TestCase):
         self.assertEqual(rows[0]["status"]["indicator"], "minor")
         self.assertNotIn("status", rows[1])
 
+    def test_malformed_incidents_do_not_break_the_collector(self):
+        incidents = [{"id": "x", "product": None, "severity": "high", "affected_products": None},
+                     {"id": "y", "product": None, "severity": "medium",
+                      "affected_products": [{"id": "npdyhgECDJ6tB66MxXyo"}]}]
+        self.assertEqual(self.helper.workspace_status(incidents, "npdyhgECDJ6tB66MxXyo")["indicator"], "major")
+
+        def broken(*args, **kwargs):
+            raise RuntimeError("unexpected payload")
+
+        self.helper.http_json = broken
+        rows = [{"id": "codex", "state": "ok"}]
+        self.helper.attach_status(rows, now=5000)
+        self.assertNotIn("status", rows[0])
+
     def test_no_active_incident_reads_none(self):
         self.assertEqual(self.helper.workspace_status(WORKSPACE[:2], "npdyhgECDJ6tB66MxXyo")["indicator"], "none")
 

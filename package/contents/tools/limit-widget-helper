@@ -1700,9 +1700,10 @@ def workspace_status(payload: Any, product: str) -> dict[str, Any] | None:
     for incident in payload:
         if not isinstance(incident, dict) or incident.get("end"):
             continue
-        products = incident.get("affected_products") or []
-        ids = {item.get("id") for item in products if isinstance(item, dict)}
-        if product not in ids and incident.get("product", {}).get("id") != product:
+        products = incident.get("affected_products")
+        ids = {item.get("id") for item in products if isinstance(item, dict)} if isinstance(products, list) else set()
+        named = incident.get("product")
+        if product not in ids and not (isinstance(named, dict) and named.get("id") == product):
             continue
         updates = incident.get("updates") if isinstance(incident.get("updates"), list) else []
         update = incident.get("most_recent_update") or (updates[-1] if updates else {})
@@ -1720,6 +1721,15 @@ def status_cache_path() -> Path:
 
 
 def fetch_status(provider_id: str) -> dict[str, Any] | None:
+    """One provider's status, or None when it could not be read. A status
+    page answering something unexpected must not take the collector down."""
+    try:
+        return fetch_status_unguarded(provider_id)
+    except Exception:  # noqa: BLE001 - status is decoration, never fatal
+        return None
+
+
+def fetch_status_unguarded(provider_id: str) -> dict[str, Any] | None:
     if provider_id in WORKSPACE_PRODUCTS:
         payload, _, code, error = http_json(WORKSPACE_STATUS_URL, {"User-Agent": USER_AGENT, "Accept": "application/json"})
         result = workspace_status(payload, WORKSPACE_PRODUCTS[provider_id]) if code == 200 and not error else None
