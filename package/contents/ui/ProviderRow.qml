@@ -559,7 +559,8 @@ Item {
                     anchors.leftMargin: 8
                     anchors.right: parent.right
                     horizontalAlignment: Text.AlignRight
-                    elide: Text.ElideLeft
+                    // The share left leads the caption; it is the part to keep.
+                    elide: Text.ElideRight
                     text: {
                         if (!chart.ready) {
                             return qsTr("Collecting history");
