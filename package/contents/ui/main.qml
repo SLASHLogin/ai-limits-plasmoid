@@ -445,14 +445,11 @@ PlasmoidItem {
     // The closest upcoming reset among a provider's exhausted session/weekly
     // windows: { reset: timestamp, label: window label }, or null when no
     // rolling window is exhausted. The reset display only makes sense for
-    // rolling 5h/7d-style limits: monthly allowances — Mistral's EUR windows
-    // and Copilot's premium interactions — already carry their reset in the
-    // row's reset line, so those providers are excluded.
+    // rolling 5h/7d-style limits: monthly allowances (the collector marks
+    // them period "month") already carry their reset in the row's reset
+    // line, so an exhausted one keeps showing 0%.
     function closestExhaustedReset(provider) {
         if (!root.showExhaustedReset) {
-            return null;
-        }
-        if (provider.id === "mistral" || provider.id === "copilot") {
             return null;
         }
         var windows = provider.windows || [];
@@ -461,7 +458,7 @@ PlasmoidItem {
         var closestLabel = "";
         for (var index = 0; index < windows.length; index++) {
             var window = windows[index];
-            if (window.unit !== "percent") {
+            if (window.unit !== "percent" || window.period === "month") {
                 continue;
             }
             if (typeof window.resetAt !== "string" || !window.resetAt) {
