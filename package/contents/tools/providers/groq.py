@@ -51,13 +51,21 @@ SDK_CLIENT = base64.b64encode(
 HISTORY_DAYS = 30
 
 
-def https_base(value: Any, default: str) -> str:
+def https_base(value: Any, default: str) -> str | None:
+    """An endpoint override: HTTPS, or a bare host meaning HTTPS. None for
+    anything else, so a plain-HTTP override fails instead of quietly sending
+    the session or key to Groq's public host."""
     text = str(value or "").strip().rstrip("/")
     if not text:
         return default
     if "://" not in text:
         text = "https://" + text
-    return text if text.startswith("https://") else default
+    return text if re.match(r"^https://[^/\s]+", text) else None
+
+
+def overrides_valid(ctx: Context) -> bool:
+    return https_base(ctx.setting("stytchUrl", ("GROQ_STYTCH_URL",)), STYTCH) is not None \
+        and https_base(ctx.setting("apiUrl", ("GROQ_API_URL",)), API) is not None
 
 
 def organization_id(jwt: str) -> str | None:
@@ -182,9 +190,11 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     token = jwt = None
     if mode != "api" and cookie_source(ctx) != "off":
         token, jwt = session(ctx)
+    key = ctx.secret("apiKey", env=("GROQ_API_KEY",)) if mode != "web" and not (token or jwt) else None
+    if (token or jwt or key) and not overrides_valid(ctx):
+        return error("GROQ_API_URL and GROQ_STYTCH_URL must be HTTPS URLs")
     if token or jwt:
         return console(ctx, token, jwt)
-    key = ctx.secret("apiKey", env=("GROQ_API_KEY",)) if mode != "web" else None
     if key:
         return prometheus(ctx, key)
     return None

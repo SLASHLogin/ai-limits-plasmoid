@@ -13,6 +13,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from ._b2 import https_endpoint
 from ._opencode import stored_key
 from ._sdk import Context, balance, dig, error, failure, num, ok, window
 
@@ -72,9 +73,12 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     token = ctx.secret("apiKey", env=("OPENROUTER_API_KEY",)) or stored_key(ctx, "openrouter")
     if not token:
         return None
-    base = str(ctx.setting("apiUrl", ("OPENROUTER_API_URL",), DEFAULT_BASE)).rstrip("/")
-    if not base.startswith("https://"):
-        base = DEFAULT_BASE
+    base = https_endpoint(ctx, ("OPENROUTER_API_URL",), DEFAULT_BASE, key="apiUrl")
+    if base is None:
+        # Fail closed: never send the key to openrouter.ai when the user
+        # pointed it somewhere else, even somewhere this refuses.
+        return error("OPENROUTER_API_URL must be an HTTPS URL")
+    base = base.rstrip("/")
     headers = {"X-Title": "AI Limits"}
 
     key_response = ctx.get(f"{base}/key", bearer=token, headers=headers)

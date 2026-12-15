@@ -81,6 +81,11 @@ class GroqTest(ProviderTestCase):
         self.assertEqual(self.transport.header(0, "Authorization"), "Bearer gsk_secret")
         self.assertNoSecrets(record, "gsk_secret")
 
+    def test_a_plain_http_override_fails_closed(self):
+        ctx = self.context(config={"apiKey": "gsk_secret", "apiUrl": "http://gw.local"})
+        self.assertEqual(self.fetch(ctx)["state"], "error")
+        self.assertEqual(self.transport.requests, [])
+
     def test_standard_key_has_no_metrics(self):
         ctx = self.context(config={"apiKey": "gsk_std"}, routes={PROMETHEUS: (404, "")})
         record = self.normalized(ctx)

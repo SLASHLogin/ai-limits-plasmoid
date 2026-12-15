@@ -57,6 +57,12 @@ class OpenRouterTest(ProviderTestCase):
         ctx = self.context(config={"apiKey": "k"}, routes={KEY: key, CREDITS: (500, {})})
         self.assertIsNone(self.window(self.normalized(ctx), "Week")["resetAt"])
 
+    def test_a_plain_http_override_fails_closed(self):
+        ctx = self.context(config={"apiKey": "sk-or-secret", "apiUrl": "http://proxy.lan/api/v1"})
+        record = self.fetch(ctx)
+        self.assertEqual(record["state"], "error")
+        self.assertEqual(self.transport.requests, [])
+
     def test_rejected_key(self):
         ctx = self.context(config={"apiKey": "bad"}, routes={KEY: (401, {"error": "no"})})
         self.assertEqual(self.fetch(ctx)["state"], "unauthenticated")
