@@ -236,6 +236,16 @@ class LoaderTest(unittest.TestCase):
         self.assertEqual(rows["demo"]["state"], "unsupported")
         self.assertEqual(rows["demo"]["detail"], "Set it up")
 
+    def test_configured_usage_url_must_be_a_web_address(self):
+        rows = self.run_helper({"demo": self.MODULE % "demo"},
+                               {"providers": {"demo": {"apiKey": "k", "url": "file:///etc/passwd"},
+                                              "codex": {"url": "javascript:alert(1)"}}})
+        self.assertEqual(rows["demo"]["url"], "https://example.com")
+        self.assertTrue(rows["codex"]["url"].startswith("https://"))
+        rows = self.run_helper({"demo": self.MODULE % "demo"},
+                               {"providers": {"demo": {"apiKey": "k", "url": "https://dash.example.org/usage"}}})
+        self.assertEqual(rows["demo"]["url"], "https://dash.example.org/usage")
+
     def test_disabled_module_is_skipped(self):
         rows = self.run_helper({"demo": self.MODULE % "demo"}, {"providers": {"demo": {"apiKey": "k", "enabled": False}}})
         self.assertNotIn("demo", rows)

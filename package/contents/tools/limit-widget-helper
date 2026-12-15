@@ -1925,6 +1925,12 @@ def record_history(providers: list[dict[str, Any]], now: float | None = None) ->
             pass
 
 
+def usage_url(value: Any) -> bool:
+    """Whether a usage page the user configured may replace the default:
+    the globe button opens it as-is, so it has to be a web address."""
+    return isinstance(value, str) and value.startswith(("https://", "http://"))
+
+
 def snapshot() -> dict[str, Any]:
     directory = config_dir()
     preferences = load_json(directory / "providers.json")
@@ -1971,7 +1977,7 @@ def snapshot() -> dict[str, Any]:
             raw = {"state": "unsupported", "detail": spec["defaultDetail"]}
 
         normalized = normalize(raw, spec)
-        if isinstance(configured_provider.get("url"), str):
+        if usage_url(configured_provider.get("url")):
             normalized["url"] = configured_provider["url"]
         output.append(normalized)
 
@@ -1995,7 +2001,7 @@ def snapshot() -> dict[str, Any]:
                 continue
             raw = {"state": "unsupported", "detail": spec["defaultDetail"]}
         normalized = normalize(raw, spec)
-        if isinstance(entry.get("url"), str):
+        if usage_url(entry.get("url")):
             normalized["url"] = entry["url"]
         output.append(normalized)
         covered.add(provider_id)
