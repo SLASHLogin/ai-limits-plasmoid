@@ -543,7 +543,7 @@ def _wallet_passwords(names: Sequence[tuple[str, str]], env: Mapping[str, str], 
             ["secret-tool", "lookup", "application", application],
         )
         for argv in (lookups if kde else lookups[::-1]):
-            password = _run_lookup(runner, argv)
+            password = _run_lookup(runner, argv, env)
             if password:
                 if password not in found:
                     found.append(password)
@@ -551,9 +551,11 @@ def _wallet_passwords(names: Sequence[tuple[str, str]], env: Mapping[str, str], 
     return found
 
 
-def _run_lookup(runner: Any, argv: list[str]) -> str | None:
+def _run_lookup(runner: Any, argv: list[str], env: Mapping[str, str] | None = None) -> str | None:
     try:
-        result = runner(argv, WALLET_TIMEOUT_SECONDS, None, None)
+        # The wallet tools get the environment the reader was given — the
+        # session bus address and desktop — not whatever this process has.
+        result = runner(argv, WALLET_TIMEOUT_SECONDS, None, dict(env) if env is not None else None)
     except Exception:  # noqa: BLE001 - a missing or hanging tool is just "no key"
         return None
     if result is None or getattr(result, "returncode", 1) != 0:
