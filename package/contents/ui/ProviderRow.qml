@@ -198,7 +198,11 @@ Item {
     function money(value, currency) {
         var symbols = { "USD": "$", "EUR": "€", "GBP": "£", "CNY": "¥", "JPY": "¥", "INR": "₹" };
         var text = typeof value === "number" ? value.toFixed(2) : "—";
-        return symbols[currency] !== undefined ? symbols[currency] + text : text + " " + currency;
+        if (symbols[currency] === undefined) {
+            return text + " " + currency;
+        }
+        // An overdraft reads "-$5.00", with the sign ahead of the symbol.
+        return text.charAt(0) === "-" ? "-" + symbols[currency] + text.slice(1) : symbols[currency] + text;
     }
 
     function windowValue(item) {

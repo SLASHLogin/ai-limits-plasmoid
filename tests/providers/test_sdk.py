@@ -330,6 +330,22 @@ class LoaderTest(unittest.TestCase):
             "  unauthenticated",
         ])
 
+    def test_text_report_puts_an_overdraft_sign_before_the_symbol(self):
+        helper = _helper()
+        report = helper.text_report({"providers": [{
+            "name": "Demo", "state": "ok",
+            "windows": [],
+            "balances": [{"label": "Credits", "amount": -5, "currency": "USD"},
+                         {"label": "Top-up", "amount": -1234.5, "currency": "EUR"},
+                         {"label": "Other", "amount": -2, "currency": "CHF"}],
+        }]})
+        self.assertEqual(report.splitlines(), [
+            "Demo",
+            "  Credits        -$5.00",
+            "  Top-up         -€1,234.50",
+            "  Other          -2.00 CHF",
+        ])
+
     def test_list_providers(self):
         completed = subprocess.run([sys.executable, str(HELPER), "--list-providers"], capture_output=True,
                                    text=True, timeout=60, check=True)

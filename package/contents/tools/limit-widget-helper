@@ -2086,7 +2086,10 @@ def format_amount(value: Any, currency: str | None = None, unit: str | None = No
     symbols = {"USD": "$", "EUR": "€", "GBP": "£", "CNY": "¥", "JPY": "¥", "INR": "₹"}
     text = f"{value:,.2f}" if currency else f"{round(value, 2):g}"
     if currency:
-        return symbols[currency] + text if currency in symbols else f"{text} {currency}"
+        if currency not in symbols:
+            return f"{text} {currency}"
+        # An overdraft reads "-$5.00", with the sign ahead of the symbol.
+        return f"-{symbols[currency]}{text[1:]}" if text.startswith("-") else symbols[currency] + text
     return f"{text} {unit}" if unit else text
 
 

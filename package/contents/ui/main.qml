@@ -360,7 +360,11 @@ PlasmoidItem {
         }
         var symbols = { "USD": "$", "EUR": "€", "GBP": "£", "CNY": "¥", "JPY": "¥", "INR": "₹" };
         if (item.currency) {
-            return symbols[item.currency] !== undefined ? symbols[item.currency] + text : text + " " + item.currency;
+            if (symbols[item.currency] === undefined) {
+                return text + " " + item.currency;
+            }
+            // An overdraft reads "-$5.00", with the sign ahead of the symbol.
+            return text.charAt(0) === "-" ? "-" + symbols[item.currency] + text.slice(1) : symbols[item.currency] + text;
         }
         return item.unit ? text + " " + item.unit : text;
     }
