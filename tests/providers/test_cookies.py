@@ -22,7 +22,12 @@ from testkit import FakeRunner, load, sdk
 
 cookies = load("_cookies")
 
-HAVE_CRYPTOGRAPHY = bool(cookies._cryptography())
+try:
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes  # noqa: F401
+except Exception:  # noqa: BLE001 - as in _cookies: any import trouble means "not installed"
+    HAVE_CRYPTOGRAPHY = False
+else:
+    HAVE_CRYPTOGRAPHY = True
 
 # FIPS-197 appendix C.1 (AES-128 single block).
 FIPS_KEY = bytes(range(16))
@@ -391,20 +396,42 @@ class ChromiumTest(CookieTestCase):
 
     def test_wallet_is_asked_once_per_process(self):
         calls = []
+        # The first reader holds the wallet query open until every reader
+        # has reached the key cache, so all four contend for it at once.
+        waiting = threading.Condition()
+        arrived = [0]
+        release = threading.Event()
 
-        def slow_runner(argv, timeout, stdin, env):
+        class CountingLock:
+            def __init__(self):
+                self.lock = threading.Lock()
+
+            def __enter__(self):
+                with waiting:
+                    arrived[0] += 1
+                    waiting.notify_all()
+                return self.lock.__enter__()
+
+            def __exit__(self, *exc):
+                return self.lock.__exit__(*exc)
+
+        def held_runner(argv, timeout, stdin, env):
             calls.append(argv)
-            time.sleep(0.05)
+            release.wait(timeout=10)
             return sdk.CommandResult(0, "pw", "") if argv[0] == "secret-tool" else None
 
-        self.runner = slow_runner
+        self.runner = held_runner
         self.chromium(CHROME, "Default", [("example.com", "sid", "shared", FUTURE, (b"v11", "pw"))])
         results = []
         threads = [threading.Thread(target=lambda: results.append(self.read(["example.com"]))) for _ in range(4)]
-        for thread in threads:
-            thread.start()
-        for thread in threads:
-            thread.join()
+        with mock.patch.object(cookies, "_KEY_LOCK", CountingLock()):
+            for thread in threads:
+                thread.start()
+            with waiting:
+                self.assertTrue(waiting.wait_for(lambda: arrived[0] >= 4, timeout=10))
+            release.set()
+            for thread in threads:
+                thread.join()
         self.assertEqual(results, ["sid=shared"] * 4)
         self.assertEqual(self.read(["example.com"]), "sid=shared")
         self.assertEqual(len(calls), 1)
