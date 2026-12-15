@@ -37,6 +37,7 @@ import time
 from datetime import datetime, timezone
 from types import ModuleType
 from typing import Any
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -450,8 +451,15 @@ def urlopen(request: Request, timeout: float) -> Any:
     return HTTP_OPENER.open(request, timeout=timeout)
 
 
+# What a request can fail with short of an HTTP status: the network, a URL
+# or redirect urllib cannot parse (ValueError), or one http.client refuses
+# to send — a non-numeric port, control characters (HTTPException).
+REQUEST_FAILURES = (OSError, URLError, TimeoutError, ValueError, HTTPException)
+
+
 def http_json(url: str, headers: dict[str, str], method: str = "GET", data: bytes | None = None) -> tuple[Any | None, dict[str, str], int, str | None]:
     try:
+        GuardedRedirectHandler.origin(url)
         request = Request(url, headers=headers, method=method, data=data)
         with urlopen(request, timeout=COMMAND_TIMEOUT_SECONDS) as response:
             body = response.read()
@@ -461,28 +469,29 @@ def http_json(url: str, headers: dict[str, str], method: str = "GET", data: byte
                 return None, dict(response.headers.items()), response.status, "Invalid JSON response"
     except HTTPError as error:
         # An error response holds the connection open until it is closed.
-        with error:
-            try:
-                body = error.read() if error.fp else b""
-                parsed = json.loads(body) if body else None
-            except (OSError, ValueError, TypeError):
-                parsed = None
-            return parsed, dict(error.headers.items()) if error.headers else {}, error.code, None
-    except (OSError, URLError, TimeoutError, ValueError):
-        # ValueError: a URL, or a redirect's, that urllib cannot parse.
+        try:
+            body = error.read() if error.fp else b""
+            parsed = json.loads(body) if body else None
+        except (OSError, ValueError, TypeError):
+            parsed = None
+        finally:
+            error.close()
+        return parsed, dict(error.headers.items()) if error.headers else {}, error.code, None
+    except REQUEST_FAILURES:
         return None, {}, 0, "Network request failed"
 
 
 def http_text(url: str, headers: dict[str, str]) -> tuple[str | None, int, str | None]:
     """Fetch a URL as text, for endpoints that answer HTML rather than JSON."""
     try:
+        GuardedRedirectHandler.origin(url)
         request = Request(url, headers=headers, method="GET")
         with urlopen(request, timeout=COMMAND_TIMEOUT_SECONDS) as response:
             return response.read().decode("utf-8", errors="replace"), response.status, None
     except HTTPError as error:
         error.close()
         return None, error.code, None
-    except (OSError, URLError, TimeoutError, ValueError):
+    except REQUEST_FAILURES:
         return None, 0, "Network request failed"
 
 

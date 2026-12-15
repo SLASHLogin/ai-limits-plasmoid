@@ -46,6 +46,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 import ipaddress
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -411,14 +412,17 @@ def urllib_transport(method: str, url: str, headers: Mapping[str, str], body: by
             return Response(response.status, response.read(), dict(response.headers.items()), url=response.geturl())
     except HTTPError as failure_response:
         # An error response holds the connection open until it is closed.
-        with failure_response:
-            try:
-                payload = failure_response.read() if failure_response.fp else b""
-            except OSError:
-                payload = b""
-            headers_out = dict(failure_response.headers.items()) if failure_response.headers else {}
-            return Response(failure_response.code, payload, headers_out, url=failure_response.geturl() or url)
-    except (OSError, URLError, TimeoutError, ValueError):
+        try:
+            payload = failure_response.read() if failure_response.fp else b""
+        except OSError:
+            payload = b""
+        finally:
+            failure_response.close()
+        headers_out = dict(failure_response.headers.items()) if failure_response.headers else {}
+        return Response(failure_response.code, payload, headers_out, url=failure_response.geturl() or url)
+    except (OSError, URLError, TimeoutError, ValueError, HTTPException):
+        # ValueError: a URL urllib cannot parse; HTTPException: one http.client
+        # refuses to send, such as a path with spaces or control characters.
         return Response(0, error="network request failed", url=url)
 
 

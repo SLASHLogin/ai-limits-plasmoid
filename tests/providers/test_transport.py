@@ -32,7 +32,10 @@ class refused:
 
     def __exit__(self, *exc):
         handled = self.context.__exit__(*exc)
-        self.context.exception.close()
+        # Only a caught HTTPError is there to close; anything else must
+        # surface as itself.
+        if handled:
+            self.context.exception.close()
         return handled
 
 
@@ -75,6 +78,10 @@ class SdkTransportTest(unittest.TestCase):
                 redirect(self.handler, "https://api.example.com/a", target)
         response = sdk.urllib_transport("GET", "https://[::1", {}, None, 1)
         self.assertEqual((response.status, response.error), (0, "Refusing a malformed URL"))
+        for url in ("https://example.com:abc/", "https://example.com/a b"):
+            response = sdk.urllib_transport("GET", url, {}, None, 1)
+            self.assertEqual(response.status, 0, url)
+            self.assertIsNotNone(response.error, url)
 
     def test_an_explicit_default_port_is_the_same_origin(self):
         moved = redirect(self.handler, "https://api.example.com/a", "https://api.example.com:443/b")
@@ -104,8 +111,12 @@ class HelperTransportTest(unittest.TestCase):
 
     def test_malformed_url_is_a_failed_request(self):
         helper = _helper()
-        self.assertEqual(helper.http_json("https://[::1", {})[2:], (0, "Network request failed"))
-        self.assertEqual(helper.http_text("https://[::1", {})[1:], (0, "Network request failed"))
+        # Each is refused before any connection is made: bad IPv6, a
+        # non-numeric or out-of-range port, a space in the path.
+        for url in ("https://[::1", "https://example.com:abc/", "https://127.0.0.1:99999/",
+                    "https://example.com/a b"):
+            self.assertEqual(helper.http_json(url, {})[2:], (0, "Network request failed"), url)
+            self.assertEqual(helper.http_text(url, {})[1:], (0, "Network request failed"), url)
 
     def test_same_origin_keeps_and_http_is_refused(self):
         moved = redirect(self.handler, "https://chatgpt.com/a", "https://chatgpt.com/b")
