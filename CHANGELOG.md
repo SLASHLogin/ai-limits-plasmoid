@@ -55,6 +55,8 @@
   cookies
 - New: Optionally read web sessions from Chrome, Chromium, Brave, Edge,
   Vivaldi and Opera
+- Browser cookie import copies each browser's cookie database once per
+  refresh, however many providers ask for a session.
 - New: Cosmic AI — project input and output tokens against the plan
   allowance, from a Personal Access Token and project ID
   (apiKey/projectId, or COSMIC_TOKEN/COSMIC_PROJECT_ID).

@@ -357,7 +357,44 @@ def _pick(rows: Iterable[Row], wanted: Sequence[str], now: float) -> dict[str, s
     return picked
 
 
+# Rows per cookie database, for the life of the process (one collector
+# run). Every web provider asks for its cookies on its own, many at once, and
+# each copy of a database would otherwise be made and scanned again per
+# provider. Keyed by the database's and its write-ahead log's size and
+# modification time, so a database the browser changes is read afresh.
+_ROWS_LOCK = threading.Lock()
+_ROWS: dict[tuple[Path, Any], list[Row]] = {}
+_DATABASE_LOCKS: dict[Path, threading.Lock] = {}
+
+
+def _signature(database: Path) -> Any:
+    stamps = []
+    for path in (database, database.with_name(database.name + "-wal")):
+        try:
+            status = path.stat()
+        except OSError:
+            stamps.append(None)
+        else:
+            stamps.append((status.st_mtime_ns, status.st_size))
+    return tuple(stamps)
+
+
 def _load(profile: Profile) -> list[Row]:
+    """The profile's cookie rows, read once per database per run."""
+    with _ROWS_LOCK:
+        lock = _DATABASE_LOCKS.setdefault(profile.database, threading.Lock())
+    with lock:
+        key = (profile.database, _signature(profile.database))
+        with _ROWS_LOCK:
+            rows = _ROWS.get(key)
+        if rows is None:
+            rows = _copy_rows(profile)
+            with _ROWS_LOCK:
+                _ROWS[key] = rows
+        return rows
+
+
+def _copy_rows(profile: Profile) -> list[Row]:
     """Rows from a private copy of the profile's cookie database.
 
     Browsers keep the database locked (Firefox exclusively) while running,
@@ -504,9 +541,13 @@ _KEY_LOCK = threading.Lock()
 _KEY_CACHE: dict[tuple[str, str], list[bytes]] = {}
 
 
-def clear_key_cache() -> None:
+def clear_caches() -> None:
+    """Forget wallet keys and cookie rows, as a new collector run would."""
     with _KEY_LOCK:
         _KEY_CACHE.clear()
+    with _ROWS_LOCK:
+        _ROWS.clear()
+        _DATABASE_LOCKS.clear()
 
 
 class ChromiumKeys:

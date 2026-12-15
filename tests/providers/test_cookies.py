@@ -16,6 +16,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from testkit import FakeRunner, load, sdk
 
@@ -143,8 +144,8 @@ class CookieTestCase(unittest.TestCase):
         self.addCleanup(setattr, tempfile, "tempdir", saved)
         self.runner = FakeRunner({})
         self.env = {}
-        cookies.clear_key_cache()
-        self.addCleanup(cookies.clear_key_cache)
+        cookies.clear_caches()
+        self.addCleanup(cookies.clear_caches)
 
     def tearDown(self):
         self.assertEqual(list(self.scratch.iterdir()), [], "a temporary cookie copy was left behind")
@@ -216,6 +217,24 @@ class FirefoxTest(CookieTestCase):
         self.assertEqual(pairs(self.read(["example.com"])), {"sid": "parent", "host_only": "h"})
         self.assertEqual(pairs(self.read([".EXAMPLE.com"])), {"sid": "parent", "host_only": "h"})
         self.assertIsNone(self.read(["unrelated.org"]))
+
+    def test_a_run_copies_each_database_once(self):
+        """Forty web providers asking in one refresh must not copy the
+        cookie database forty times; a database that changes is read again."""
+        directory = self.firefox("a.default", [("example.com", "sid", "1", FUTURE)])
+        copies = []
+        real = cookies.shutil.copyfile
+        with mock.patch.object(cookies.shutil, "copyfile", side_effect=lambda *a: copies.append(a) or real(*a)):
+            self.assertEqual(self.read(["example.com"]), "sid=1")
+            self.assertIsNone(self.read(["other.example.org"]))
+            self.assertEqual(len(copies), 1)
+            connection = sqlite3.connect(directory / "cookies.sqlite")
+            connection.execute("UPDATE moz_cookies SET value = '22'")
+            connection.commit()
+            connection.close()
+            os.utime(directory / "cookies.sqlite", ns=(1, 1))
+            self.assertEqual(self.read(["example.com"]), "sid=22")
+            self.assertEqual(len(copies), 2)
 
     def test_expired_cookies_are_skipped(self):
         self.firefox("a.default", [
@@ -359,14 +378,14 @@ class ChromiumTest(CookieTestCase):
         for commands in ({}, {SECRET_CHROME: (1, "", "locked")}, {SECRET_CHROME: "wrong-password"},
                          {KWALLET_CHROME: "Failed to read entry Chrome Safe Storage value from the kdewallet wallet."}):
             with self.subTest(commands=commands):
-                cookies.clear_key_cache()
+                cookies.clear_caches()
                 self.runner = FakeRunner(commands)
                 self.assertIsNone(self.read(["example.com"]))
 
         def explode(*_):
             raise OSError("no such tool")
 
-        cookies.clear_key_cache()
+        cookies.clear_caches()
         self.runner = explode
         self.assertIsNone(self.read(["example.com"]))
 
