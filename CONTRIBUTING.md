@@ -47,23 +47,33 @@ None of these post comments or write to the repository.
 
 ## Scope
 
-The collector reads sign-ins that the vendor CLIs already store. It does not
-scrape dashboards, read browser cookies, or ask for credentials of its own, and
-credentials never cross into QML — only normalized numbers do. Changes that
-would break those properties will not be merged.
+The collector reads sign-ins that the vendor CLIs already store, API keys and
+pasted browser sessions the user puts in `providers.json`, and — only when the
+user opts in — session cookies from local browser profiles. It talks only to
+the provider itself, over HTTPS (plain HTTP only for a self-hosted endpoint on
+the user's own machine or network), and credentials never cross into QML —
+only normalized numbers do. Changes that would break those properties will
+not be merged.
 
 An unknown value must stay `—`. Never substitute zero for "we could not read
 it": the whole point of the widget is to be trustworthy at a glance.
 
 ## Adding a provider
 
-1. Add a spec to `PROVIDERS` in `package/contents/tools/limit-widget-helper`.
-2. Return windows through `normalize_window`, with `unit` set to `percent` or
-   `count` so the applet knows how to render them.
-3. Add a symbolic 24px SVG to `package/contents/icons/` and record its source
-   and license in `THIRD_PARTY_NOTICES.md`.
-4. Cover the new source in `tests/test_helper.py` with a fixture, not a live
-   request.
+Every provider beyond the four native ones is a module in
+`package/contents/tools/providers/`; `AGENTS.md` has the full checklist.
+
+1. Add `<id>.py` with a `SPEC` and `fetch(ctx)`, written against `_sdk.py`;
+   `openrouter.py` shows the shape. Build windows with `window(...)` and
+   prepaid amounts with `balance(...)`, and return `None` when nothing is set
+   up.
+2. Add a symbolic 24px SVG to `package/contents/icons/` and describe its
+   origin, licence, mark, and owner in `SPEC["icon"]`.
+3. Run `python3 tools/gen-provider-docs.py`. It writes the provider's rows in
+   `docs/provider-support.md`, `THIRD_PARTY_NOTICES.md`, and `TRADEMARKS.md`
+   from its `SPEC`; don't edit those blocks by hand.
+4. Cover the module in `tests/providers/test_<id>.py` with fixtures in
+   `tests/fixtures/providers/<id>/`, not a live request.
 
 ## Sign your work
 
