@@ -11,7 +11,8 @@
 - Antigravity's windows are independent model pools, so one running out
   does not stop the other. The panel keeps both values while either pool
   has quota left, and shows only the time until the closest reset once
-  every pool is exhausted.
+  every pool is exhausted. The popup's `R` hint follows the same rule; the
+  row's reset line already carries each pool's reset.
 
 ## 1.4.1
 

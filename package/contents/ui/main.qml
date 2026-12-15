@@ -382,17 +382,18 @@ PlasmoidItem {
             if (window.unit !== "percent") {
                 continue;
             }
+            var remaining = root.remainingPercent(window);
+            // Antigravity's windows are separate model pools: Gemini running
+            // out leaves Claude usable, so the reset stands in for the values
+            // only once every pool is exhausted — whether or not the usable
+            // pool reports a reset time of its own.
+            if (provider.id === "antigravity" && remaining !== null && remaining > 0) {
+                return null;
+            }
             if (typeof window.resetAt !== "string" || !window.resetAt) {
                 continue;
             }
-            var remaining = root.remainingPercent(window);
             if (remaining === null || remaining > 0) {
-                // Antigravity's windows are separate model pools: Gemini
-                // running out leaves Claude usable, so the reset stands in
-                // for the values only once every pool is exhausted.
-                if (provider.id === "antigravity" && remaining !== null) {
-                    return null;
-                }
                 continue;
             }
             var reset = new Date(window.resetAt).getTime();
