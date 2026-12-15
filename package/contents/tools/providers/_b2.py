@@ -28,11 +28,14 @@ def https_endpoint(ctx: Context, env: Sequence[str], default: str, key: str = "b
     try:
         parts = urlsplit(text)
         host = parts.hostname
+        # Reading the port validates it: "http:gw.local" becomes host "http"
+        # with port "gw.local", which only fails here.
+        parts.port
     except ValueError:
         return None
     if parts.scheme.lower() != "https" or not host or parts.username or parts.password:
         return None
-    if any(character.isspace() or character == "%" for character in parts.netloc):
+    if any(character.isspace() for character in text) or "%" in parts.netloc:
         return None
     return text
 

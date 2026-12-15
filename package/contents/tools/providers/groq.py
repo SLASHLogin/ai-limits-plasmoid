@@ -21,6 +21,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from ._b2 import https_endpoint
 from ._c1 import cookie_header, cookie_source
 from ._sdk import Context, cookie_pairs, dig, error, failure, num, ok, unauthenticated
 
@@ -51,21 +52,17 @@ SDK_CLIENT = base64.b64encode(
 HISTORY_DAYS = 30
 
 
-def https_base(value: Any, default: str) -> str | None:
-    """An endpoint override: HTTPS, or a bare host meaning HTTPS. None for
-    anything else, so a plain-HTTP override fails instead of quietly sending
-    the session or key to Groq's public host."""
-    text = str(value or "").strip().rstrip("/")
-    if not text:
-        return default
-    if "://" not in text:
-        text = "https://" + text
-    return text if re.match(r"^https://[^/\s]+", text) else None
+def https_base(ctx: Context, key: str, env: str, default: str) -> str | None:
+    """An endpoint override, under the same check the other API-key modules
+    use: HTTPS or a bare host meaning HTTPS. None for anything else, so a bad
+    override fails instead of sending the session or key to Groq's host."""
+    value = https_endpoint(ctx, (env,), default, key=key)
+    return value.rstrip("/") if value else None
 
 
 def overrides_valid(ctx: Context) -> bool:
-    return https_base(ctx.setting("stytchUrl", ("GROQ_STYTCH_URL",)), STYTCH) is not None \
-        and https_base(ctx.setting("apiUrl", ("GROQ_API_URL",)), API) is not None
+    return https_base(ctx, "stytchUrl", "GROQ_STYTCH_URL", STYTCH) is not None \
+        and https_base(ctx, "apiUrl", "GROQ_API_URL", API) is not None
 
 
 def organization_id(jwt: str) -> str | None:
@@ -99,7 +96,7 @@ def session(ctx: Context) -> tuple[str | None, str | None]:
 def refresh_jwt(ctx: Context, token: str) -> tuple[str | None, Any]:
     """A fresh session JWT for the opaque token, or (None, failed response)."""
     public = ctx.setting("stytchPublicToken", ("GROQ_STYTCH_PUBLIC_TOKEN",), STYTCH_PUBLIC_TOKEN)
-    base = https_base(ctx.setting("stytchUrl", ("GROQ_STYTCH_URL",)), STYTCH)
+    base = https_base(ctx, "stytchUrl", "GROQ_STYTCH_URL", STYTCH)
     credential = base64.b64encode(f"{public}:{token}".encode()).decode()
     response = ctx.post(
         f"{base}/sdk/v1/b2b/sessions/authenticate",
@@ -138,7 +135,7 @@ def console(ctx: Context, token: str | None, jwt: str | None) -> dict[str, Any]:
     now = ctx.now().astimezone(timezone.utc)
     today = datetime(now.year, now.month, now.day, tzinfo=timezone.utc)
     start, end = today - timedelta(days=HISTORY_DAYS - 1), today + timedelta(days=1)
-    base = https_base(ctx.setting("apiUrl", ("GROQ_API_URL",)), API)
+    base = https_base(ctx, "apiUrl", "GROQ_API_URL", API)
     host = re.match(r"^https://[^/]+", base).group(0)
     response = ctx.get(
         f"{host}/platform/v1/organizations/{org}/activity",
@@ -157,7 +154,7 @@ def console(ctx: Context, token: str | None, jwt: str | None) -> dict[str, Any]:
 
 
 def prometheus(ctx: Context, key: str) -> dict[str, Any]:
-    base = https_base(ctx.setting("apiUrl", ("GROQ_API_URL",)), API) + "/metrics/prometheus/api/v1/query"
+    base = https_base(ctx, "apiUrl", "GROQ_API_URL", API) + "/metrics/prometheus/api/v1/query"
     rates = []
     for query in ("sum(model_project_id_status_code:requests:rate5m)",
                   "sum(model_project_id:tokens_in:rate5m)",
