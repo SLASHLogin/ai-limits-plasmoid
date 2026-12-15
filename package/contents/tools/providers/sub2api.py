@@ -87,7 +87,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
         for key, label in (("daily", "1d"), ("weekly", "7d"), ("monthly", "Month")):
             limit = num(subscription.get(f"{key}_limit_usd"))
             if limit and limit > 0:
-                windows.append(window(key, label, used=num(subscription.get(f"{key}_usage_usd")) or 0, limit=limit, currency="USD"))
+                windows.append(window(key, label, used=num(subscription.get(f"{key}_usage_usd")), limit=limit, currency="USD"))
     elif quota:
         windows.append(window("quota", "Quota", used=num(quota.get("used")), limit=num(quota.get("limit")),
                               currency=currency_of(quota.get("unit") or unit)))

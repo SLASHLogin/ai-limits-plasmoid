@@ -66,6 +66,17 @@ class LiteLLMTest(ProviderTestCase):
         self.assertEqual(self.transport.header(0, "Authorization"), "Bearer sk-litellm-secret")
         self.assertNoSecrets(record, "sk-litellm-secret", "someone@example.invalid", "Platform")
 
+    def test_a_budget_without_its_spend_is_not_untouched(self):
+        user = fixture("litellm/user_info.json")
+        del user["user_info"]["spend"]
+        ctx = self.context(
+            env={"LITELLM_API_KEY": "sk-litellm-secret", "LITELLM_BASE_URL": BASE},
+            routes={KEY: fixture("litellm/key_info.json"), USER: user, TEAM: (404, {})},
+        )
+        record = self.normalized(ctx)
+        self.assertNotIn("30d", [item["label"] for item in record["windows"]])
+        self.assertEqual(self.window(record, "Team 7d")["used"], 250.0)
+
     def test_member_budget_when_no_personal_budget(self):
         user = fixture("litellm/user_info.json")
         user["user_info"]["max_budget"] = None

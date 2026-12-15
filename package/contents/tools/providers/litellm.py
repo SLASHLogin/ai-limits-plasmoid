@@ -60,7 +60,8 @@ def budget_window(id: str, prefix: str, info: Any) -> dict[str, Any] | None:
         return None
     period = duration_label(info.get("budget_duration"))
     label = " ".join(part for part in (prefix, period) if part) or "Budget"
-    return window(id, label, used=num(info.get("spend")) or 0, limit=limit, reset_at=info.get("budget_reset_at"), currency="USD")
+    # A budget without its spend is unknown, not untouched: no window.
+    return window(id, label, used=num(info.get("spend")), limit=limit, reset_at=info.get("budget_reset_at"), currency="USD")
 
 
 def member(rows: Any, user_id: str, team_id: str) -> dict[str, Any] | None:

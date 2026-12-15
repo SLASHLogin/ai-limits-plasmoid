@@ -95,9 +95,11 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
             rate = data.get("rateLimit") if isinstance(data.get("rateLimit"), dict) else {}
             limit = first(num(rate.get("weeklyLimit")), num(rate.get("limit")))
             if limit is not None and limit > 0:
-                weekly_used = first(num(rate.get("weeklyUsed")), num(rate.get("used")), 0)
-                weekly = window("weekly", "7d", used=min(weekly_used, limit), limit=limit,
-                                reset_at=rate.get("weeklyResetsAt"))
+                # No usage figure means no window, not an untouched one.
+                weekly_used = first(num(rate.get("weeklyUsed")), num(rate.get("used")))
+                if weekly_used is not None:
+                    weekly = window("weekly", "7d", used=min(weekly_used, limit), limit=limit,
+                                    reset_at=rate.get("weeklyResetsAt"))
             tier = text(plan.get("displayName")) or text(data.get("displayName")) or text(plan.get("tier")) \
                 or text(data.get("tier")) or text(plan.get("scheduledTier"))
 
