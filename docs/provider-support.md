@@ -315,7 +315,8 @@ number.
 
 ## Normalized source contract
 
-A custom source in `providers.json` may print one JSON object:
+A custom source in `providers.json` (`"command": [...]`) may print one JSON
+object:
 
 ```json
 {
@@ -347,3 +348,47 @@ Each window also carries a `unit`: `percent` renders as `72%`, `count` as
 `72 / 300`. A window given as `usedPercentage`, or one whose `limit` is 100, is
 treated as a percentage; anything else counts. Set `"unit": "count"` explicitly
 for a counted quota that happens to have a limit of exactly 100.
+
+### Source fields
+
+Top level:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `windows` | array | Allowances that refill; see the window fields below. |
+| `balances` | array | Prepaid amounts with no allowance to divide them by. |
+| `state` | string | `ok`, `stale`, `rateLimited`, `unknown`, `unsupported`, `unauthenticated`, `forbidden`, or `error`. A row with a window or balance can only be `ok`, `stale`, or `rateLimited`; anything else becomes `ok`. |
+| `detail` | string | The row's note. A source that reads fine but has nothing to measure — spend without an allowance, or a plan with no metered limit — sends `"state": "ok"` with a non-empty `detail` and no windows: a detail-only `ok` row. |
+| `sourceUrl` | string | An `https://` or `http://` page that replaces the provider's default usage link. A `url` in the provider's `providers.json` entry wins over it. |
+| `fetchedAt` | string | ISO time of the read; defaults to now. |
+
+Window fields:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id`, `label` | string | Stable id and display label. |
+| `remaining`, `limit`, `used` | number | The quota; see above. |
+| `usedPercentage` | number | 0–100 used; also read as `used_percentage` or `used_percent`. |
+| `unit` | string | `percent` or `count`. |
+| `resetAt` | string | ISO reset time; `reset_at` as Unix seconds is also accepted. |
+| `windowMinutes` | number | The window's length, which places the [pace notch](../README.md#reading-pace-burndown-and-run-out-times). Also read as `window_minutes` or `limit_window_seconds`, or from a label ending in a duration (`5h`, `7d`, `Opus 7d`, `30m`). |
+| `period` | string | `month` for a calendar-month allowance, which starts one month before its reset. Also inferred from a label or id containing "month". Ignored when `windowMinutes` is known. |
+| `currency` | string | ISO 4217 code (`USD`, `EUR`) for a `count` window measured in money, rendered as `$4.20 / $10`. |
+
+Balance fields: `amount` (number, required), `label` (default `Balance`),
+`id`, `currency` (ISO 4217), and `unit` (a label such as `points`, up to 24
+characters).
+
+### Added by the collector
+
+`limit-widget-helper --json` prints `{"version", "fetchedAt", "providers"}`.
+Each provider row carries the source fields above plus `id`, `name`,
+`shortName`, `symbol`, and `url`; its top-level `remaining`, `limit`, `used`,
+`usedPercentage`, `unit`, and `resetAt` repeat the first window. The collector
+also adds, never taking them from a source:
+
+| Field | Where | Meaning |
+| --- | --- | --- |
+| `history` | window | Up to 48 `[unixSeconds, percentLeft]` samples since the window's start (or of the last eight days when the start is unknown), from `$XDG_STATE_HOME/limit-widget/history.json`. Present once there are two samples. |
+| `runsOutAt` | window | ISO time the window empties at the rate since it last refilled, when that is before its reset. Needs at least half an hour of spending. |
+| `status` | provider | `{"indicator", "description", "url"}` from the provider's status page. `indicator` is `none`, `unknown`, `maintenance`, `minor`, `major`, or `critical`. Only for providers with a known status page, on rows that are `ok`, `stale`, `rateLimited`, or `error`; cached for four minutes. |
