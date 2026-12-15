@@ -106,9 +106,9 @@ PlasmoidItem {
 
     // A provider with nothing to show: no live sign-in, a plan without any
     // allowance, or an allowance nothing was consumed from yet — an untouched
-    // window reads 100% the same way an absent one reads "—". A transient
-    // failure is a started provider that could not be read, not an empty one,
-    // so error rows stay visible.
+    // window (100% left, or 0% used) says as little as an absent one ("—").
+    // A transient failure is a started provider that could not be read, not
+    // an empty one, so error rows stay visible.
     function providerIsEmpty(provider) {
         if (provider.state === "error" || provider.state === "rateLimited") {
             return false;
@@ -254,7 +254,8 @@ PlasmoidItem {
             return null;
         }
         // Claude and Codex report consumption as usedPercentage. Invert it
-        // explicitly so every compact value means allowance remaining.
+        // explicitly so every share here means allowance remaining; in used
+        // mode percentText converts it back to consumption for display.
         if (typeof item.usedPercentage === "number") {
             return Math.max(0, Math.min(100, 100 - item.usedPercentage));
         }
