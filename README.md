@@ -326,10 +326,10 @@ those earlier commits keeps their MIT rights to them; relicensing applies going
 forward, not retroactively.
 
 The provider logos are **not** covered by the GPL grant. They are trademarks of
-OpenAI, Anthropic, GitHub, and Mistral AI, used only to identify which service
-each row refers to, and excluded as an additional term under GPL-3.0 section
-7(e). See [`TRADEMARKS.md`](TRADEMARKS.md) for the notice and
+OpenAI, Anthropic, GitHub, Mistral AI, and Google, used only to identify which
+service each row refers to, and excluded as an additional term under GPL-3.0
+section 7(e). See [`TRADEMARKS.md`](TRADEMARKS.md) for the notice and
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for each file's origin.
 
 This project is not affiliated with, endorsed by, or sponsored by OpenAI,
-Anthropic, GitHub, or Mistral AI.
+Anthropic, GitHub, Mistral AI, or Google.
