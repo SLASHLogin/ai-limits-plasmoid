@@ -281,8 +281,10 @@ pasting the `Cookie` header from <https://admin.mistral.ai/subscription> into
 { "providers": { "mistral": { "cookie": "ory_session_…=…; csrftoken=…" } } }
 ```
 
-This is the same manual mode CodexBar uses on Linux, where browser cookie
-import is unavailable. Keep the file `0600` — it holds a session credential.
+This is the same manual mode CodexBar uses on Linux. Mistral does not take
+part in the opt-in [browser cookie import](#browser-cookies), which serves
+the provider modules only, so the cookie has to be pasted. Keep the file
+`0600` — it holds a session credential.
 A leading `Cookie:` prefix is stripped. The header must contain an
 `ory_session_*` cookie; without one the row notes that no session is
 configured and makes no request.
@@ -304,14 +306,12 @@ percentage only, so the Vibe window then renders as a percentage rather than
 an amount. A plan without an allowance is a legitimate absence and produces
 no window.
 
-The session expires; the row then notes it and asks for a fresh cookie
-rather than showing a stale number.
-
-Session cookies expire. A rejected session is reported as "Vibe session
-expired; paste a fresh cookie" in the row's detail, and the API-key monthly
-window keeps showing unaffected. The page parsing requires exactly one
-distinct budget record; a partial or contradictory page reads as no data
-rather than a wrong number.
+Session cookies expire. A rejected session (HTTP 401 or 403) turns the row
+signed-out with "Mistral session expired; paste a fresh cookie" as its
+detail, rather than a stale number; both windows come from the same session,
+so neither survives it. The page parsing requires exactly one distinct budget
+record; a partial or contradictory page reads as no data rather than a wrong
+number.
 
 ## Normalized source contract
 
