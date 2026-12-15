@@ -67,7 +67,7 @@ def identity(ctx: Context) -> tuple[str, str | None] | None:
     if not path.is_file():
         return None
     try:
-        connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=0.25)
+        connection = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, timeout=0.25)
         try:
             row = None
             for key in ("kirocli:odic:token", "kirocli:social:token"):

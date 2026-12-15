@@ -32,6 +32,21 @@ class KiroTest(ProviderTestCase):
         connection.commit()
         connection.close()
 
+    def test_a_data_directory_with_uri_characters(self):
+        # '#', '?' and '%' in the path must not be read as URI syntax.
+        ctx = self.context(routes={US_EAST: fixture("kiro/usage-limits.json")})
+        odd = ctx.home / "kiro #1 ?100%"
+        (odd).mkdir(parents=True)
+        ctx.env["KIRO_DATA_DIR"] = str(odd)
+        connection = sqlite3.connect(odd / "data.sqlite3")
+        connection.execute("CREATE TABLE auth_kv (key TEXT PRIMARY KEY, value TEXT)")
+        connection.execute("CREATE TABLE state (key TEXT PRIMARY KEY, value BLOB)")
+        connection.execute("INSERT INTO auth_kv VALUES (?, ?)",
+                           ("kirocli:odic:token", json.dumps({"access_token": "kiro-access"})))
+        connection.commit()
+        connection.close()
+        self.assertEqual(self.fetch(ctx)["state"], "ok")
+
     def test_spec(self):
         self.assertSpec()
 
