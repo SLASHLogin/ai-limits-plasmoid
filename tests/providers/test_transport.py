@@ -54,6 +54,17 @@ class SdkTransportTest(unittest.TestCase):
         response = sdk.urllib_transport("GET", "file:///etc/passwd", {}, None, 1)
         self.assertEqual(response.error, "Refusing a non-HTTP URL")
 
+    def test_malformed_redirects_and_urls_fail_the_request(self):
+        for target in ("https://example.com:99999/", "https://[bad/"):
+            with self.assertRaises(HTTPError):
+                redirect(self.handler, "https://api.example.com/a", target)
+        response = sdk.urllib_transport("GET", "https://[::1", {}, None, 1)
+        self.assertEqual((response.status, response.error), (0, "Refusing a malformed URL"))
+
+    def test_an_explicit_default_port_is_the_same_origin(self):
+        moved = redirect(self.handler, "https://api.example.com/a", "https://api.example.com:443/b")
+        self.assertEqual(moved.get_header("Authorization"), "Bearer secret")
+
     def test_plain_http_hosts(self):
         for host in ("localhost", "127.0.0.1", "::1", "10.0.0.2", "192.168.1.5", "nas.local", "fe80::1"):
             self.assertTrue(sdk.plain_http_allowed(host), host)
@@ -69,6 +80,17 @@ class HelperTransportTest(unittest.TestCase):
         moved = redirect(self.handler, "https://admin.mistral.ai/subscription", "https://auth.mistral.ai/login")
         self.assertIsNone(moved.get_header("Cookie"))
         self.assertEqual(moved.get_header("User-agent"), "limit-widget")
+
+    def test_malformed_redirect_is_refused_not_raised(self):
+        with self.assertRaises(HTTPError):
+            redirect(self.handler, "https://chatgpt.com/a", "https://chatgpt.com:99999/")
+        moved = redirect(self.handler, "https://chatgpt.com/a", "https://chatgpt.com:443/b")
+        self.assertEqual(moved.get_header("Authorization"), "Bearer secret")
+
+    def test_malformed_url_is_a_failed_request(self):
+        helper = _helper()
+        self.assertEqual(helper.http_json("https://[::1", {})[2:], (0, "Network request failed"))
+        self.assertEqual(helper.http_text("https://[::1", {})[1:], (0, "Network request failed"))
 
     def test_same_origin_keeps_and_http_is_refused(self):
         moved = redirect(self.handler, "https://chatgpt.com/a", "https://chatgpt.com/b")

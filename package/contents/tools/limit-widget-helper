@@ -417,16 +417,26 @@ class GuardedRedirectHandler(HTTPRedirectHandler):
 
     SAFE_HEADERS = frozenset({"user-agent", "accept", "accept-language", "accept-encoding"})
 
+    @staticmethod
+    def origin(url: str) -> tuple[str, str, int | None]:
+        """(scheme, host, port), with the scheme's default port filled in.
+        Raises ValueError for a URL that cannot be parsed, port included."""
+        parts = urlsplit(url)
+        scheme = parts.scheme.lower()
+        port = parts.port if parts.port is not None else {"https": 443, "http": 80}.get(scheme)
+        return scheme, (parts.hostname or "").lower(), port
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: N802 - urllib's name
-        if urlsplit(newurl).scheme.lower() != "https":
+        try:
+            target = self.origin(newurl)
+            source = self.origin(req.full_url)
+        except ValueError:
+            # A captive portal or broken proxy can answer with any Location.
+            raise HTTPError(newurl, code, "refusing a malformed redirect", headers, fp) from None
+        if target[0] != "https":
             raise HTTPError(newurl, code, "refusing a redirect away from HTTPS", headers, fp)
         redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
-
-        def origin(url: str) -> tuple[str, str, int | None]:
-            parts = urlsplit(url)
-            return parts.scheme.lower(), (parts.hostname or "").lower(), parts.port
-
-        if redirected is not None and origin(newurl) != origin(req.full_url):
+        if redirected is not None and target != source:
             redirected.headers = {key: value for key, value in redirected.headers.items()
                                   if key.lower() in self.SAFE_HEADERS}
             redirected.unredirected_hdrs = {}
@@ -441,8 +451,8 @@ def urlopen(request: Request, timeout: float) -> Any:
 
 
 def http_json(url: str, headers: dict[str, str], method: str = "GET", data: bytes | None = None) -> tuple[Any | None, dict[str, str], int, str | None]:
-    request = Request(url, headers=headers, method=method, data=data)
     try:
+        request = Request(url, headers=headers, method=method, data=data)
         with urlopen(request, timeout=COMMAND_TIMEOUT_SECONDS) as response:
             body = response.read()
             try:
@@ -456,19 +466,20 @@ def http_json(url: str, headers: dict[str, str], method: str = "GET", data: byte
         except (OSError, ValueError, TypeError):
             parsed = None
         return parsed, dict(error.headers.items()) if error.headers else {}, error.code, None
-    except (OSError, URLError, TimeoutError):
+    except (OSError, URLError, TimeoutError, ValueError):
+        # ValueError: a URL, or a redirect's, that urllib cannot parse.
         return None, {}, 0, "Network request failed"
 
 
 def http_text(url: str, headers: dict[str, str]) -> tuple[str | None, int, str | None]:
     """Fetch a URL as text, for endpoints that answer HTML rather than JSON."""
-    request = Request(url, headers=headers, method="GET")
     try:
+        request = Request(url, headers=headers, method="GET")
         with urlopen(request, timeout=COMMAND_TIMEOUT_SECONDS) as response:
             return response.read().decode("utf-8", errors="replace"), response.status, None
     except HTTPError as error:
         return None, error.code, None
-    except (OSError, URLError, TimeoutError):
+    except (OSError, URLError, TimeoutError, ValueError):
         return None, 0, "Network request failed"
 
 

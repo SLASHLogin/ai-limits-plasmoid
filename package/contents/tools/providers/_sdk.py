@@ -355,12 +355,11 @@ def plain_http_allowed(host: str | None) -> bool:
 
 
 def origin(url: str) -> tuple[str, str, int | None]:
+    """(scheme, host, port), with the scheme's default port filled in.
+    Raises ValueError for a URL that cannot be parsed, port included."""
     parts = urlsplit(url)
     scheme = parts.scheme.lower()
-    try:
-        port = parts.port or {"https": 443, "http": 80}.get(scheme)
-    except ValueError:
-        port = None
+    port = parts.port if parts.port is not None else {"https": 443, "http": 80}.get(scheme)
     return scheme, (parts.hostname or "").lower(), port
 
 
@@ -375,14 +374,17 @@ class GuardedRedirectHandler(HTTPRedirectHandler):
     """
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: N802 - urllib's name
-        target = urlsplit(newurl)
-        if target.scheme.lower() not in ("https", "http"):
+        try:
+            target, source = origin(newurl), origin(req.full_url)
+        except ValueError:
+            # A captive portal or broken proxy can answer with any Location.
+            raise HTTPError(newurl, code, "refusing a malformed redirect", headers, fp) from None
+        if target[0] not in ("https", "http"):
             raise HTTPError(newurl, code, "refusing a redirect to a non-HTTP URL", headers, fp)
-        if target.scheme.lower() == "http" and (
-                urlsplit(req.full_url).scheme.lower() == "https" or not plain_http_allowed(target.hostname)):
+        if target[0] == "http" and (source[0] == "https" or not plain_http_allowed(target[1])):
             raise HTTPError(newurl, code, "refusing a redirect to plain HTTP", headers, fp)
         redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
-        if redirected is not None and origin(newurl) != origin(req.full_url):
+        if redirected is not None and target != source:
             redirected.headers = {key: value for key, value in redirected.headers.items()
                                   if key.lower() in CROSS_ORIGIN_HEADERS}
             redirected.unredirected_hdrs = {}
@@ -393,13 +395,16 @@ OPENER = build_opener(GuardedRedirectHandler)
 
 
 def urllib_transport(method: str, url: str, headers: Mapping[str, str], body: bytes | None, timeout: float) -> Response:
-    parts = urlsplit(url)
-    if parts.scheme not in ("https", "http"):
-        return Response(0, error="Refusing a non-HTTP URL", url=url)
-    if parts.scheme == "http" and not plain_http_allowed(parts.hostname):
-        return Response(0, error="Refusing plain HTTP to a public host", url=url)
-    request = Request(url, headers=dict(headers), method=method, data=body)
     try:
+        scheme, host, _port = origin(url)
+    except ValueError:
+        return Response(0, error="Refusing a malformed URL", url=url)
+    if scheme not in ("https", "http"):
+        return Response(0, error="Refusing a non-HTTP URL", url=url)
+    if scheme == "http" and not plain_http_allowed(host):
+        return Response(0, error="Refusing plain HTTP to a public host", url=url)
+    try:
+        request = Request(url, headers=dict(headers), method=method, data=body)
         with OPENER.open(request, timeout=timeout) as response:
             # The URL the response came from, after any redirect: modules
             # tell a sign-in page from the dashboard by it.
