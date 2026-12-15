@@ -355,6 +355,103 @@ def plain_http_allowed(host: str | None) -> bool:
     return address.is_loopback or address.is_private or address.is_link_local
 
 
+def is_loopback(host: str | None) -> bool:
+    """localhost, *.localhost, or a loopback address."""
+    name = (host or "").strip("[]").rstrip(".").lower()
+    if name == "localhost" or name.endswith(".localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(name).is_loopback
+    except ValueError:
+        return False
+
+
+def endpoint_url(
+    raw: Any,
+    *,
+    http: str | None = None,
+    bare_host: bool = False,
+    path: bool = True,
+    query: bool = False,
+) -> str | None:
+    """`raw` as a safe place to send a credential, else None.
+
+    CodexBar's endpoint-override policy (ProviderEndpointOverrideValidator.swift,
+    https://github.com/steipete/CodexBar, MIT), and the one place it lives:
+    HTTPS anywhere, plain HTTP only where `http` allows it — None (nowhere),
+    "loopback", or "private" (see plain_http_allowed). Never user info,
+    whitespace, a percent-encoded host, or a malformed port. `bare_host`
+    reads "api.example.com" as HTTPS; `path=False` accepts an origin only;
+    `query=True` lets a query or fragment through for the caller to keep.
+
+    The result has a lowercase scheme and no trailing slash, so callers can
+    append paths and compare prefixes without normalizing it again.
+    """
+    if not isinstance(raw, str):
+        return None
+    text = raw.strip()
+    if not text:
+        return None
+    if "://" not in text:
+        if not bare_host:
+            return None
+        text = "https://" + text
+    try:
+        parts = urlsplit(text)
+        # Reading the port validates it: "http:gw.local" as a bare host
+        # becomes host "http" with port "gw.local", which only fails here.
+        parts.port
+    except ValueError:
+        return None
+    scheme = parts.scheme.lower()
+    host = (parts.hostname or "").lower()
+    if scheme not in ("https", "http") or not host:
+        return None
+    if parts.username is not None or parts.password is not None:
+        return None
+    if any(character.isspace() for character in text) or "%" in parts.netloc or "\\" in parts.netloc:
+        return None
+    if not query and (parts.query or parts.fragment or text.endswith(("?", "#"))):
+        return None
+    if not path and parts.path.strip("/"):
+        return None
+    if scheme == "http":
+        allowed = is_loopback if http == "loopback" else plain_http_allowed if http == "private" else None
+        if allowed is None or not allowed(host):
+            return None
+    cleaned = scheme + text[len(parts.scheme):]
+    if query:
+        return cleaned
+    return cleaned.rstrip("/")
+
+
+def endpoint_setting(
+    ctx: "Context", key: str, env: Sequence[str], default: str | None, **policy: Any
+) -> str | None:
+    """The endpoint configured as `key` (providers.json) or in `env`,
+    checked with endpoint_url(**policy); `default` when nothing is set.
+
+    None means an override is set but refused. Callers must then report an
+    error rather than fall back to the default, which would quietly send the
+    credential somewhere the user did not choose.
+    """
+    raw = ctx.setting(key, env)
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return default
+    return endpoint_url(raw, **policy)
+
+
+def split_query(url: str) -> tuple[str, str]:
+    """The URL up to its query or fragment, without trailing slashes, and the rest."""
+    cut = min((index for index in (url.find("?"), url.find("#")) if index >= 0), default=len(url))
+    return url[:cut].rstrip("/"), url[cut:]
+
+
+def strip_v1(base: str) -> str:
+    """A service root from a base URL that may end in the OpenAI-style /v1."""
+    return base[: -len("/v1")] if base.endswith("/v1") else base
+
+
 def origin(url: str) -> tuple[str, str, int | None]:
     """(scheme, host, port), with the scheme's default port filled in.
     Raises ValueError for a URL that cannot be parsed, port included."""

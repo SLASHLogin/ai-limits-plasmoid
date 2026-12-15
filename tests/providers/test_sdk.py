@@ -104,6 +104,43 @@ class FiniteValuesTest(unittest.TestCase):
         json.dumps(record, allow_nan=False)
 
 
+class EndpointPolicyTest(ProviderTestCase):
+    """Where a configured endpoint may send a credential."""
+
+    def test_shapes(self):
+        url = sdk.endpoint_url
+        self.assertEqual(url("HTTPS://Gw.example.com/v1/"), "https://Gw.example.com/v1")
+        self.assertEqual(url("gw.example.com", bare_host=True), "https://gw.example.com")
+        self.assertIsNone(url("gw.example.com"))
+        self.assertEqual(url("https://gw.example.com/?a=1", query=True), "https://gw.example.com/?a=1")
+        self.assertIsNone(url("https://gw.example.com/x", path=False))
+        self.assertEqual(url("https://gw.example.com/", path=False), "https://gw.example.com")
+
+    def test_refusals(self):
+        url = sdk.endpoint_url
+        for raw in ("https://gw.example.com:abc", "https://[::1", "https://gw.example.com/a b", "https://u@gw.example.com",
+                    "https://gw%2eexample.com", "https://gw.example.com#x", "https://gw.example.com?", "ftp://gw.example.com",
+                    "http://gw.example.com", "http:gw.local", 42, None, "  "):
+            self.assertIsNone(url(raw, bare_host=True), raw)
+
+    def test_plain_http_policy(self):
+        url = sdk.endpoint_url
+        self.assertEqual(url("http://localhost:4000", http="loopback"), "http://localhost:4000")
+        self.assertEqual(url("http://api.localhost", http="loopback"), "http://api.localhost")
+        self.assertIsNone(url("http://10.0.0.2", http="loopback"))
+        self.assertEqual(url("http://10.0.0.2", http="private"), "http://10.0.0.2")
+        self.assertIsNone(url("http://203.0.113.9.nip.io", http="private"))
+
+    def test_setting_fails_closed(self):
+        default = "https://api.example.com"
+        unset = self.context()
+        self.assertEqual(sdk.endpoint_setting(unset, "baseUrl", ("X_URL",), default), default)
+        refused = self.context(env={"X_URL": "http://api.example.com"})
+        self.assertIsNone(sdk.endpoint_setting(refused, "baseUrl", ("X_URL",), default))
+        chosen = self.context(config={"baseUrl": "eu.example.com"})
+        self.assertEqual(sdk.endpoint_setting(chosen, "baseUrl", (), default, bare_host=True), "https://eu.example.com")
+
+
 class WindowSpanTest(unittest.TestCase):
     """How long a window runs, for the even-pace marker."""
 

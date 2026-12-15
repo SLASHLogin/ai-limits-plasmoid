@@ -89,6 +89,13 @@ class NousTest(ProviderTestCase):
         )
         self.assertEqual(self.fetch(ctx)["state"], "ok")
 
+    def test_refused_portal_override_fails_instead_of_using_the_default(self):
+        for override in ("http://portal.nousresearch.com", "https://portal.nousresearch.com/api", "https://u:p@x.com"):
+            ctx = self.context(env={"NOUS_PORTAL_ACCESS_TOKEN": "opaque", "NOUS_PORTAL_BASE_URL": override})
+            record = self.fetch(ctx)
+            self.assertEqual(record["state"], "error", override)
+            self.assertEqual(self.transport.requests, [], override)
+
     def test_custom_hermes_home_is_exclusive(self):
         ctx = self.context(
             env={"HERMES_HOME": "/nonexistent/hermes-profile"},

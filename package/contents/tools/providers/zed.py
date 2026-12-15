@@ -19,9 +19,8 @@ Two sources, as in CodexBar:
 from __future__ import annotations
 
 from typing import Any
-from urllib.parse import urlsplit
 
-from ._sdk import Context, dig, error, failure, num, ok, unauthenticated, window
+from ._sdk import Context, dig, endpoint_url, error, failure, num, ok, unauthenticated, window
 
 SPEC = {
     "id": "zed",
@@ -61,10 +60,10 @@ def editor_servers(ctx: Context) -> tuple[str, str | None]:
     service = text(settings.get("credentials_url")) or server
     if server in TRUSTED_SERVERS:
         return service, CLOUD_API
-    parts = urlsplit(server)
-    if service != server or parts.scheme.lower() != "https" or not parts.hostname:
+    base = endpoint_url(server)
+    if service != server or base is None:
         return service, None
-    return service, server.rstrip("/") + "/client/users/me"
+    return service, base + "/client/users/me"
 
 
 def zed_installed(ctx: Context) -> bool:

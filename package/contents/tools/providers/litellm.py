@@ -14,8 +14,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._b3 import endpoint_url, strip_v1, usd
-from ._sdk import Context, dig, error, failure, num, ok, period_label, window
+from ._b3 import usd
+from ._sdk import Context, dig, endpoint_url, error, failure, num, ok, period_label, strip_v1, window
 
 SPEC = {
     "id": "litellm",

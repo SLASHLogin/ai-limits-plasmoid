@@ -10,9 +10,9 @@ characters, but no allowance or balance, so the totals are a detail line.
 from __future__ import annotations
 
 from typing import Any
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote
 
-from ._sdk import Context, Response, dig, error, failure, forbidden, num, ok, unauthenticated
+from ._sdk import Context, Response, dig, endpoint_setting, error, failure, forbidden, num, ok, unauthenticated
 
 SPEC = {
     "id": "deepgram",
@@ -39,17 +39,6 @@ class Stop(Exception):
         self.record = record
 
 
-def base_url(raw: Any) -> str | None:
-    """The API base: HTTPS, or a bare host/path normalized to HTTPS; http fails closed."""
-    text = str(raw or DEFAULT_BASE).strip().rstrip("/")
-    if "://" not in text:
-        text = "https://" + text
-    parts = urlsplit(text)
-    if parts.scheme.lower() != "https" or not parts.hostname or parts.username or parts.password:
-        return None
-    return f"https://{parts.netloc}{parts.path}".rstrip("/")
-
-
 def get_json(ctx: Context, url: str, key: str) -> Any:
     response: Response = ctx.get(url, headers={"Authorization": f"Token {key}"})
     if response.status == 401 and not response.error:
@@ -71,7 +60,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     key = ctx.secret("apiKey", env=("DEEPGRAM_API_KEY",))
     if not key:
         return None
-    base = base_url(ctx.setting("apiUrl", ("DEEPGRAM_API_URL",)))
+    base = endpoint_setting(ctx, "apiUrl", ("DEEPGRAM_API_URL",), DEFAULT_BASE, bare_host=True)
     if base is None:
         return error("The Deepgram apiUrl must use HTTPS")
     project = ctx.setting("projectId", ("DEEPGRAM_PROJECT_ID",))

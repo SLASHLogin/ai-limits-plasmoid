@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import quote, urlsplit
 
-from ._sdk import Context, dig, error, failure, ok
+from ._sdk import Context, dig, endpoint_url, error, failure, ok
 
 SPEC = {
     "id": "azureopenai",
@@ -32,17 +32,6 @@ SPEC = {
 }
 
 DEFAULT_API_VERSION = "2024-10-21"
-
-
-def endpoint_root(raw: str) -> str | None:
-    """The endpoint as an HTTPS URL without query, user info, or a trailing slash."""
-    text = raw.strip()
-    if "://" not in text:
-        text = "https://" + text
-    parts = urlsplit(text)
-    if parts.scheme.lower() != "https" or not parts.hostname or parts.username or parts.password or "%" in parts.netloc:
-        return None
-    return f"https://{parts.netloc}{parts.path}".rstrip("/")
 
 
 def append_path(root: str, expected: list[str]) -> str:
@@ -74,7 +63,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     deployment = ctx.setting("deployment", ("AZURE_OPENAI_DEPLOYMENT_NAME",))
     if not raw_endpoint or not deployment:
         return error("Set the Azure OpenAI endpoint and deployment in providers.json")
-    root = endpoint_root(str(raw_endpoint))
+    root = endpoint_url(str(raw_endpoint), bare_host=True)
     if root is None:
         return error("The Azure OpenAI endpoint must be a plain HTTPS URL")
     api_version = str(ctx.setting("apiVersion", ("AZURE_OPENAI_API_VERSION",), DEFAULT_API_VERSION))

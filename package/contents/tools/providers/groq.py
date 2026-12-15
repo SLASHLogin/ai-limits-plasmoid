@@ -22,9 +22,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import urlsplit
 
-from ._b2 import https_endpoint
 from ._c1 import cookie_header, cookie_source
-from ._sdk import Context, cookie_pairs, dig, error, failure, num, ok, unauthenticated
+from ._sdk import Context, cookie_pairs, dig, endpoint_setting, error, failure, num, ok, unauthenticated
 
 SPEC = {
     "id": "groq",
@@ -57,8 +56,7 @@ def https_base(ctx: Context, key: str, env: str, default: str) -> str | None:
     """An endpoint override, under the same check the other API-key modules
     use: HTTPS or a bare host meaning HTTPS. None for anything else, so a bad
     override fails instead of sending the session or key to Groq's host."""
-    value = https_endpoint(ctx, (env,), default, key=key)
-    return value.rstrip("/") if value else None
+    return endpoint_setting(ctx, key, (env,), default, bare_host=True)
 
 
 def overrides_valid(ctx: Context) -> bool:

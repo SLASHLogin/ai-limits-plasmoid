@@ -38,6 +38,7 @@ from ._sdk import (
     clamp_percent,
     cookie_pairs,
     dig,
+    endpoint_url,
     error,
     failure,
     iso,
@@ -101,10 +102,7 @@ def code_base(ctx: Context, domain: str) -> tuple[str | None, bool]:
     raw = ctx.setting("baseUrl", ("KIMI_CODE_BASE_URL",))
     if not raw:
         return f"https://api.{domain}", False
-    parts = urlsplit(str(raw))
-    if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
-        return None, True
-    return str(raw).rstrip("/"), True
+    return endpoint_url(raw), True
 
 
 def usages_endpoint(base: str) -> str:

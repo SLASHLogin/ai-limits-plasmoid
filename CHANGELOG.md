@@ -340,6 +340,12 @@
   user's cookie. Redirects now keep credentials only on the same origin,
   never leave HTTPS, and plain HTTP goes only to loopback and
   local-network hosts.
+- Security: every endpoint override (a `baseUrl` or `*_API_URL`) is
+  checked by one rule — HTTPS, plain HTTP only to local hosts where the
+  provider allows it, no user info — and a refused override is an
+  error. Before, a refused Nous Portal override quietly sent the token to
+  the default portal, and a few modules accepted user info or malformed
+  ports.
 
 ## 1.4.1
 

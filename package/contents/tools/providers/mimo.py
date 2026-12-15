@@ -25,6 +25,7 @@ from ._sdk import (
     balance,
     cookie_pairs,
     dig,
+    endpoint_url,
     error,
     failure,
     iso,
@@ -129,15 +130,7 @@ def session_header(raw: str) -> str | None:
 
 def web_base(ctx: Context) -> str | None:
     raw = str(ctx.env.get("MIMO_API_URL", "")).strip()
-    if not raw:
-        return WEB_BASE
-    if raw.lower().startswith("http://"):
-        return None
-    if not raw.lower().startswith("https://"):
-        if "://" in raw:
-            return None
-        raw = "https://" + raw
-    return raw.rstrip("/")
+    return endpoint_url(raw, bare_host=True) if raw else WEB_BASE
 
 
 def console_get(ctx: Context, url: str, cookie: str) -> Any:

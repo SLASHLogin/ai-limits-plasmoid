@@ -12,8 +12,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._b3 import endpoint_url, usd
-from ._sdk import Context, dig, error, failure, ok, unauthenticated, window
+from ._b3 import usd
+from ._sdk import Context, dig, endpoint_url, error, failure, ok, unauthenticated, window
 
 SPEC = {
     "id": "clawrouter",

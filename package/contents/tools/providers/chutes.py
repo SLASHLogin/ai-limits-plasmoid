@@ -18,8 +18,7 @@ import re
 from typing import Any
 from urllib.parse import quote
 
-from ._b2 import https_endpoint, split_query
-from ._sdk import Context, error, failure, iso, ok, period_label, unauthenticated, window
+from ._sdk import Context, endpoint_setting, error, failure, iso, ok, period_label, split_query, unauthenticated, window
 
 SPEC = {
     "id": "chutes",
@@ -296,7 +295,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     token = ctx.secret("apiKey", env=("CHUTES_API_KEY",))
     if not token:
         return None
-    configured = https_endpoint(ctx, ("CHUTES_API_URL",), DEFAULT_BASE)
+    configured = endpoint_setting(ctx, "baseUrl", ("CHUTES_API_URL",), DEFAULT_BASE, bare_host=True, query=True)
     if configured is None:
         return error("Chutes baseUrl must use HTTPS")
     base, rest = split_query(configured)

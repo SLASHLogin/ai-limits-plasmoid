@@ -16,7 +16,7 @@ USER_REPORT = f"GET {BASE}/user/spend/report"
 
 class EndpointPolicyTest(unittest.TestCase):
     def test_policy(self):
-        endpoint_url = load("_b3").endpoint_url
+        endpoint_url = load("_sdk").endpoint_url
         self.assertEqual(endpoint_url("https://gw.example.com/v1/"), "https://gw.example.com/v1")
         self.assertIsNone(endpoint_url("http://gw.example.com", http="private"))
         self.assertIsNone(endpoint_url("gw.example.com"))

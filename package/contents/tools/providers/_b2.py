@@ -8,44 +8,9 @@ provider of its own.
 
 from __future__ import annotations
 
-from typing import Any, Sequence
-from urllib.parse import urlsplit
+from typing import Any
 
-from ._sdk import Context, num
-
-
-def https_endpoint(ctx: Context, env: Sequence[str], default: str, key: str = "baseUrl") -> str | None:
-    """An endpoint override under CodexBar's policy: HTTPS, or a bare host
-    (which means HTTPS). The default when nothing is set; None when the
-    override is not acceptable, so the caller can say so instead of quietly
-    sending the key somewhere else."""
-    raw = ctx.setting(key, env)
-    if not isinstance(raw, str) or not raw:
-        return default
-    text = raw.strip()
-    if "://" not in text:
-        text = "https://" + text
-    try:
-        parts = urlsplit(text)
-        host = parts.hostname
-        # Reading the port validates it: "http:gw.local" becomes host "http"
-        # with port "gw.local", which only fails here.
-        parts.port
-    except ValueError:
-        return None
-    if parts.scheme.lower() != "https" or not host or parts.username or parts.password:
-        return None
-    if any(character.isspace() for character in text) or "%" in parts.netloc:
-        return None
-    # "HTTPS://Host" is valid; hand callers the canonical lowercase scheme so
-    # none of them has to match it case-insensitively.
-    return "https" + text[len(parts.scheme):]
-
-
-def split_query(url: str) -> tuple[str, str]:
-    """The URL up to its query or fragment, without trailing slashes, and the rest."""
-    cut = min((index for index in (url.find("?"), url.find("#")) if index >= 0), default=len(url))
-    return url[:cut].rstrip("/"), url[cut:]
+from ._sdk import num
 
 
 def money(amount: float, currency: str = "USD") -> str:

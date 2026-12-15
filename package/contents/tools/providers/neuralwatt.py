@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b2 import https_endpoint, money, split_query, title_case
-from ._sdk import Context, balance, error, failure, iso, num, ok, unauthenticated, window
+from ._b2 import money, title_case
+from ._sdk import Context, balance, endpoint_setting, error, failure, iso, num, ok, split_query, unauthenticated, window
 
 SPEC = {
     "id": "neuralwatt",
@@ -122,7 +122,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     token = ctx.secret("apiKey", env=("NEURALWATT_API_KEY",))
     if not token:
         return None
-    configured = https_endpoint(ctx, ("NEURALWATT_API_URL",), DEFAULT_BASE)
+    configured = endpoint_setting(ctx, "baseUrl", ("NEURALWATT_API_URL",), DEFAULT_BASE, bare_host=True, query=True)
     if configured is None:
         return error("Neuralwatt baseUrl must use HTTPS")
     base, rest = split_query(configured)

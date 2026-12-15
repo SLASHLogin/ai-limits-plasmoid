@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b3 import endpoint_url, usd
-from ._sdk import Context, error, num, ok
+from ._b3 import usd
+from ._sdk import Context, endpoint_url, error, num, ok
 
 SPEC = {
     "id": "wayfinder",

@@ -12,8 +12,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b3 import endpoint_url, usd
-from ._sdk import Context, dig, error, failure, iso, num, ok, window
+from ._b3 import usd
+from ._sdk import Context, dig, endpoint_url, error, failure, iso, num, ok, window
 
 SPEC = {
     "id": "llmproxy",

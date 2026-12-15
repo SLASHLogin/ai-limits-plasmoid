@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._sdk import Context, balance, dig, error, failure, num, ok, unauthenticated, window
+from ._sdk import Context, balance, dig, endpoint_setting, error, failure, num, ok, unauthenticated, window
 
 SPEC = {
     "id": "codebuff",
@@ -58,8 +58,8 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
         from_session = token is not None
     if not token:
         return None
-    base = str(ctx.setting("apiUrl", ("CODEBUFF_API_URL",), DEFAULT_BASE)).rstrip("/")
-    if not base.startswith("https://"):
+    base = endpoint_setting(ctx, "apiUrl", ("CODEBUFF_API_URL",), DEFAULT_BASE)
+    if base is None:
         return error("CODEBUFF_API_URL must be an https:// URL")
 
     response = ctx.post(f"{base}/api/v1/usage", bearer=token, json_body={"fingerprintId": "codexbar-usage"},

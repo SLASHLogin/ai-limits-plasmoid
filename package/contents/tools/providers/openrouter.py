@@ -13,9 +13,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from ._b2 import https_endpoint
 from ._opencode import stored_key
-from ._sdk import Context, balance, dig, error, failure, num, ok, window
+from ._sdk import Context, balance, dig, endpoint_setting, error, failure, num, ok, window
 
 SPEC = {
     "id": "openrouter",
@@ -73,7 +72,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     token = ctx.secret("apiKey", env=("OPENROUTER_API_KEY",)) or stored_key(ctx, "openrouter")
     if not token:
         return None
-    base = https_endpoint(ctx, ("OPENROUTER_API_URL",), DEFAULT_BASE, key="apiUrl")
+    base = endpoint_setting(ctx, "apiUrl", ("OPENROUTER_API_URL",), DEFAULT_BASE, bare_host=True)
     if base is None:
         # Fail closed: never send the key to openrouter.ai when the user
         # pointed it somewhere else, even somewhere this refuses.

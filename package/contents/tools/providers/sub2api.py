@@ -14,8 +14,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._b3 import endpoint_url, usd
-from ._sdk import Context, balance, dig, error, failure, num, ok, unauthenticated, window
+from ._b3 import usd
+from ._sdk import Context, balance, dig, endpoint_url, error, failure, num, ok, unauthenticated, window
 
 SPEC = {
     "id": "sub2api",

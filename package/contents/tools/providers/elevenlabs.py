@@ -12,8 +12,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b2 import https_endpoint, split_query, title_case
-from ._sdk import Context, dig, error, failure, forbidden, ok, unauthenticated, window
+from ._b2 import title_case
+from ._sdk import Context, dig, endpoint_setting, error, failure, forbidden, ok, split_query, unauthenticated, window
 
 SPEC = {
     "id": "elevenlabs",
@@ -56,7 +56,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     token = ctx.secret("apiKey", env=("ELEVENLABS_API_KEY", "XI_API_KEY"))
     if not token:
         return None
-    base = https_endpoint(ctx, ("ELEVENLABS_API_URL",), DEFAULT_BASE)
+    base = endpoint_setting(ctx, "baseUrl", ("ELEVENLABS_API_URL",), DEFAULT_BASE, bare_host=True, query=True)
     if base is None:
         return error("ElevenLabs baseUrl must use HTTPS")
     path, rest = split_query(base)

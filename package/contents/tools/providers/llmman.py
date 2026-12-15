@@ -13,8 +13,7 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
-from ._b3 import endpoint_url, strip_v1
-from ._sdk import Context, error, failure, num, ok, unauthenticated, window
+from ._sdk import Context, endpoint_url, error, failure, num, ok, strip_v1, unauthenticated, window
 
 SPEC = {
     "id": "llmman",

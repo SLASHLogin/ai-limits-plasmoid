@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import urlsplit
 
-from ._sdk import Context, balance, dig, error, failure, iso, ok, period_label, unauthenticated, window
+from ._sdk import Context, balance, dig, endpoint_url, error, failure, iso, ok, period_label, unauthenticated, window
 
 SPEC = {
     "id": "nous",
@@ -115,32 +115,18 @@ def parse_auth_file(root: Any) -> dict[str, Any] | None:
     return stored_credential(root)
 
 
-def https_origin(raw: Any) -> str | None:
-    """An https origin with no path, query, or credentials; plain HTTP is refused everywhere."""
-    if not isinstance(raw, str):
-        return None
-    value = raw.strip().rstrip("/")
-    try:
-        parts = urlsplit(value)
-    except ValueError:
-        return None
-    if parts.scheme.lower() != "https" or not parts.hostname or parts.username or parts.password:
-        return None
-    if parts.path or parts.query or parts.fragment:
-        return None
-    return value
-
-
 def trusted(origin: str) -> bool:
     host = (urlsplit(origin).hostname or "").lower()
     return host == TRUSTED_HOST or host.endswith("." + TRUSTED_HOST)
 
 
-def portal_url(ctx: Context, stored: str | None) -> str:
-    override = https_origin(ctx.setting("baseUrl", ("NOUS_PORTAL_BASE_URL", "HERMES_PORTAL_BASE_URL")))
-    if override:
-        return override
-    stored_origin = https_origin(stored)
+def portal_url(ctx: Context, stored: str | None) -> str | None:
+    """The portal to send the token to; None when an override is set but is
+    not an HTTPS origin, so the caller fails instead of using the default."""
+    override = ctx.setting("baseUrl", ("NOUS_PORTAL_BASE_URL", "HERMES_PORTAL_BASE_URL"))
+    if override is not None and str(override).strip():
+        return endpoint_url(override, path=False)
+    stored_origin = endpoint_url(stored, path=False)
     if stored_origin and trusted(stored_origin):
         return stored_origin
     return DEFAULT_PORTAL
@@ -150,8 +136,8 @@ def expired(expires: datetime | None, now: datetime) -> bool:
     return expires is not None and expires - now <= EXPIRY_SKEW
 
 
-def credential(ctx: Context) -> tuple[str, str] | dict[str, Any] | None:
-    """(token, portal), or a record explaining an expired login, or None."""
+def credential(ctx: Context) -> tuple[str, str | None] | dict[str, Any] | None:
+    """(token, portal; None for a refused override), or a record explaining an expired login, or None."""
     now = ctx.now()
     token = ctx.secret("accessToken", env=("NOUS_PORTAL_ACCESS_TOKEN",))
     if token:
@@ -296,6 +282,8 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     if resolved is None or isinstance(resolved, dict):
         return resolved
     token, portal = resolved
+    if portal is None:
+        return error("The Nous Portal base URL must be an https:// origin with no path")
     response = ctx.get(f"{portal}/api/oauth/account", bearer=token, timeout=15)
     if response.status == 401:
         return unauthenticated("Nous Portal rejected the access token; run `hermes` to renew it")
