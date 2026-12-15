@@ -265,6 +265,9 @@ def cached_spend(ctx: Context, key: str) -> float | None:
         stamp = datetime.fromisoformat(str(data.get("fetchedAt")))
     except ValueError:
         return None
+    if stamp.tzinfo is None:
+        # A cache written without a zone is read as UTC, not as a crash.
+        stamp = stamp.replace(tzinfo=timezone.utc)
     age = (ctx.now() - stamp).total_seconds()
     return amount if amount is not None and 0 <= age < CACHE_SECONDS else None
 
@@ -320,6 +323,9 @@ def monthly_spend(ctx: Context, creds: dict[str, str], region: str) -> tuple[flo
         if next_token in seen:
             return None, error("Cost Explorer repeated a page token")
         seen.add(next_token)
+        # Every page is a billed request; stop rather than page on and on.
+        if len(seen) >= MAX_PAGES:
+            return None, error("Cost Explorer returned too many pages")
         page_token = next_token
     store_spend(ctx, key, total)
     return total, None

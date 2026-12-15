@@ -123,6 +123,34 @@ class BedrockTest(ProviderTestCase):
         self.assertTrue(record["detail"].startswith("$42.00 this month"))
         self.assertEqual(json.loads(self.transport.requests[1]["body"])["NextPageToken"], "page-2")
 
+    def test_endless_pages_stop(self):
+        # Each Cost Explorer page is billed: a token that never ends stops.
+        counter = iter(range(1000))
+        ctx = self.context(config=KEYS, routes=self.routes())
+        send = ctx._transport
+
+        def answer(method, url, headers, body, timeout):
+            if url.startswith("https://ce."):
+                page = fixture("bedrock/cost.json")
+                page["NextPageToken"] = f"page-{next(counter)}"
+                self.transport.routes[CE] = page
+            return send(method, url, headers, body, timeout)
+
+        ctx._transport = answer
+        record = self.fetch(ctx)
+        self.assertEqual(record["state"], "error")
+        calls = [i for i in range(len(self.transport.requests)) if self.transport.requests[i]["url"].startswith("https://ce.")]
+        self.assertLessEqual(len(calls), 20)
+
+    def test_a_cache_stamp_without_a_zone_is_read_as_utc(self):
+        ctx = self.context(config=KEYS, routes=self.routes())
+        self.fetch(ctx)
+        path = ctx.cache_home / "limit-widget" / "bedrock-spend.json"
+        cached = json.loads(path.read_text())
+        cached["fetchedAt"] = ctx.now().replace(tzinfo=None).isoformat()
+        path.write_text(json.dumps(cached))
+        self.assertTrue(self.fetch(ctx)["detail"].startswith("$40.25 this month"))
+
     def test_data_unavailable(self):
         cost = (400, {"__type": "com.amazonaws.ce#DataUnavailableException", "message": "Data is not ready"})
         record = self.fetch(self.context(config=KEYS, routes=self.routes(cost=cost)))
