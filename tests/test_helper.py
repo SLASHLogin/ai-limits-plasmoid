@@ -13,6 +13,38 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 HELPER = Path(os.environ.get("LIMIT_WIDGET_HELPER", ROOT / "package/contents/tools/limit-widget-helper"))
 CLAUDE_BRIDGE = ROOT / "helper/limit-widget-claude-statusline"
+PROVIDER_MODULES = ROOT / "package/contents/tools/providers"
+# The only variables a test run inherits. Everything else — API keys,
+# tokens, CLAUDE_CONFIG_DIR, CODEX_HOME — could reach a real account.
+# PYTHONPATH carries run-offline.sh's network guard into the subprocess.
+INHERITED = ("PATH", "PYTHONPATH", "LANG", "LC_ALL", "LC_CTYPE", "TZ")
+
+
+def isolated_env(root):
+    """An environment for one collector run that can reach no real account,
+    status page or module provider, and writes only under root.
+
+    root becomes HOME, with the XDG directories beneath it. The module
+    directory holds the SDK alone, so no provider module loads: these tests
+    cover the native collectors, and tests/providers/ covers the modules.
+    """
+    root = Path(root)
+    modules = root / "modules"
+    modules.mkdir(exist_ok=True)
+    for support in PROVIDER_MODULES.glob("_*.py"):  # __init__, _sdk, _cookies
+        (modules / support.name).symlink_to(support)
+    env = {key: os.environ[key] for key in INHERITED if key in os.environ}
+    env.update({
+        "HOME": str(root),
+        "XDG_CONFIG_HOME": str(root / "config"),
+        "XDG_DATA_HOME": str(root / "data"),
+        "XDG_STATE_HOME": str(root / "state"),
+        "XDG_CACHE_HOME": str(root / "cache"),
+        "LIMIT_WIDGET_PROVIDERS_DIR": str(modules),
+        "LIMIT_WIDGET_NO_STATUS": "1",
+        "LIMIT_WIDGET_NO_HISTORY": "1",
+    })
+    return env
 
 
 class HelperTest(unittest.TestCase):
@@ -24,8 +56,7 @@ class HelperTest(unittest.TestCase):
             for name, payload in (config_files or {}).items():
                 (config_dir / name).write_text(json.dumps(payload), encoding="utf-8")
 
-            env = os.environ.copy()
-            env["XDG_CONFIG_HOME"] = str(config_home)
+            env = isolated_env(temp)
             env["LIMIT_WIDGET_DISABLE_AUTO"] = "1"
             completed = subprocess.run(
                 [str(HELPER), "--json"],
@@ -151,14 +182,10 @@ class HelperTest(unittest.TestCase):
                 }
             }
             (config_dir / "claude-limits.json").write_text(json.dumps(cache), encoding="utf-8")
-            env = os.environ.copy()
             # No Claude login is reachable, so the helper must fall back to the
             # cache instead of contacting the usage endpoint.
-            env.pop("CLAUDE_CODE_OAUTH_TOKEN", None)
-            env.pop("CLAUDE_CONFIG_DIR", None)
+            env = isolated_env(home)
             env.update({
-                "HOME": str(home),
-                "XDG_CONFIG_HOME": str(config_home),
                 "CODEX_HOME": str(home / "codex"),
                 "PATH": "",
             })
@@ -183,12 +210,8 @@ class HelperTest(unittest.TestCase):
             home = Path(temp)
             config_home = home / "config"
             (config_home / "limit-widget").mkdir(parents=True)
-            env = os.environ.copy()
-            env.pop("CLAUDE_CODE_OAUTH_TOKEN", None)
-            env.pop("CLAUDE_CONFIG_DIR", None)
+            env = isolated_env(home)
             env.update({
-                "HOME": str(home),
-                "XDG_CONFIG_HOME": str(config_home),
                 "CODEX_HOME": str(home / "codex"),
                 "PATH": "",
             })
@@ -209,8 +232,7 @@ class ClaudeBridgeTest(unittest.TestCase):
     def test_used_percentage_is_inverted_to_remaining(self):
         with tempfile.TemporaryDirectory() as temp:
             config_home = Path(temp) / "config"
-            env = os.environ.copy()
-            env["XDG_CONFIG_HOME"] = str(config_home)
+            env = isolated_env(temp)
             payload = {
                 "rate_limits": {
                     "five_hour": {"used_percentage": 20, "resets_at": 1782600000},
