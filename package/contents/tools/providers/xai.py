@@ -17,8 +17,7 @@ from datetime import timedelta
 from typing import Any
 from urllib.parse import quote
 
-from ._b4a import usd
-from ._sdk import Context, balance, dig, error, failure, num, ok, unauthenticated
+from ._sdk import Context, balance, dig, error, failure, money, num, ok, unauthenticated
 
 SPEC = {
     "id": "xai",
@@ -121,7 +120,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     spend = thirty_day_spend(ctx, root, key)
     if isinstance(spend, dict):
         return spend
-    detail = f"{usd(spend)} last 30 days" if spend is not None else None
+    detail = f"{money(spend)} last 30 days" if spend is not None else None
     return ok(
         balances=[
             balance("prepaid", "Prepaid", posted, "USD"),

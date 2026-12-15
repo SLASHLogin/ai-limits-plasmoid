@@ -13,8 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b3 import usd
-from ._sdk import Context, endpoint_url, error, num, ok
+from ._sdk import Context, endpoint_url, error, money, num, ok
 
 SPEC = {
     "id": "wayfinder",
@@ -78,6 +77,6 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
         saved, share = num(savings.get("saved")) or 0, num(savings.get("saved_pct")) or 0
         if saved > 0:
             # Unpriced gateways report savings in relative units, never dollars.
-            amount = ("<$0.01" if saved < 0.01 else usd(saved)) + " " if savings.get("priced") is True else ""
+            amount = ("<$0.01" if saved < 0.01 else money(saved)) + " " if savings.get("priced") is True else ""
             parts.append(f"saved {amount}({percent(share)})" if amount else f"saved {percent(share)}")
     return ok(detail=" · ".join(parts), source_url=f"{base}/router")

@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._c2 import is_html, session_expired, usd, web_failure
-from ._sdk import Context, balance, error, ok
+from ._c2 import is_html, session_expired, web_failure
+from ._sdk import Context, balance, error, money, ok
 
 SPEC = {
     "id": "parallel",
@@ -52,5 +52,5 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     if not isinstance(data, dict) or not finite(data.get("balance")):
         return error("Parallel billing response format changed")
     pending = data.get("pendingDebitBalanceCents")
-    detail = f"{usd(pending / 100)} pending debit" if finite(pending) and pending != 0 else None
+    detail = f"{money(pending / 100)} pending debit" if finite(pending) and pending != 0 else None
     return ok(balances=[balance("balance", "Balance", data["balance"] / 100, "USD")], detail=detail)

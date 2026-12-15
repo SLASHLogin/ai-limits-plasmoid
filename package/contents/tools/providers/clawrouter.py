@@ -12,8 +12,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._b3 import usd
-from ._sdk import Context, dig, endpoint_url, error, failure, ok, unauthenticated, window
+from ._sdk import Context, dig, endpoint_url, error, failure, money, ok, unauthenticated, window
 
 SPEC = {
     "id": "clawrouter",
@@ -86,5 +85,5 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     if isinstance(requests, int) and not isinstance(requests, bool):
         parts.append(f"{requests:,} requests")
     if month is None and cost is not None:
-        parts.append(f"{usd(cost)} this month")
+        parts.append(f"{money(cost)} this month")
     return ok([month], detail=" · ".join(parts) or None)

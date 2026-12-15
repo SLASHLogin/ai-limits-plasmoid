@@ -19,6 +19,7 @@ from ._sdk import (
     balance,
     error,
     failure,
+    money,
     num,
     ok,
     period_label,
@@ -87,7 +88,7 @@ def parse_balance(data: Any) -> dict[str, Any]:
             left = num(included.get("balance_usd"), allow_negative=True)
             if allowance is not None and left is not None:
                 used = max(0.0, allowance - left)
-                detail = f"${used:.2f} used this month"
+                detail = f"{money(used)} used this month"
                 period = included.get("period")
                 reset = period.get("until") if isinstance(period, dict) else None
                 windows.append(window("month", "Month", used=used, limit=allowance, reset_at=reset, currency="USD"))
@@ -223,7 +224,7 @@ def parse_settings(html: str) -> dict[str, Any]:
 
     parts = [part for part in (parse_plan(html),) if part]
     if "used" in wallet:
-        parts.append(f"${wallet['used']:.2f} used this month")
+        parts.append(f"{money(wallet['used'])} used this month")
     credits = balance("credits", "Credits", wallet["balance"], "USD") if "balance" in wallet else None
     return ok(windows, balances=[credits], detail=" · ".join(parts) or None)
 

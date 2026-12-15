@@ -18,8 +18,7 @@ import json
 import re
 from typing import Any
 
-from ._b4a import epoch, month_start, usd
-from ._sdk import Context, balance, dig, error, failure, forbidden, num, ok, unauthenticated, window
+from ._sdk import Context, balance, dig, error, failure, forbidden, money, month_start, num, ok, unauthenticated, window
 
 SPEC = {
     "id": "huggingface",
@@ -153,7 +152,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     response = ctx.get(
         f"{BASE}/api/settings/billing/usage-v2",
         bearer=key,
-        params={"startDate": epoch(month_start(now)), "endDate": epoch(now)},
+        params={"startDate": int(month_start(now).timestamp()), "endDate": int(now.timestamp())},
         timeout=15,
     )
     if response.status == 401 and not response.error:
@@ -172,7 +171,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
 
     spend_window = window("spend", "Month", used=billable, limit=limit, currency="USD") if limit > 0 else None
     wallet, plan = credits(ctx, key)
-    detail = f"{usd(billable)} this month"
+    detail = f"{money(billable)} this month"
     if plan:
         detail = f"{plan} · {detail}"
     return ok(

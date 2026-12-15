@@ -16,8 +16,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from ._b3 import usd
-from ._sdk import Context, balance, dig, error, failure, num, ok, window
+from ._sdk import Context, balance, dig, error, failure, money, num, ok, window
 
 SPEC = {
     "id": "vercel",
@@ -46,7 +45,7 @@ def team_credits(ctx: Context, key: str) -> dict[str, Any]:
     if not all(isinstance(value, str) and MONEY.match(value) for value in amounts):
         return error("Vercel AI Gateway answered with an unrecognized credit balance")
     left, spent = float(amounts[0]), float(amounts[1])
-    return ok(balances=[balance("credits", "Credits", left, "USD")], detail=f"{usd(spent)} spent in total")
+    return ok(balances=[balance("credits", "Credits", left, "USD")], detail=f"{money(spent)} spent in total")
 
 
 def next_reset(period: str, now: datetime) -> str | None:

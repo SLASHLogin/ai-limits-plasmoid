@@ -13,8 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b2 import money
-from ._sdk import Context, balance, dig, error, failure, num, ok, window
+from ._sdk import Context, balance, dig, error, failure, money, num, ok, window
 
 SPEC = {
     "id": "deepinfra",

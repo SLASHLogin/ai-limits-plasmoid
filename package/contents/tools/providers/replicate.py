@@ -17,8 +17,8 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
-from ._c2 import session_expired, usd, web_failure
-from ._sdk import Context, balance, error, iso, ok
+from ._c2 import session_expired, web_failure
+from ._sdk import Context, balance, error, iso, money, ok
 
 SPEC = {
     "id": "replicate",
@@ -44,7 +44,7 @@ MONEY = re.compile(r"^\d+(?:\.\d+)?$")
 MAX_NODES = 4000
 
 
-def money(value: Any) -> float | None:
+def dollars(value: Any) -> float | None:
     if not isinstance(value, str) or not MONEY.match(value.strip()):
         return None
     return float(value.strip())
@@ -126,12 +126,12 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     invoice = current_invoice(invoices, ctx.now())
     if invoice is None:
         return error("Replicate billing response format changed: no current monthly invoice")
-    spent = money(invoice.get("total_cost_before_adjustments"))
+    spent = dollars(invoice.get("total_cost_before_adjustments"))
     if spent is None:
         return error("Replicate billing response format changed: invalid monthly cost")
 
     credit = None
     credit_response = ctx.get(f"{base}/unused-credit", headers={"Cookie": cookie}, timeout=2)
     if credit_response.ok and isinstance(credit_response.data, dict):
-        credit = balance("credit", "Credits", money(credit_response.data.get("unused_credit")), "USD")
-    return ok(balances=[credit], detail=f"{usd(spent)} this month")
+        credit = balance("credit", "Credits", dollars(credit_response.data.get("unused_credit")), "USD")
+    return ok(balances=[credit], detail=f"{money(spent)} this month")

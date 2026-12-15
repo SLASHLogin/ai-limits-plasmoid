@@ -12,8 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b2 import money
-from ._sdk import Context, balance, dig, error, failure, num, ok, unauthenticated
+from ._sdk import Context, balance, dig, error, failure, money, num, ok, unauthenticated
 
 SPEC = {
     "id": "abliteration",

@@ -42,6 +42,14 @@ class ValuesTest(unittest.TestCase):
         self.assertEqual(sdk.period_label(None, "Session"), "Session")
 
 
+class MoneyTest(unittest.TestCase):
+    def test_formats(self):
+        self.assertEqual(sdk.money(1234.5), "$1,234.50")
+        self.assertEqual(sdk.money(-5), "-$5.00")
+        self.assertEqual(sdk.money(3, "eur"), "€3.00")
+        self.assertEqual(sdk.money(-12, "CHF"), "-12.00 CHF")
+
+
 class RecordsTest(unittest.TestCase):
     def test_percent_window(self):
         item = sdk.window("five_hour", "5h", remaining_percent=40, reset_at=1764547200)

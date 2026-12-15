@@ -14,8 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b2 import amount
-from ._sdk import Context, balance, error, failure, ok, unauthenticated, window
+from ._sdk import Context, balance, error, failure, num, ok, unauthenticated, window
 
 SPEC = {
     "id": "venice",
@@ -42,7 +41,7 @@ class ParseError(Exception):
 def optional(value: Any) -> float | int | None:
     if value is None or value == "":
         return None
-    number = amount(value)
+    number = num(value, allow_negative=True)
     if number is None:
         raise ParseError
     return number
@@ -53,8 +52,8 @@ def key_balance(data: Any) -> dict[str, Any]:
     if not isinstance(data, dict) or not isinstance(data.get("balances"), dict):
         raise ParseError
     balances = data["balances"]
-    diem = amount(balances.get("DIEM"))
-    usd = amount(balances.get("USD"))
+    diem = num(balances.get("DIEM"), allow_negative=True)
+    usd = num(balances.get("USD"), allow_negative=True)
     currency = "DIEM" if diem is not None and diem > 0 else "USD" if usd is not None else None
     return {
         "canConsume": data.get("accessPermitted"),

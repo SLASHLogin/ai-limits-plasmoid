@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._sdk import Context, dig, endpoint_url, error, failure, num, ok, unauthenticated, window
+from ._sdk import Context, dig, endpoint_url, error, failure, money, num, ok, unauthenticated, window
 
 SPEC = {
     "id": "zed",
@@ -152,7 +152,7 @@ def fetch_web(ctx: Context, cookie: str) -> dict[str, Any]:
     if spent is not None and cap is not None and cap > 0:
         spend_window = window("spend", "Spend", used=spent / 100, limit=cap / 100, currency="USD")
     elif spent is not None:
-        parts.append(f"${spent / 100:.2f} spent")
+        parts.append(f"{money(spent / 100)} spent")
     if unlimited:
         parts.append("unlimited predictions")
     return ok([predictions, spend_window], detail=" · ".join(part for part in parts if part) or None)

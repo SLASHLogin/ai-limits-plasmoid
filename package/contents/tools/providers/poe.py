@@ -12,8 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b2 import amount
-from ._sdk import Context, balance, error, failure, ok, unauthenticated
+from ._sdk import Context, balance, error, failure, num, ok, unauthenticated
 
 SPEC = {
     "id": "poe",
@@ -45,7 +44,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     if not isinstance(payload, dict):
         return error("Poe answered with an unrecognised balance")
     raw = payload.get("current_point_balance")
-    points = amount(raw) if isinstance(raw, (int, float, str)) else None
+    points = num(raw, allow_negative=True) if isinstance(raw, (int, float, str)) else None
     if raw is not None and points is None:
         return error("Poe answered with an unrecognised balance")
     return ok(balances=[balance("points", "Points", points, unit="points")])

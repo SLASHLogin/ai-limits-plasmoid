@@ -15,8 +15,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._c2 import BROWSER_UA, session_expired, usd, web_failure
-from ._sdk import Context, balance, error, ok
+from ._c2 import BROWSER_UA, session_expired, web_failure
+from ._sdk import Context, balance, error, money, ok
 
 SPEC = {
     "id": "typesafe",
@@ -81,6 +81,6 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
         return error(FAILURE)
 
     cycle = billing.get("cycleLabel").strip() if isinstance(billing.get("cycleLabel"), str) else ""
-    spend = f"{usd(spent)} spent ({cycle})" if cycle else f"{usd(spent)} spent"
+    spend = f"{money(spent)} spent ({cycle})" if cycle else f"{money(spent)} spent"
     plan = plan_label(billing.get("plan"))
     return ok(balances=[balance("balance", "Balance", left, "USD")], detail=f"{plan} · {spend}" if plan else spend)

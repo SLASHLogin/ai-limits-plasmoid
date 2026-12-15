@@ -12,8 +12,19 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b2 import title_case
-from ._sdk import Context, dig, endpoint_setting, error, failure, forbidden, ok, split_query, unauthenticated, window
+from ._sdk import (
+    Context,
+    dig,
+    endpoint_setting,
+    error,
+    failure,
+    forbidden,
+    ok,
+    split_query,
+    title_case,
+    unauthenticated,
+    window,
+)
 
 SPEC = {
     "id": "elevenlabs",

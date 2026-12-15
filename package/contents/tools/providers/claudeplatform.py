@@ -21,7 +21,7 @@ from datetime import datetime
 from typing import Any
 
 from ._c2 import session_expired, web_failure
-from ._sdk import Context, Response, balance, error, forbidden, iso, ok, window
+from ._sdk import Context, Response, balance, error, forbidden, iso, money, ok, window
 
 SPEC = {
     "id": "claudeplatform",
@@ -175,5 +175,5 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
             amount = -1
         if amount >= 0:
             value = amount / scale
-            detail = f"${value:,.2f} this month" if currency == "USD" else f"{value:,.2f} {currency} this month"
+            detail = f"{money(value, currency)} this month"
     return ok(windows, balances=[balance("credits", "Credits", total, currency)], detail=detail or "Spend unavailable")

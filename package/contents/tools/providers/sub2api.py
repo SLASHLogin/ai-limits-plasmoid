@@ -14,8 +14,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._b3 import usd
-from ._sdk import Context, balance, dig, endpoint_url, error, failure, num, ok, unauthenticated, window
+from ._sdk import Context, balance, dig, endpoint_url, error, failure, money, num, ok, unauthenticated, window
 
 SPEC = {
     "id": "sub2api",
@@ -101,5 +100,5 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
         parts.append(data["planName"].strip())
     today = num(dig(data, "usage", "today", "actual_cost"))
     if today is not None:
-        parts.append(f"{usd(today)} today")
+        parts.append(f"{money(today)} today")
     return ok(windows, balances=[wallet], detail=" · ".join(parts) or None, source_url=base)

@@ -13,9 +13,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b2 import amount, money
 from ._opencode import stored_key
-from ._sdk import Context, balance, dig, error, failure, ok, unauthenticated
+from ._sdk import Context, balance, dig, error, failure, money, num, ok, unauthenticated
 
 SPEC = {
     "id": "deepseek",
@@ -65,7 +64,7 @@ def parse_api(payload: Any) -> tuple[list[dict[str, Any]], bool | None]:
         raise ParseError
     balances = []
     for info in infos:
-        values = [amount(dig(info, field)) for field in ("total_balance", "granted_balance", "topped_up_balance")]
+        values = [num(dig(info, field), allow_negative=True) for field in ("total_balance", "granted_balance", "topped_up_balance")]
         currency = dig(info, "currency")
         if any(value is None for value in values) or not isinstance(currency, str):
             raise ParseError
@@ -90,7 +89,7 @@ def parse_platform(payload: Any) -> list[dict[str, Any]] | dict[str, Any]:
         if not isinstance(wallets, list):
             raise ParseError
         for wallet in wallets:
-            value = amount(dig(wallet, "balance"))
+            value = num(dig(wallet, "balance"), allow_negative=True)
             currency = dig(wallet, "currency")
             if value is None or not isinstance(currency, str):
                 raise ParseError

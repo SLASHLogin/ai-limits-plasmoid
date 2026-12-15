@@ -41,7 +41,3 @@ def web_failure(response: Response, name: str, *, expired: Sequence[int] = (401,
 def is_html(response: Response) -> bool:
     content_type = (response.header("Content-Type") or "").lower()
     return "text/html" in content_type or response.text.lstrip().startswith("<")
-
-
-def usd(amount: float) -> str:
-    return f"-${-amount:,.2f}" if amount < 0 else f"${amount:,.2f}"

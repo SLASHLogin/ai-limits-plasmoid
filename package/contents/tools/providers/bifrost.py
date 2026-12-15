@@ -15,8 +15,7 @@ import re
 from datetime import datetime, timedelta
 from typing import Any
 
-from ._b3 import usd
-from ._sdk import Context, endpoint_url, error, failure, forbidden, iso, num, ok, period_label, window
+from ._sdk import Context, endpoint_url, error, failure, forbidden, iso, money, num, ok, period_label, window
 
 SPEC = {
     "id": "bifrost",
@@ -149,5 +148,5 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
         notes.append("Key inactive")
     first = next((item for item in budgets if item[1] == ""), None)
     if first and first[6] <= 0 and first[7] > 0:
-        notes.append(f"{usd(first[7])} spent")
+        notes.append(f"{money(first[7])} spent")
     return ok(windows, detail=" · ".join(notes) or None, source_url=base)

@@ -14,7 +14,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from ._sdk import Context, error, failure, iso, ok, window
+from ._sdk import Context, error, failure, iso, money, ok, window
 
 SPEC = {
     "id": "futureagi",
@@ -82,5 +82,5 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
         parts.append(plan.strip())
     cost = _amount(data.get("total_estimated_cost"))
     if cost is not None:
-        parts.append(f"${cost:,.2f} estimated")
+        parts.append(f"{money(cost)} estimated")
     return ok(windows, detail=" · ".join(parts) or None)

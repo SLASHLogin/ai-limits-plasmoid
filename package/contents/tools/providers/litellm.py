@@ -14,8 +14,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._b3 import usd
-from ._sdk import Context, dig, endpoint_url, error, failure, num, ok, period_label, strip_v1, window
+from ._sdk import Context, dig, endpoint_url, error, failure, money, num, ok, period_label, strip_v1, window
 
 SPEC = {
     "id": "litellm",
@@ -88,7 +87,7 @@ def spend_report(ctx: Context, base: str, token: str) -> dict[str, Any]:
         if cost is None:
             return error("LiteLLM spend report has an invalid total_cost")
         total += cost
-    return ok(detail=f"{usd(total)} {scope} spend this month")
+    return ok(detail=f"{money(total)} {scope} spend this month")
 
 
 def fetch(ctx: Context) -> dict[str, Any] | None:
@@ -149,7 +148,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
 
     detail = None
     if personal is None and team is None and spend is not None:
-        detail = f"{usd(spend)} spent"
+        detail = f"{money(spend)} spent"
     return ok([personal, team], detail=detail, source_url=f"{base}/ui")
 
 

@@ -16,7 +16,7 @@ import math
 import re
 from typing import Any
 
-from ._sdk import Context, balance, error, failure, forbidden, ok
+from ._sdk import Context, balance, error, failure, forbidden, money, ok
 
 SPEC = {
     "id": "flora",
@@ -42,10 +42,6 @@ UNAVAILABLE = {
 
 def _finite(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
-
-
-def _money(value: float, currency: str) -> str:
-    return f"${value:,.2f}" if currency == "USD" else f"{value:,.2f} {currency}"
 
 
 def fetch(ctx: Context) -> dict[str, Any] | None:
@@ -83,7 +79,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     if spend and spend.get("status") == "available":
         if not _finite(spend.get("total_cost")):
             return error(UNRECOGNIZED)
-        detail = f"{_money(spend['total_cost'], currency)} this month"
+        detail = f"{money(spend['total_cost'], currency)} this month"
     elif spend and spend.get("status") == "unavailable":
         detail = "Spend: " + UNAVAILABLE.get(spend.get("reason"), "not reported")
     return ok(balances=[available], detail=detail)

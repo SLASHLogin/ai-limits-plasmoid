@@ -16,8 +16,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._c2 import usd, web_failure
-from ._sdk import Context, Response, balance, cookie_pairs, error, ok, unauthenticated
+from ._c2 import web_failure
+from ._sdk import Context, Response, balance, cookie_pairs, error, money, ok, unauthenticated
 
 SPEC = {
     "id": "lithosai",
@@ -116,7 +116,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     try:
         if spend.status != 200 or spend.error:
             raise Invalid("spend")
-        notes.append(f"{usd(month_spend(spend.data, start, end) / 1e9)} this month")
+        notes.append(f"{money(month_spend(spend.data, start, end) / 1e9)} this month")
     except Invalid:
         notes.append("Spend unavailable")
     return ok(balances=[balance("balance", "Balance", left, "USD")], detail=" · ".join(notes))

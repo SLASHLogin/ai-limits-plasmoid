@@ -14,8 +14,7 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
-from ._b4a import month_start, usd
-from ._sdk import Context, error, failure, forbidden, iso, num, ok, unauthenticated
+from ._sdk import Context, error, failure, forbidden, iso, money, month_start, num, ok, unauthenticated
 
 SPEC = {
     "id": "exa",
@@ -72,4 +71,4 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     if (isinstance(cost, bool) or not isinstance(cost, (int, float)) or num(cost) is None
             or not same_moment(period.get("start"), start) or not same_moment(period.get("end"), end)):
         return error("Exa returned an unrecognized API key usage response")
-    return ok(detail=f"{usd(cost)} this month")
+    return ok(detail=f"{money(cost)} this month")

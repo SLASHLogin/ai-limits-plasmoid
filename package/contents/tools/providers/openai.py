@@ -15,8 +15,22 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from ._b4a import epoch, month_start, usd
-from ._sdk import Context, Response, balance, dig, error, failure, forbidden, iso, num, ok, unauthenticated, window
+from ._sdk import (
+    Context,
+    Response,
+    balance,
+    dig,
+    error,
+    failure,
+    forbidden,
+    iso,
+    money,
+    month_start,
+    num,
+    ok,
+    unauthenticated,
+    window,
+)
 
 SPEC = {
     "id": "openai",
@@ -40,7 +54,7 @@ MAX_PAGES = 10
 def month_spend(ctx: Context, key: str, project: str | None) -> tuple[float, None] | tuple[None, Response]:
     """The month's summed cost buckets, or the response that stopped the read."""
     params: dict[str, Any] = {
-        "start_time": epoch(month_start(ctx.now())),
+        "start_time": int(month_start(ctx.now()).timestamp()),
         "bucket_width": "1d",
         "limit": 31,
     }
@@ -94,7 +108,7 @@ def credit_grants(ctx: Context, key: str) -> dict[str, Any]:
     reset = expiries[0] if expiries else None
     if granted > 0:
         return ok([window("credits", "Credits", used=used, limit=granted, reset_at=reset, currency="USD")],
-                  detail=f"{usd(max(0.0, available))} available")
+                  detail=f"{money(max(0.0, available))} available")
     return ok(balances=[balance("credits", "Credits", available, "USD")])
 
 
@@ -112,7 +126,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     spend, stopped = month_spend(ctx, key, project)
     if spend is not None:
         scope = f" · {project}" if project else ""
-        return ok(detail=f"{usd(max(0.0, spend))} this month{scope}")
+        return ok(detail=f"{money(max(0.0, spend))} this month{scope}")
 
     if allow_fallback:
         fallback = credit_grants(ctx, key)

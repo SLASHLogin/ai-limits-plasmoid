@@ -14,8 +14,19 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
-from ._b4a import next_month_start, usd
-from ._sdk import Context, Response, balance, error, failure, forbidden, ok, unauthenticated, window
+from ._sdk import (
+    Context,
+    Response,
+    balance,
+    error,
+    failure,
+    forbidden,
+    money,
+    next_month_start,
+    ok,
+    unauthenticated,
+    window,
+)
 
 SPEC = {
     "id": "soniox",
@@ -43,7 +54,7 @@ class Stop(Exception):
         self.record = record
 
 
-def money(value: Any, signed: bool = False) -> float | None:
+def dollars(value: Any, signed: bool = False) -> float | None:
     if not isinstance(value, str) or not MONEY.match(value.strip()):
         return None
     amount = float(value)
@@ -72,10 +83,10 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
         monthly = get(ctx, "usage/monthly", key)
     except Stop as stop:
         return stop.record
-    available = money(billing.get("available_balance_usd"), signed=True)
+    available = dollars(billing.get("available_balance_usd"), signed=True)
     invoice = billing.get("invoice_billing_enabled")
-    used = money(monthly.get("usage_usd"))
-    budget = money(monthly.get("monthly_budget_usd"))
+    used = dollars(monthly.get("usage_usd"))
+    budget = dollars(monthly.get("monthly_budget_usd"))
     month = MONTH.match(monthly.get("month")) if isinstance(monthly.get("month"), str) else None
     if available is None or not isinstance(invoice, bool) or used is None or budget is None or month is None:
         return error("Soniox returned invalid billing data")
@@ -85,4 +96,4 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     if budget > 0:
         budget_window = window("budget", "Month", used=used, limit=budget, reset_at=reset.isoformat(), currency="USD")
     prepaid = None if invoice else balance("prepaid", "Prepaid", available, "USD")
-    return ok([budget_window], balances=[prepaid], detail=f"{usd(used)} this month")
+    return ok([budget_window], balances=[prepaid], detail=f"{money(used)} this month")

@@ -15,8 +15,7 @@ from datetime import timedelta
 from typing import Any
 from urllib.parse import quote
 
-from ._b4a import usd
-from ._sdk import Context, Response, dig, error, failure, num, ok, unauthenticated
+from ._sdk import Context, Response, dig, error, failure, money, num, ok, unauthenticated
 
 SPEC = {
     "id": "fireworks",
@@ -124,7 +123,7 @@ def summary(ctx: Context, key: str, slug: str) -> tuple[float, str | None] | Non
 def spend_detail(total: float, currency: str | None) -> str:
     if currency is None:
         return "No spend in the last 30 days"
-    amount = usd(total) if currency.upper() == "USD" else f"{total:,.2f} {currency.upper()}"
+    amount = money(total, currency)
     return f"{amount} last 30 days"
 
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._sdk import Context, balance, dig, error, failure, ok, window
+from ._sdk import Context, balance, dig, error, failure, money, ok, window
 
 SPEC = {
     "id": "morse",
@@ -71,7 +71,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
             label = RESETS.get(reset, "Key") if isinstance(reset, str) else "Key"
             limit_window = window("key", label, used=spent, remaining=remaining, limit=limit, reset_at=resets_at, currency="USD")
             if limit_window is None:
-                return ok(detail=f"${remaining:,.2f} left of a ${limit:,.2f} key limit")
+                return ok(detail=f"{money(remaining)} left of a {money(limit)} key limit")
         elif prepaid is None:
             raise _Unrecognized
     except _Unrecognized:

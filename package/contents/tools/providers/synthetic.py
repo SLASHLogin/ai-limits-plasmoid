@@ -14,8 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b2 import amount, money
-from ._sdk import Context, dig, error, failure, iso, ok, period_label, window
+from ._sdk import Context, dig, error, failure, iso, money, num, ok, period_label, window
 
 SPEC = {
     "id": "synthetic",
@@ -59,7 +58,7 @@ UNITS = {
 
 
 def number(value: Any) -> float | int | None:
-    return amount(value) if isinstance(value, (int, float, str)) else None
+    return num(value, allow_negative=True) if isinstance(value, (int, float, str)) else None
 
 
 def first_number(payload: dict[str, Any], keys: tuple[str, ...]) -> float | int | None:

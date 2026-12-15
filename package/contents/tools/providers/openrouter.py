@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from ._opencode import stored_key
-from ._sdk import Context, balance, dig, endpoint_setting, error, failure, num, ok, window
+from ._sdk import Context, balance, dig, endpoint_setting, error, failure, money, num, ok, window
 
 SPEC = {
     "id": "openrouter",
@@ -99,5 +99,5 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     detail = None
     monthly = num(key.get("usage_monthly"))
     if monthly is not None:
-        detail = f"${monthly:.2f} this month"
+        detail = f"{money(monthly)} this month"
     return ok([key_window(key, ctx.now())], balances=[credits], detail=detail)

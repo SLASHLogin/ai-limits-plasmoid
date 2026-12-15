@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._sdk import Context, dig, error, failure, forbidden, num, ok, window
+from ._sdk import Context, dig, error, failure, forbidden, money, num, ok, window
 
 SPEC = {
     "id": "munito",
@@ -100,7 +100,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
         detail = "Spending stopped by a limit"
     elif not windows and periods:
         kind = "month" if "month" in periods else "day"
-        detail = f"${periods[kind]['spent']:,.2f} {'this month' if kind == 'month' else 'today'}"
+        detail = f"{money(periods[kind]['spent'])} {'this month' if kind == 'month' else 'today'}"
     else:
         detail = f"Tier {tier}" if tier else None
     return ok(windows, detail=detail)

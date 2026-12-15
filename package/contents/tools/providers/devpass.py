@@ -13,8 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b3 import usd
-from ._sdk import Context, dig, error, failure, forbidden, num, ok, window
+from ._sdk import Context, dig, error, failure, forbidden, money, num, ok, window
 
 SPEC = {
     "id": "devpass",
@@ -52,7 +51,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
         return error("DevPass answered with malformed amounts")
     key = window("key", "Key", used=key_used, limit=key_limit, currency="USD") if key_limit else None
     if plan == "none":
-        return ok([key], detail=f"Pay as you go · {usd(key_used)} key spend")
+        return ok([key], detail=f"Pay as you go · {money(key_used)} key spend")
 
     amounts = [num(data.get(name)) for name in ("devPlanCreditsUsed", "devPlanCreditsLimit",
                                                 "devPlanPremiumCreditsUsed", "devPlanPremiumWeeklyLimit")]

@@ -28,7 +28,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from ._sdk import Context, Response, dig, error, failure, num, ok, period_label, unauthenticated, window
+from ._sdk import Context, Response, dig, error, failure, money, num, ok, period_label, unauthenticated, window
 
 SPEC = {
     "id": "cursor",
@@ -333,7 +333,7 @@ def read_usage(ctx: Context, cookie: str, identity_user: str | None) -> dict[str
     if limit > 0:
         windows.append(window("on-demand", "On-demand", used=used, limit=limit, reset_at=spend_reset, currency="USD"))
     elif used > 0:
-        parts.append(f"${used:.2f} on-demand")
+        parts.append(f"{money(used)} on-demand")
     return ok(windows, detail=" · ".join(parts) or None)
 
 

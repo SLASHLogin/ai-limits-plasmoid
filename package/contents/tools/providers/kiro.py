@@ -19,7 +19,7 @@ import sqlite3
 from datetime import datetime
 from typing import Any
 
-from ._sdk import Context, dig, error, num, ok, unauthenticated, window
+from ._sdk import Context, dig, error, money, num, ok, unauthenticated, window
 
 SPEC = {
     "id": "kiro",
@@ -161,7 +161,7 @@ def parse_limits(data: Any) -> dict[str, Any]:
     charges = num(credit.get("overageCharges"))
     if charges:
         currency = credit.get("currency") if isinstance(credit.get("currency"), str) else "USD"
-        parts.append(f"${charges:.2f} overage" if currency == "USD" else f"{charges:.2f} {currency} overage")
+        parts.append(f"{money(charges, currency)} overage")
     return ok(windows, detail=" · ".join(parts))
 
 

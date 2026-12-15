@@ -28,6 +28,7 @@ from ._sdk import (
     cookie_pairs,
     error,
     iso,
+    money,
     num,
     ok,
     period_label,
@@ -542,7 +543,7 @@ def console_usage(ctx: Context, cookie: str, workspace: str) -> dict[str, Any]:
     except OpenCodeError:
         balance_usd = None
     return ok(balances=[balance("balance", "Balance", balance_usd, "USD")],
-              detail=f"${spent / USD_SCALE:.2f} last 30 days")
+              detail=f"{money(spent / USD_SCALE)} last 30 days")
 
 
 def legacy_usage(ctx: Context, cookie: str, workspace: str) -> dict[str, Any]:
@@ -570,7 +571,7 @@ def pay_as_you_go(billing: dict[str, Any]) -> dict[str, Any]:
     if limit:
         windows.append(window("month", "Month", used=billing["usage"], limit=limit, currency="USD"))
     else:
-        detail = f"${billing['usage']:.2f} this month"
+        detail = f"{money(billing['usage'])} this month"
     return ok(windows, balances=[balance("balance", "Balance", billing["balance"], "USD")], detail=detail)
 
 

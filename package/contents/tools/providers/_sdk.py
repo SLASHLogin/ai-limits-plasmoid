@@ -130,6 +130,39 @@ def iso(value: Any) -> str | None:
         return None
 
 
+CURRENCY_SYMBOLS = {"USD": "$", "EUR": "€", "CNY": "¥"}
+
+
+def money(amount: float, currency: str = "USD") -> str:
+    """An amount as the popup shows money: $1,234.50, -$5.00 for an
+    overdraft, 12.00 CHF for a currency without a symbol here."""
+    code = currency.upper()
+    symbol = CURRENCY_SYMBOLS.get(code)
+    if symbol:
+        sign = "-" if amount < 0 else ""
+        return f"{sign}{symbol}{abs(amount):,.2f}"
+    return f"{amount:,.2f} {code}"
+
+
+def title_case(text: str) -> str:
+    """"pay_as_you_go" → "Pay As You Go", for plan and method names."""
+    return " ".join(word[:1].upper() + word[1:].lower() for word in text.replace("_", " ").split())
+
+
+def month_start(now: datetime) -> datetime:
+    """Midnight UTC on the first day of now's calendar month."""
+    now = now.astimezone(timezone.utc)
+    return datetime(now.year, now.month, 1, tzinfo=timezone.utc)
+
+
+def next_month_start(now: datetime) -> datetime:
+    """Midnight UTC on the first day of the following calendar month."""
+    start = month_start(now)
+    if start.month == 12:
+        return start.replace(year=start.year + 1, month=1)
+    return start.replace(month=start.month + 1)
+
+
 def clamp_percent(value: Any) -> float | None:
     number = num(value, allow_negative=True)
     if number is None:
@@ -279,6 +312,11 @@ def forbidden(detail: str) -> dict[str, Any]:
 
 def rate_limited(detail: str = "Rate limited; try again later") -> dict[str, Any]:
     return {"state": "rateLimited", "detail": detail}
+
+
+def unknown(detail: str) -> dict[str, Any]:
+    """A read that worked but measured nothing to show, said in `detail`."""
+    return {"state": "unknown", "detail": detail}
 
 
 def error(detail: str) -> dict[str, Any]:

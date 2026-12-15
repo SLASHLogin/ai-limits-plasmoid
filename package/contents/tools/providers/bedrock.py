@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, Mapping
 from urllib.parse import parse_qsl, quote, urlsplit
 
-from ._sdk import Context, dig, error, failure, forbidden, num, ok, unauthenticated, window
+from ._sdk import Context, dig, error, failure, forbidden, money, num, ok, unauthenticated, window
 
 SPEC = {
     "id": "bedrock",
@@ -418,7 +418,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
         windows.append(window("budget", "Month", used=max(0.0, spend), limit=budget, currency="USD",
                               reset_at=next_month(ctx.now()).isoformat()))
     else:
-        parts.append(f"${spend:,.2f} this month")
+        parts.append(f"{money(spend)} this month")
     if activity:
         tokens = activity["inputTokens"] + activity["outputTokens"]
         parts.append(f"Claude 14d: {compact(tokens)} tokens, {compact(activity['requests'])} requests")

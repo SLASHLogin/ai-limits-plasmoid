@@ -14,7 +14,20 @@ import re
 from typing import Any
 
 from ._c1 import cookie_header
-from ._sdk import Context, balance, cookie_pairs, dig, error, failure, forbidden, num, ok, rate_limited, unauthenticated
+from ._sdk import (
+    Context,
+    balance,
+    cookie_pairs,
+    dig,
+    error,
+    failure,
+    forbidden,
+    money,
+    num,
+    ok,
+    rate_limited,
+    unauthenticated,
+)
 
 SPEC = {
     "id": "xapi",
@@ -88,5 +101,5 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     free = 0 if free_block is None else num(dig(free_block, "balance"), allow_negative=True)
     if paid is None or free is None:
         return error("X API returned an unrecognized dollar balance")
-    detail = f"${free:.2f} free" if free else None
+    detail = f"{money(free)} free" if free else None
     return ok(balances=[balance("credits", "Balance", paid + free, "USD")], detail=detail)

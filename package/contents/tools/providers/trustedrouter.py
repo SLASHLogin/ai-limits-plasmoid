@@ -12,8 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b3 import usd
-from ._sdk import Context, dig, error, failure, ok, window
+from ._sdk import Context, dig, error, failure, money, ok, window
 
 SPEC = {
     "id": "trustedrouter",
@@ -59,4 +58,4 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
         return error("TrustedRouter answered with malformed amounts")
 
     key = window("key", "Limit", remaining=min(remaining, limit), limit=limit, currency="USD") if limit else None
-    return ok([key], detail=f"{usd(monthly)} this month")
+    return ok([key], detail=f"{money(monthly)} this month")

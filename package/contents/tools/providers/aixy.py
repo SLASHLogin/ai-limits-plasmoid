@@ -13,8 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b3 import usd
-from ._sdk import Context, dig, endpoint_url, error, failure, num, ok, strip_v1, window
+from ._sdk import Context, dig, endpoint_url, error, failure, money, num, ok, strip_v1, window
 
 SPEC = {
     "id": "aixy",
@@ -86,5 +85,5 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     entries = [entry for entry in (budget_entry(item, root["key"]) for item in root.get("budgets") or []) if entry]
     windows = [item for _, item in sorted(entries, key=lambda entry: entry[0])]
     spend = num(dig(root, "usage", "spend_usd")) if dig(root, "usage", "window") == "7d" else None
-    detail = f"{usd(spend)} last 7 days" if spend is not None else None
+    detail = f"{money(spend)} last 7 days" if spend is not None else None
     return ok(windows, detail=detail)

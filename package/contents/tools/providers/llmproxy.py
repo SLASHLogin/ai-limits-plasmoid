@@ -12,8 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._b3 import usd
-from ._sdk import Context, dig, endpoint_url, error, failure, iso, num, ok, window
+from ._sdk import Context, dig, endpoint_url, error, failure, iso, money, num, ok, window
 
 SPEC = {
     "id": "llmproxy",
@@ -83,7 +82,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
         total_cost = cost
     parts = [f"{int(total_requests):,} requests"]
     if total_cost is not None:
-        parts.append(f"~{usd(total_cost)}")
+        parts.append(f"~{money(total_cost)}")
 
     quota = window("quota", "Quota", remaining_percent=min(remaining), reset_at=min(resets) if resets else None) if remaining else None
     return ok([quota], detail=" · ".join(parts), source_url=base)

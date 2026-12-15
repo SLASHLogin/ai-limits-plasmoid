@@ -23,7 +23,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from ._c1 import cookie_header, cookie_source
-from ._sdk import Context, cookie_pairs, dig, endpoint_setting, error, failure, num, ok, unauthenticated
+from ._sdk import Context, cookie_pairs, dig, endpoint_setting, error, failure, money, num, ok, unauthenticated
 
 SPEC = {
     "id": "groq",
@@ -149,7 +149,7 @@ def console(ctx: Context, token: str | None, jwt: str | None) -> dict[str, Any]:
     if not isinstance(rows, list):
         return error("Groq activity answer has no data rows")
     spend = sum(num(row.get("cost")) or 0 for row in rows if isinstance(row, dict))
-    return ok(detail=f"${spend:.2f} in {HISTORY_DAYS} days")
+    return ok(detail=f"{money(spend)} in {HISTORY_DAYS} days")
 
 
 def prometheus(ctx: Context, key: str) -> dict[str, Any]:
