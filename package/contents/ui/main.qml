@@ -44,6 +44,7 @@ PlasmoidItem {
     // refresh can tell a crossing from a value that was already low. Empty
     // until the first refresh: starting the widget announces nothing.
     property var lastShares: ({})
+    property bool sharesBaseline: false
     // What the popup's reset hint contains: the short duration until the
     // reset, the absolute date, or both. Anything unknown falls back to the
     // absolute date, which is what the hint has always shown.
@@ -506,14 +507,24 @@ PlasmoidItem {
     // usable again. Hidden providers stay quiet; so does a provider whose
     // read failed, since a failure is not a change in the allowance.
     function announceChanges(next) {
-        var first = Object.keys(root.lastShares).length === 0;
+        var first = !root.sharesBaseline;
         var shares = {};
         for (var index = 0; index < next.length; index++) {
             var provider = next[index];
-            if (provider.state !== "ok" && provider.state !== "stale") {
+            var windows = provider.windows || [];
+            var measured = provider.state === "ok" || provider.state === "stale" || provider.state === "rateLimited";
+            if (!measured) {
+                // A failed read says nothing about the allowance: keep this
+                // provider's last shares, so a drop across the failure is
+                // still announced on the next good read.
+                var prefix = String(provider.id) + "/";
+                for (var kept in root.lastShares) {
+                    if (kept.indexOf(prefix) === 0) {
+                        shares[kept] = root.lastShares[kept];
+                    }
+                }
                 continue;
             }
-            var windows = provider.windows || [];
             for (var position = 0; position < windows.length; position++) {
                 var item = windows[position];
                 var share = root.remainingPercent(item);
@@ -539,11 +550,14 @@ PlasmoidItem {
             }
         }
         root.lastShares = shares;
+        root.sharesBaseline = true;
     }
 
     function notify(title, text, icon) {
         var notification = notificationComponent.createObject(root, { title: title, text: text, iconName: icon });
-        notification.sendEvent();
+        if (notification) {
+            notification.sendEvent();
+        }
     }
 
     Component {
@@ -584,8 +598,8 @@ PlasmoidItem {
             if (!payload.providers || !Array.isArray(payload.providers)) {
                 throw new Error("Invalid provider payload");
             }
-            root.announceChanges(payload.providers);
             root.providers = payload.providers;
+            root.announceChanges(payload.providers);
             // Record what exists so the settings page can offer a checkbox for
             // providers it could not otherwise enumerate, such as any that only
             // appear through CodexBar.
