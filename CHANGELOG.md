@@ -13,6 +13,9 @@
   has quota left, and shows only the time until the closest reset once
   every pool is exhausted. The popup's `R` hint follows the same rule; the
   row's reset line already carries each pool's reset.
+- The popup is wider (530 px) so an Antigravity row with both pools
+  exhausted and a long reset hint no longer elides, and its height cap is
+  raised so five rows fit without scrolling.
 
 ## 1.4.1
 
