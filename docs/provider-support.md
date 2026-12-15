@@ -1,9 +1,32 @@
-# Provider support matrix
+# Provider support
 
-The helper now performs best-effort automatic collection using the same local
-sign-ins as the provider CLIs. It never prints or sends credentials to QML.
-A provider may expose more than one window; Claude and Codex report a rolling
-five-hour window plus a seven-day window where available.
+What each provider reads and shows, the JSON a source returns, and how
+browser sessions are imported. Setup steps are in the
+[README's how-to guides](../README.md#how-to-guides); files, commands, and
+settings are in [`reference.md`](reference.md).
+
+**Reference**
+
+- [Native providers](#native-providers)
+- [Provider modules](#provider-modules)
+- [Official usage pages](#official-usage-pages)
+- [Normalized source contract](#normalized-source-contract)
+
+**How-to**
+
+- [Import browser cookies](#import-browser-cookies)
+
+**Explanation**
+
+- [How Claude Code is read](#how-claude-code-is-read)
+- [How Mistral Vibe is read](#how-mistral-vibe-is-read)
+
+## Native providers
+
+The helper collects these four best-effort, using the same local sign-ins as
+the provider CLIs. It never prints or sends credentials to QML. A provider may
+expose more than one window; Claude and Codex report a rolling five-hour
+window plus a seven-day window where available.
 
 | Provider | Automatic source | Values shown | Caveat |
 | --- | --- | --- | --- |
@@ -145,14 +168,97 @@ its setup. A provider can be switched off with `"enabled": false`.
 | [ZoomMate](https://zoommate.zoom.us/#/?settings=credit-usage) | Browser session | Credits used against the budget cap | cookie in providers.json (Zoom Cookie header, or a cURL capture of the credits/status request), or browser cookies | GET https://ai.zoom.us/ai-computer/api/v1/login/ (token mint), then /credits/status |
 <!-- END provider-modules -->
 
-Official usage pages remain available from each popup row:
+## Official usage pages
+
+Each popup row's Usage button opens the provider's own page. For the native
+providers:
 
 - [ChatGPT usage](https://chatgpt.com/settings/usage)
 - [Claude usage](https://claude.ai/settings/usage)
 - [Copilot usage limits](https://docs.github.com/en/copilot/concepts/usage-limits)
 - [Mistral subscriptions and billing](https://admin.mistral.ai/subscriptions)
 
-## Browser cookies
+## Normalized source contract
+
+A custom source in `providers.json` (`"command": [...]`) may print one JSON
+object:
+
+```json
+{
+  "windows": [
+    {
+      "id": "five_hour",
+      "label": "5h",
+      "remaining": 72,
+      "limit": 100,
+      "resetAt": "2026-08-01T00:00:00Z"
+    },
+    {
+      "id": "seven_day",
+      "label": "7d",
+      "remaining": 91,
+      "limit": 100
+    }
+  ],
+  "detail": "Subscription windows"
+}
+```
+
+For a single window, `remaining` and `limit` at the top level are also
+accepted. If valid `used` and `limit` are supplied instead, the helper computes
+`limit - used`. Any malformed, missing, negative, or non-positive quota remains
+unknown and is rendered as `—`.
+
+Each window also carries a `unit`: `percent` renders as `72%`, `count` as
+`72 / 300`. A window given as `usedPercentage`, or one whose `limit` is 100, is
+treated as a percentage; anything else counts. Set `"unit": "count"` explicitly
+for a counted quota that happens to have a limit of exactly 100.
+
+### Source fields
+
+Top level:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `windows` | array | Allowances that refill; see the window fields below. |
+| `balances` | array | Prepaid amounts with no allowance to divide them by. |
+| `state` | string | `ok`, `stale`, `rateLimited`, `unknown`, `unsupported`, `unauthenticated`, `forbidden`, or `error`. A row with a window or balance can only be `ok`, `stale`, or `rateLimited`; anything else becomes `ok`. |
+| `detail` | string | The row's note. A source that reads fine but has nothing to measure — spend without an allowance, or a plan with no metered limit — sends `"state": "ok"` with a non-empty `detail` and no windows: a detail-only `ok` row. |
+| `sourceUrl` | string | An `https://` or `http://` page that replaces the provider's default usage link. A `url` in the provider's `providers.json` entry wins over it. |
+| `fetchedAt` | string | ISO time of the read; defaults to now. |
+
+Window fields:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id`, `label` | string | Stable id and display label. |
+| `remaining`, `limit`, `used` | number | The quota; see above. |
+| `usedPercentage` | number | 0–100 used; also read as `used_percentage` or `used_percent`. |
+| `unit` | string | `percent` or `count`. |
+| `resetAt` | string | ISO reset time; `reset_at` as Unix seconds is also accepted. |
+| `windowMinutes` | number | The window's length, which places the [pace notch](../README.md#the-pace-notch). Also read as `window_minutes` or `limit_window_seconds`, or from a label ending in a duration (`5h`, `7d`, `Opus 7d`, `30m`). |
+| `period` | string | `month` for a calendar-month allowance, which starts one month before its reset. Also inferred from a label or id containing "month". Ignored when `windowMinutes` is known. |
+| `currency` | string | ISO 4217 code (`USD`, `EUR`) for a `count` window measured in money, rendered as `$4.20 / $10`. |
+
+Balance fields: `amount` (number, required), `label` (default `Balance`),
+`id`, `currency` (ISO 4217), and `unit` (a label such as `points`, up to 24
+characters).
+
+### Added by the collector
+
+`limit-widget-helper --json` prints `{"version", "fetchedAt", "providers"}`.
+Each provider row carries the source fields above plus `id`, `name`,
+`shortName`, `symbol`, and `url`; its top-level `remaining`, `limit`, `used`,
+`usedPercentage`, `unit`, and `resetAt` repeat the first window. The collector
+also adds, never taking them from a source:
+
+| Field | Where | Meaning |
+| --- | --- | --- |
+| `history` | window | Up to 48 `[unixSeconds, percentLeft]` samples since the window's start (or of the last eight days when the start is unknown), from `$XDG_STATE_HOME/limit-widget/history.json`. Present once there are two samples. |
+| `runsOutAt` | window | ISO time the window empties at the rate since it last refilled, when that is before its reset. Needs at least half an hour of spending. |
+| `status` | provider | `{"indicator", "description", "url"}` from the provider's status page. `indicator` is `none`, `unknown`, `maintenance`, `minor`, `major`, or `critical`. Only for providers with a known status page, on rows that are `ok`, `stale`, `rateLimited`, or `error`; cached for four minutes. |
+
+## Import browser cookies
 
 Providers that only answer a signed-in browser session normally need a
 `Cookie` header pasted into their `providers.json` entry (`"cookie": "…"`).
@@ -214,7 +320,7 @@ asked first. As a result:
 If the wallet is unlocked when you log in (for example with `pam_kwallet`),
 no prompts appear.
 
-## Claude Code
+## How Claude Code is read
 
 The helper reads the same endpoint Claude Code's own `/usage` command reads,
 reusing the OAuth login already stored by the CLI. Nothing has to be running:
@@ -242,25 +348,12 @@ refreshed first.
 
 ### Status-line fallback
 
-`limit-widget-setup claude` remains supported and is only needed when the
-helper cannot read a login — for example when the CLI keeps credentials
-somewhere other than `~/.claude/.credentials.json`:
-
-```sh
-limit-widget-setup claude
-```
-
-This makes a mode-`0600` backup before wrapping the current command. To wrap
-an existing status-line command manually in `~/.claude/settings.json`:
-
-```json
-{
-  "statusLine": {
-    "type": "command",
-    "command": "limit-widget-claude-statusline --delegate bash /home/me/.claude/statusline-command.sh"
-  }
-}
-```
+The status-line bridge is only needed when the helper cannot read a login —
+for example when the CLI keeps credentials somewhere other than
+`~/.claude/.credentials.json`. [Use the Claude status-line
+bridge](../README.md#use-the-claude-status-line-bridge) sets it up;
+`limit-widget-setup claude` makes a mode-`0600` backup before wrapping the
+current command.
 
 The bridge writes `~/.config/limit-widget/claude-limits.json` atomically with
 permissions `0600` and passes the original JSON unchanged to the delegate.
@@ -268,7 +361,7 @@ Values recovered from this cache are reported as `stale` and labelled with
 their age. They are never rewritten to zero when a window's reset time passes:
 an elapsed reset is not evidence that nothing was consumed since.
 
-## Mistral Vibe
+## How Mistral Vibe is read
 
 Mistral exposes the allowances a plan includes — the API allowance and the
 Vibe Code allowance — only to a browser session on the Admin console; there
@@ -282,10 +375,9 @@ pasting the `Cookie` header from <https://admin.mistral.ai/subscription> into
 ```
 
 This is the same manual mode CodexBar uses on Linux. Mistral does not take
-part in the opt-in [browser cookie import](#browser-cookies), which serves
-the provider modules only, so the cookie has to be pasted. Keep the file
-`0600` — it holds a session credential.
-A leading `Cookie:` prefix is stripped. The header must contain an
+part in the opt-in [browser cookie import](#import-browser-cookies), which
+serves the provider modules only, so the cookie has to be pasted. Keep the
+file `0600` — it holds a session credential. A leading `Cookie:` prefix is stripped. The header must contain an
 `ory_session_*` cookie; without one the row notes that no session is
 configured and makes no request.
 
@@ -312,83 +404,3 @@ detail, rather than a stale number; both windows come from the same session,
 so neither survives it. The page parsing requires exactly one distinct budget
 record; a partial or contradictory page reads as no data rather than a wrong
 number.
-
-## Normalized source contract
-
-A custom source in `providers.json` (`"command": [...]`) may print one JSON
-object:
-
-```json
-{
-  "windows": [
-    {
-      "id": "five_hour",
-      "label": "5h",
-      "remaining": 72,
-      "limit": 100,
-      "resetAt": "2026-08-01T00:00:00Z"
-    },
-    {
-      "id": "seven_day",
-      "label": "7d",
-      "remaining": 91,
-      "limit": 100
-    }
-  ],
-  "detail": "Subscription windows"
-}
-```
-
-For a single window, `remaining` and `limit` at the top level are also
-accepted. If valid `used` and `limit` are supplied instead, the helper computes
-`limit - used`. Any malformed, missing, negative, or non-positive quota remains
-unknown and is rendered as `—`.
-
-Each window also carries a `unit`: `percent` renders as `72%`, `count` as
-`72 / 300`. A window given as `usedPercentage`, or one whose `limit` is 100, is
-treated as a percentage; anything else counts. Set `"unit": "count"` explicitly
-for a counted quota that happens to have a limit of exactly 100.
-
-### Source fields
-
-Top level:
-
-| Field | Type | Meaning |
-| --- | --- | --- |
-| `windows` | array | Allowances that refill; see the window fields below. |
-| `balances` | array | Prepaid amounts with no allowance to divide them by. |
-| `state` | string | `ok`, `stale`, `rateLimited`, `unknown`, `unsupported`, `unauthenticated`, `forbidden`, or `error`. A row with a window or balance can only be `ok`, `stale`, or `rateLimited`; anything else becomes `ok`. |
-| `detail` | string | The row's note. A source that reads fine but has nothing to measure — spend without an allowance, or a plan with no metered limit — sends `"state": "ok"` with a non-empty `detail` and no windows: a detail-only `ok` row. |
-| `sourceUrl` | string | An `https://` or `http://` page that replaces the provider's default usage link. A `url` in the provider's `providers.json` entry wins over it. |
-| `fetchedAt` | string | ISO time of the read; defaults to now. |
-
-Window fields:
-
-| Field | Type | Meaning |
-| --- | --- | --- |
-| `id`, `label` | string | Stable id and display label. |
-| `remaining`, `limit`, `used` | number | The quota; see above. |
-| `usedPercentage` | number | 0–100 used; also read as `used_percentage` or `used_percent`. |
-| `unit` | string | `percent` or `count`. |
-| `resetAt` | string | ISO reset time; `reset_at` as Unix seconds is also accepted. |
-| `windowMinutes` | number | The window's length, which places the [pace notch](../README.md#reading-pace-burndown-and-run-out-times). Also read as `window_minutes` or `limit_window_seconds`, or from a label ending in a duration (`5h`, `7d`, `Opus 7d`, `30m`). |
-| `period` | string | `month` for a calendar-month allowance, which starts one month before its reset. Also inferred from a label or id containing "month". Ignored when `windowMinutes` is known. |
-| `currency` | string | ISO 4217 code (`USD`, `EUR`) for a `count` window measured in money, rendered as `$4.20 / $10`. |
-
-Balance fields: `amount` (number, required), `label` (default `Balance`),
-`id`, `currency` (ISO 4217), and `unit` (a label such as `points`, up to 24
-characters).
-
-### Added by the collector
-
-`limit-widget-helper --json` prints `{"version", "fetchedAt", "providers"}`.
-Each provider row carries the source fields above plus `id`, `name`,
-`shortName`, `symbol`, and `url`; its top-level `remaining`, `limit`, `used`,
-`usedPercentage`, `unit`, and `resetAt` repeat the first window. The collector
-also adds, never taking them from a source:
-
-| Field | Where | Meaning |
-| --- | --- | --- |
-| `history` | window | Up to 48 `[unixSeconds, percentLeft]` samples since the window's start (or of the last eight days when the start is unknown), from `$XDG_STATE_HOME/limit-widget/history.json`. Present once there are two samples. |
-| `runsOutAt` | window | ISO time the window empties at the rate since it last refilled, when that is before its reset. Needs at least half an hour of spending. |
-| `status` | provider | `{"indicator", "description", "url"}` from the provider's status page. `indicator` is `none`, `unknown`, `maintenance`, `minor`, `major`, or `critical`. Only for providers with a known status page, on rows that are `ok`, `stale`, `rateLimited`, or `error`; cached for four minutes. |
