@@ -14,7 +14,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from ._sdk import Context, balance, error, failure, money, ok
+from ._sdk import Context, balance, error, failure, money, ok, unknown
 
 SPEC = {
     "id": "sailresearch",
@@ -78,5 +78,5 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
         credits = balance("credits", "Credits", round(amount, 6), "USD")
     detail = f"{money(spend)} {range_label}"
     if credits is None:
-        return {"state": "unknown", "detail": f"Balance unavailable · {detail}"}
+        return unknown(f"Balance unavailable · {detail}")
     return ok(balances=[credits], detail=detail)

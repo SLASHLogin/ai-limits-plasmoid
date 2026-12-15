@@ -18,8 +18,8 @@ import json
 import re
 from typing import Any
 
-from ._c2 import BROWSER_UA, session_expired, web_failure
-from ._sdk import Context, Response, dig, error, num, ok, period_label, window
+from ._web import session_expired, web_failure
+from ._sdk import BROWSER_UA, Context, Response, dig, error, num, ok, period_label, window
 
 SPEC = {
     "id": "museai",

@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._c1 import credentials
+from ._web import credentials
 from ._sdk import Context, balance, error, failure, num, ok, unauthenticated, window
 
 SPEC = {

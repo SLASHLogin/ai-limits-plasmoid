@@ -29,8 +29,10 @@ from typing import Any
 from urllib.parse import urlencode, urlsplit
 
 from ._sdk import (
+    BROWSER_UA,
     Context,
     balance,
+    cookie_value,
     error,
     num,
     ok,
@@ -86,8 +88,6 @@ COOKIE_DOMAINS = (
 )
 # Only consulted for browser-imported cookies; a pasted header is taken as is.
 SESSION_COOKIES = ("HERTZ-SESSION", "_token")
-BROWSER_UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
-              "Chrome/143.0.0.0 Safari/537.36")
 UTC8 = timezone(timedelta(hours=8))
 
 # Short window-label prefixes for the non-text services.
@@ -160,14 +160,6 @@ def parse_cookie_override(raw: str) -> tuple[str | None, str | None, str | None]
         cookie = cookie[1:-1]
     cookie = cookie.strip()
     return (cookie or None, first_capture([AUTHORIZATION_PATTERN], value), first_capture(GROUP_PATTERNS, value))
-
-
-def cookie_value(header: str, name: str) -> str | None:
-    for part in header.split(";"):
-        part = part.strip()
-        if part.lower().startswith(name.lower() + "="):
-            return part[len(name) + 1:]
-    return None
 
 
 # --- value parsing --------------------------------------------------------------

@@ -54,6 +54,9 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 TIMEOUT_SECONDS = 8
 COMMAND_TIMEOUT_SECONDS = 20
 USER_AGENT = "limit-widget/0.3"
+# For web consoles that serve a login page or a token-less shell to anything
+# that does not look like a browser.
+BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
 
 # --- values ------------------------------------------------------------------
 
@@ -98,6 +101,44 @@ def dig(value: Any, *path: Any) -> Any:
     return value
 
 
+def first_match(value: Any, test: Callable[[dict], Any], arrays: bool = True) -> Any:
+    """Depth-first through nested dicts (and lists, with `arrays`): the first
+    non-None result of `test`, each dict tested before its descendants."""
+    if isinstance(value, dict):
+        found = test(value)
+        if found is not None:
+            return found
+        children: Iterable[Any] = value.values()
+    elif arrays and isinstance(value, list):
+        children = value
+    else:
+        return None
+    for child in children:
+        found = first_match(child, test, arrays)
+        if found is not None:
+            return found
+    return None
+
+
+def find_object(value: Any, predicate: Callable[[dict], Any]) -> dict | None:
+    """The first nested dict satisfying `predicate`, depth-first."""
+    return first_match(value, lambda candidate: candidate if predicate(candidate) else None)
+
+
+# A number past this is an epoch in milliseconds: in seconds it would be
+# later than the year 33658.
+MS_EPOCH_THRESHOLD = 1e12
+
+
+def epoch_seconds(value: Any) -> float | None:
+    """Epoch seconds from a number in seconds or milliseconds; None for zero,
+    negatives, and anything that is not a finite number."""
+    number = num(value)
+    if number is None or number <= 0:
+        return None
+    return number / 1000.0 if number > MS_EPOCH_THRESHOLD else float(number)
+
+
 def iso(value: Any) -> str | None:
     """An ISO-8601 UTC timestamp from a datetime, an ISO string, or epoch seconds/ms."""
     if value is None or isinstance(value, bool):
@@ -121,8 +162,7 @@ def iso(value: Any) -> str | None:
     number = num(value)
     if number is None:
         return None
-    # Anything past the year 33658 in seconds is a millisecond timestamp.
-    if number > 1e12:
+    if number > MS_EPOCH_THRESHOLD:
         number = number / 1000.0
     try:
         return datetime.fromtimestamp(float(number), timezone.utc).isoformat()
@@ -608,6 +648,35 @@ def cookie_pairs(header: str) -> dict[str, str]:
     return pairs
 
 
+def find_cookie(header: str, names: Sequence[str]) -> tuple[str, str] | None:
+    """(name, value) for the first of `names` in a Cookie header, matched
+    case-insensitively, reassembling a chunked cookie (name.0, name.1, …)."""
+    pairs: dict[str, tuple[str, str]] = {}
+    for name, value in cookie_pairs(strip_cookie_prefix(header)).items():
+        if value:
+            pairs[name.lower()] = (name, value)
+    for expected in names:
+        direct = pairs.get(expected.lower())
+        if direct:
+            return direct
+        chunks: dict[int, tuple[str, str]] = {}
+        prefix = expected.lower() + "."
+        for lowered, pair in pairs.items():
+            suffix = lowered[len(prefix):] if lowered.startswith(prefix) else ""
+            if suffix.isdigit():
+                chunks[int(suffix)] = pair
+        if chunks and sorted(chunks) == list(range(len(chunks))):
+            first = chunks[0][0]
+            return first[: first.rfind(".")], "".join(chunks[index][1] for index in range(len(chunks)))
+    return None
+
+
+def cookie_value(header: str, name: str) -> str | None:
+    """One cookie's value from a Cookie header; see find_cookie."""
+    found = find_cookie(header, (name,))
+    return found[1] if found else None
+
+
 class Context:
     """What a provider module may touch. One instance per provider per run."""
 
@@ -748,7 +817,7 @@ class Context:
         local browser profiles. `required` lists cookie names, any one of which
         must be present for the header to count as a session.
         """
-        source = str(self.config.get("cookieSource", "auto")).lower()
+        source = self.cookie_source()
         if source == "off":
             return None
         pasted = self.setting("cookie", env)
@@ -765,6 +834,10 @@ class Context:
         if header and (not required or any(name in cookie_pairs(header) for name in required)):
             return header
         return None
+
+    def cookie_source(self) -> str:
+        """auto | manual | off, as the provider's cookieSource setting says."""
+        return str(self.config.get("cookieSource", "auto")).strip().lower() or "auto"
 
     def browser_cookies_enabled(self) -> bool:
         preference = self.settings.get("browserCookies")

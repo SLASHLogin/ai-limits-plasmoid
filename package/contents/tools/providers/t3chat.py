@@ -15,8 +15,8 @@ import json
 from typing import Any
 from urllib.parse import quote
 
-from ._c1 import BROWSER_AGENT, cookie_header, cookie_source, curl_headers, epoch, find_object, is_curl, pasted
-from ._sdk import Context, error, failure, num, ok, period_label, unauthenticated, window
+from ._web import cookie_header, curl_headers, epoch, is_curl, pasted
+from ._sdk import BROWSER_UA, Context, error, failure, find_object, num, ok, period_label, unauthenticated, window
 
 SPEC = {
     "id": "t3chat",
@@ -78,7 +78,7 @@ def plan_name(data: dict[str, Any]) -> str | None:
 
 
 def fetch(ctx: Context) -> dict[str, Any] | None:
-    if cookie_source(ctx) == "off":
+    if ctx.cookie_source() == "off":
         return None
     cookie = cookie_header(ctx, ["t3.chat"])
     if not cookie:
@@ -86,7 +86,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     headers = {
         "Accept": "*/*",
         "Accept-Language": "en-US,en;q=0.9",
-        "User-Agent": BROWSER_AGENT,
+        "User-Agent": BROWSER_UA,
         "Sec-Fetch-Dest": "empty",
         "Sec-Fetch-Mode": "cors",
         "Sec-Fetch-Site": "same-origin",

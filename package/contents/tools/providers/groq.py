@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import urlsplit
 
-from ._c1 import cookie_header, cookie_source
+from ._web import cookie_header
 from ._sdk import Context, cookie_pairs, dig, endpoint_setting, error, failure, money, num, ok, unauthenticated
 
 SPEC = {
@@ -184,7 +184,7 @@ def prometheus(ctx: Context, key: str) -> dict[str, Any]:
 def fetch(ctx: Context) -> dict[str, Any] | None:
     mode = str(ctx.config.get("source", "auto")).strip().lower()
     token = jwt = None
-    if mode != "api" and cookie_source(ctx) != "off":
+    if mode != "api" and ctx.cookie_source() != "off":
         token, jwt = session(ctx)
     key = ctx.secret("apiKey", env=("GROQ_API_KEY",)) if mode != "web" and not (token or jwt) else None
     if (token or jwt or key) and not overrides_valid(ctx):

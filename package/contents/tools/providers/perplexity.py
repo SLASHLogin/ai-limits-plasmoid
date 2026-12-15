@@ -15,8 +15,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._c1 import BROWSER_AGENT, cookie_value, credentials, is_bare
-from ._sdk import Context, balance, dig, error, failure, num, ok, unauthenticated, window
+from ._web import credentials, is_bare
+from ._sdk import BROWSER_UA, Context, balance, dig, error, failure, find_cookie, num, ok, unauthenticated, window
 
 SPEC = {
     "id": "perplexity",
@@ -52,7 +52,7 @@ def session_cookies(raw: str) -> list[str]:
     or, for a bare token, the token under each supported cookie name."""
     if is_bare(raw):
         return [f"{name}={raw.strip()}" for name in SESSION_COOKIES]
-    found = cookie_value(raw, SESSION_COOKIES)
+    found = find_cookie(raw, SESSION_COOKIES)
     return [f"{found[0]}={found[1]}"] if found else []
 
 
@@ -128,7 +128,7 @@ def console_balances(ctx: Context) -> dict[str, Any]:
         return unauthenticated("No consumer credits on this account; add consoleCookie to read API Console balances")
     rejected = False
     for cookie in headers_list:
-        headers = {"Cookie": cookie, "Origin": CONSOLE, "Referer": f"{CONSOLE}/", "User-Agent": BROWSER_AGENT}
+        headers = {"Cookie": cookie, "Origin": CONSOLE, "Referer": f"{CONSOLE}/", "User-Agent": BROWSER_UA}
         response = ctx.get(f"{CONSOLE}/rest/pplx-api/v2/groups", params=QUERY, headers=headers)
         if response.status in (401, 403):
             rejected = True
@@ -184,7 +184,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
             response = ctx.get(
                 f"{WEB}/rest/billing/credits",
                 params=QUERY,
-                headers={"Cookie": cookie, "Origin": WEB, "Referer": f"{WEB}/account/usage", "User-Agent": BROWSER_AGENT},
+                headers={"Cookie": cookie, "Origin": WEB, "Referer": f"{WEB}/account/usage", "User-Agent": BROWSER_UA},
             )
             if response.status in (401, 403):
                 rejected = True

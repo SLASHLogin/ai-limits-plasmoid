@@ -17,7 +17,7 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
-from ._c2 import session_expired, web_failure
+from ._web import session_expired, web_failure
 from ._sdk import Context, balance, error, iso, money, ok
 
 SPEC = {

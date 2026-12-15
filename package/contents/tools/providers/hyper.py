@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._c2 import session_expired
+from ._web import session_expired
 from ._sdk import Context, balance, error, failure, num, ok
 
 SPEC = {

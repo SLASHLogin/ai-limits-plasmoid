@@ -23,6 +23,7 @@ from typing import Any, Callable
 from urllib.parse import urlencode
 
 from ._sdk import (
+    BROWSER_UA,
     Context,
     balance,
     cookie_pairs,
@@ -67,8 +68,6 @@ WORKSPACE_HEADER = "x-org-id"
 WORKSPACES_SERVER_ID = "def39973159c7f0483d8793a822b8dbb10d067e12c65455fcb4608459ba0234f"
 BILLING_SERVER_ID = "c83b78a614689c38ebee981f9b39a8b377716db85c1fd7dbab604adc02d3313d"
 SUBSCRIPTION_SERVER_ID = "7abeebee372f304e050aaaf92be863f4a86490e382f8c79db68fd94040d691b4"
-BROWSER_AGENT = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-                 "(KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36")
 
 # Balances and monthly usage are fixed-point integers scaled by 1e8 (micro-cents).
 USD_SCALE = 100_000_000.0
@@ -151,7 +150,7 @@ def server_message(text: str) -> str | None:
 
 def console_get(ctx: Context, cookie: str, url: str, workspace: str | None) -> Any:
     """Console JSON. HTTP 401 is a signed-out session; other failures are API errors."""
-    headers = {"Cookie": cookie, "User-Agent": BROWSER_AGENT}
+    headers = {"Cookie": cookie, "User-Agent": BROWSER_UA}
     if workspace:
         headers[WORKSPACE_HEADER] = workspace
     response = ctx.get(url, headers=headers)
@@ -180,7 +179,7 @@ def server_fn(ctx: Context, cookie: str, server_id: str, args: list[Any] | None,
         "Cookie": cookie,
         "X-Server-Id": server_id,
         "X-Server-Instance": f"server-fn:{uuid.uuid4()}",
-        "User-Agent": BROWSER_AGENT,
+        "User-Agent": BROWSER_UA,
         "Origin": BASE,
         "Referer": referer,
         "Accept": "text/javascript, application/json;q=0.9, */*;q=0.8",
@@ -208,7 +207,7 @@ def legacy_text(response: Any) -> str:
 
 
 def page_text(ctx: Context, cookie: str, url: str) -> str:
-    headers = {"Cookie": cookie, "User-Agent": BROWSER_AGENT,
+    headers = {"Cookie": cookie, "User-Agent": BROWSER_UA,
                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"}
     return legacy_text(ctx.get(url, headers=headers))
 

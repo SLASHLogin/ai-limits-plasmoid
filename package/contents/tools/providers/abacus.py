@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._c1 import cookie_header
+from ._web import cookie_header
 from ._sdk import Context, error, failure, num, ok, unauthenticated, window
 
 SPEC = {

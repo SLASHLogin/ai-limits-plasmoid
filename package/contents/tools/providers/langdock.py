@@ -15,7 +15,7 @@ import json
 from typing import Any
 from urllib.parse import quote
 
-from ._c1 import cookie_header
+from ._web import cookie_header
 from ._sdk import Context, dig, error, failure, forbidden, num, ok, rate_limited, unauthenticated, window
 
 SPEC = {

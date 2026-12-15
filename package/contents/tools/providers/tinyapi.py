@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._c2 import web_failure
+from ._web import web_failure
 from ._sdk import Context, balance, error, num, ok
 
 SPEC = {

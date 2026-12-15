@@ -13,8 +13,20 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._c1 import BROWSER_AGENT, cookie_value, credentials, epoch, is_bare
-from ._sdk import Context, balance, error, failure, num, ok, period_label, unauthenticated, window
+from ._web import credentials, epoch, is_bare
+from ._sdk import (
+    BROWSER_UA,
+    Context,
+    balance,
+    error,
+    failure,
+    find_cookie,
+    num,
+    ok,
+    period_label,
+    unauthenticated,
+    window,
+)
 
 SPEC = {
     "id": "commandcode",
@@ -58,7 +70,7 @@ def session_cookie(raw: str) -> str | None:
     """A full header keeps its other cookies; a bare token takes the production name."""
     if is_bare(raw):
         return f"{SESSION_COOKIES[0]}={raw.strip()}"
-    return raw if cookie_value(raw, SESSION_COOKIES) else None
+    return raw if find_cookie(raw, SESSION_COOKIES) else None
 
 
 def rolling(value: Any, minutes: int) -> dict[str, Any] | None:
@@ -94,7 +106,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
             "Cookie": cookies[0],
             "Accept": "application/json, text/plain, */*",
             "Accept-Language": "en-US,en;q=0.9",
-            "User-Agent": BROWSER_AGENT,
+            "User-Agent": BROWSER_UA,
             "Origin": WEB,
             "Referer": f"{WEB}/",
         }}

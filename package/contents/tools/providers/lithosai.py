@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._c2 import web_failure
+from ._web import web_failure
 from ._sdk import Context, Response, balance, cookie_pairs, error, money, ok, unauthenticated
 
 SPEC = {

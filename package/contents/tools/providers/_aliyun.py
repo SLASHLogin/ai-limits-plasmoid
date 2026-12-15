@@ -19,11 +19,21 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Callable, Iterable
 
-from ._sdk import Context, error, num, ok, rate_limited, unauthenticated, window
+from ._sdk import (
+    Context,
+    cookie_value,
+    epoch_seconds,
+    error,
+    find_object,
+    first_match,
+    num,
+    ok,
+    rate_limited,
+    unauthenticated,
+    window,
+)
 
 # The consoles serve a token-less shell or a login page to non-browser clients.
-CHROME_UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36")
 SAFARI_UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
              "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.3 Safari/605.1.15")
 # Cookies from the Aliyun / Alibaba Cloud sign-in that the Bailian consoles accept.
@@ -71,24 +81,6 @@ def expand(value: Any) -> Any:
     return value
 
 
-def first_match(value: Any, test: Callable[[dict], Any], arrays: bool = True) -> Any:
-    """Depth-first: each dict is tested before its descendants."""
-    if isinstance(value, dict):
-        found = test(value)
-        if found is not None:
-            return found
-        for nested in value.values():
-            found = first_match(nested, test, arrays)
-            if found is not None:
-                return found
-    elif arrays and isinstance(value, list):
-        for nested in value:
-            found = first_match(nested, test)
-            if found is not None:
-                return found
-    return None
-
-
 def pick(source: Any, keys: Iterable[str], conv: Callable[[Any], Any]) -> Any:
     """The first key of `keys` in this one dict whose value converts."""
     if not isinstance(source, dict):
@@ -125,9 +117,10 @@ def find_ci(value: Any, keys: Iterable[str], conv: Callable[[Any], Any]) -> Any:
     return None
 
 
-def find_object(value: Any, keys: Iterable[str]) -> dict | None:
+def find_keyed(value: Any, keys: Iterable[str]) -> dict | None:
+    """The first nested dict holding any of `keys`."""
     wanted = set(keys)
-    return first_match(value, lambda d: d if wanted & set(d.keys()) else None)
+    return find_object(value, lambda d: wanted & d.keys())
 
 
 def as_str(value: Any) -> str | None:
@@ -183,9 +176,9 @@ def as_time(value: Any) -> datetime | None:
     or "yyyy-MM-dd[ HH:mm[:ss]]" (read as UTC)."""
     number = as_float(value) if not isinstance(value, bool) else None
     if number is not None:
-        if number <= 0:
+        seconds = epoch_seconds(number)
+        if seconds is None:
             return None
-        seconds = number / 1000 if number >= 1e12 else number
         try:
             return datetime.fromtimestamp(seconds, timezone.utc)
         except (OverflowError, OSError, ValueError):
@@ -201,14 +194,6 @@ def as_time(value: Any) -> datetime | None:
 
 
 # --- console requests --------------------------------------------------------
-
-
-def cookie_value(header: str, name: str) -> str | None:
-    for part in header.split(";"):
-        key, sep, value = part.strip().partition("=")
-        if sep and key.strip() == name and value.strip():
-            return value.strip()
-    return None
 
 
 def csrf_headers(cookie: str) -> dict[str, str]:
@@ -381,9 +366,9 @@ def team_summary(name: str, payload: dict) -> dict[str, Any]:
     data = find(payload, ("Data", "data", "successResponse", "success_response"), as_dict)
     if data is not None and (quota_keys | set(COUNT_KEYS)) & set(data.keys()):
         # A count-only envelope can wrap the actual quota in an equity list.
-        summary = find_object(data, quota_keys) or data
+        summary = find_keyed(data, quota_keys) or data
     else:
-        summary = find_object(payload, quota_keys | set(COUNT_KEYS)) or payload
+        summary = find_keyed(payload, quota_keys | set(COUNT_KEYS)) or payload
     total = pick(summary, TOTAL_KEYS, as_float)
     remaining = pick(summary, REMAINING_KEYS, as_float)
     used = pick(summary, USED_KEYS, as_float)
@@ -430,7 +415,7 @@ def personal_usage(
     are the reported percentages. `strict` is the Bailian CLI's contract:
     numeric ratios in 0..1, millisecond resets, no reset without its ratio.
     """
-    usage = find_object(expanded, ("per5HourPercentage", "per1WeekPercentage", "per1MonthPercentage"))
+    usage = find_keyed(expanded, ("per5HourPercentage", "per1WeekPercentage", "per1MonthPercentage"))
     if usage is None:
         return None
     ratio = _strict_ratio if strict else as_float
@@ -445,7 +430,7 @@ def personal_usage(
 
     plan_code = None
     keys = ("specCode", "spec_code", "planName", "plan_name")
-    plan = find_object(expand(subscription), keys) if subscription is not None else None
+    plan = find_keyed(expand(subscription), keys) if subscription is not None else None
     if plan is not None:
         code = pick(plan, keys, as_str)
         plan_code = code.lower() if code else None

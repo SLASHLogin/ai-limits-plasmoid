@@ -16,8 +16,8 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import urlparse
 
-from ._c1 import BROWSER_AGENT, cookie_header, cookie_source, curl_headers, curl_url, is_curl, pasted
-from ._sdk import Context, error, failure, num, ok, unauthenticated, window
+from ._web import cookie_header, curl_headers, curl_url, is_curl, pasted
+from ._sdk import BROWSER_UA, Context, error, failure, num, ok, unauthenticated, window
 
 SPEC = {
     "id": "zoommate",
@@ -71,13 +71,13 @@ def bearer(token: str) -> str:
 
 
 def fetch(ctx: Context) -> dict[str, Any] | None:
-    if cookie_source(ctx) == "off":
+    if ctx.cookie_source() == "off":
         return None
     raw = pasted(ctx)
     headers = {
         "Accept": "application/json, text/plain, */*",
         "Accept-Language": "en-US,en;q=0.9",
-        "User-Agent": BROWSER_AGENT,
+        "User-Agent": BROWSER_UA,
         "Sec-Fetch-Dest": "empty",
         "Sec-Fetch-Mode": "cors",
         "Sec-Fetch-Site": "same-site",

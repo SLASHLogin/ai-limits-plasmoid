@@ -13,7 +13,7 @@ from __future__ import annotations
 import platform
 from typing import Any
 
-from ._sdk import Context, dig, error, failure, num, ok, window
+from ._sdk import Context, dig, error, failure, num, ok, unauthenticated, window
 
 SPEC = {
     "id": "warp",
@@ -119,7 +119,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
     if isinstance(errors, list) and errors:
         message = " ".join(str(dig(errors, 0, "message") or "").split())[:120]
         if "unauth" in message.lower():
-            return {"state": "unauthenticated", "detail": "Warp rejected the API key; update it in providers.json"}
+            return unauthenticated("Warp rejected the API key; update it in providers.json")
         return error(f"Warp API error: {message}" if message else "Warp API error")
     user = dig(data, "data", "user", "user")
     info = dig(user, "requestLimitInfo")

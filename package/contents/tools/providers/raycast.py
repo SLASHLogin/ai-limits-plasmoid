@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._c2 import BROWSER_UA, web_failure
-from ._sdk import Context, balance, cookie_pairs, error, iso, num, ok, window
+from ._web import web_failure
+from ._sdk import BROWSER_UA, Context, balance, cookie_pairs, error, iso, num, ok, window
 
 SPEC = {
     "id": "raycast",

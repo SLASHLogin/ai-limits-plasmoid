@@ -20,7 +20,7 @@ import re
 from datetime import datetime
 from typing import Any
 
-from ._c2 import session_expired, web_failure
+from ._web import session_expired, web_failure
 from ._sdk import Context, Response, balance, error, forbidden, iso, money, ok, window
 
 SPEC = {

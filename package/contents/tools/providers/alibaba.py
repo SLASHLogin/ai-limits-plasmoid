@@ -17,10 +17,26 @@ import json
 from datetime import timedelta
 from typing import Any
 
-from ._b1 import (ALIYUN_COOKIE_DOMAINS, CHROME_UA, ConsoleError, as_bool, as_dict, as_int, as_list, as_str,
-                  as_time, cornerstone, csrf_headers, expand, find, find_object, gateway_params, gateway_url, pick,
-                  resolve_sec_token)
-from ._sdk import Context, ok, period_label, window
+from ._aliyun import (
+    ALIYUN_COOKIE_DOMAINS,
+    ConsoleError,
+    as_bool,
+    as_dict,
+    as_int,
+    as_list,
+    as_str,
+    as_time,
+    cornerstone,
+    csrf_headers,
+    expand,
+    find,
+    find_keyed,
+    gateway_params,
+    gateway_url,
+    pick,
+    resolve_sec_token,
+)
+from ._sdk import BROWSER_UA, Context, ok, period_label, window
 
 SPEC = {
     "id": "alibaba",
@@ -115,8 +131,8 @@ def selected(items: list[dict], now: Any) -> tuple[dict | None, bool]:
 
 def quota_info(payload: Any) -> dict | None:
     return (find(payload, ("codingPlanQuotaInfo", "coding_plan_quota_info"), as_dict, arrays=False)
-            or find_object(payload, ("per5HourUsedQuota", "per5HourTotalQuota", "perWeekUsedQuota",
-                                     "perWeekTotalQuota", "perBillMonthUsedQuota", "perBillMonthTotalQuota")))
+            or find_keyed(payload, ("per5HourUsedQuota", "per5HourTotalQuota", "perWeekUsedQuota",
+                                    "perWeekTotalQuota", "perBillMonthUsedQuota", "perBillMonthTotalQuota")))
 
 
 def plan_name(payload: Any) -> str | None:
@@ -235,7 +251,7 @@ def fetch_web(ctx: Context, cookie: str, name: str) -> dict[str, Any]:
         "queryCodingPlanInstanceInfoRequest": {"commodityCode": spec["commodity"], "onlyLatestOne": True},
         "cornerstoneParam": cornerstone(dashboard(spec), spec["gateway"].split("//", 1)[1], spec["site"], cookie),
     }
-    headers = {"Accept": "*/*", "Cookie": cookie, "X-Requested-With": "XMLHttpRequest", "User-Agent": CHROME_UA,
+    headers = {"Accept": "*/*", "Cookie": cookie, "X-Requested-With": "XMLHttpRequest", "User-Agent": BROWSER_UA,
                "Origin": spec["gateway"], "Referer": referer(spec), **csrf_headers(cookie)}
     response = ctx.post(gateway_url(spec["rpc"], spec["action"], "sfm_bailian", QUOTA_API), headers=headers,
                         form={"params": gateway_params(QUOTA_API, data), "region": spec["regionId"],
@@ -247,7 +263,7 @@ def fetch_api(ctx: Context, key: str, name: str) -> dict[str, Any]:
     spec = REGIONS[name]
     url = (f"{spec['gateway']}/data/api.json?action={QUOTA_API}&product=broadscope-bailian"
            f"&api=queryCodingPlanInstanceInfoV2&currentRegionId={spec['regionId']}")
-    headers = {"x-api-key": key, "X-DashScope-API-Key": key, "User-Agent": CHROME_UA, "Origin": spec["gateway"],
+    headers = {"x-api-key": key, "X-DashScope-API-Key": key, "User-Agent": BROWSER_UA, "Origin": spec["gateway"],
                "Referer": dashboard(spec)}
     response = ctx.post(url, bearer=key, headers=headers,
                         json_body={"queryCodingPlanInstanceInfoRequest": {"commodityCode": spec["commodity"]}})

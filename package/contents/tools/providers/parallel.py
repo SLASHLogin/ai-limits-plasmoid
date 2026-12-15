@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._c2 import is_html, session_expired, web_failure
+from ._web import is_html, session_expired, web_failure
 from ._sdk import Context, balance, error, money, ok
 
 SPEC = {

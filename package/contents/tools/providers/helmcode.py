@@ -16,7 +16,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
-from ._c1 import cookie_header, cookie_source
+from ._web import cookie_header
 from ._sdk import Context, balance, error, failure, num, ok, period_label, rate_limited, unauthenticated, window
 
 SPEC = {
@@ -64,7 +64,7 @@ def amount(value: Any, name: str, fractional: bool = True) -> float:
 
 def sessions(ctx: Context) -> list[tuple[str, str, str]]:
     """(domain, tenant name, Cookie header); a pasted header goes to one tenant only."""
-    if cookie_source(ctx) == "off":
+    if ctx.cookie_source() == "off":
         return []
     if ctx.config.get("cookie"):
         region = "nanBuilders" if str(ctx.config.get("region", "")).strip() == "nanBuilders" else "helmcode"

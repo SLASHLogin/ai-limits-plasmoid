@@ -32,9 +32,10 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from ._sdk import (
-    USER_AGENT,
+    BROWSER_UA,
     Context,
     Response,
+    USER_AGENT,
     clamp_percent,
     cookie_pairs,
     dig,
@@ -83,8 +84,6 @@ LEVELS = {
 COOKIE_ENV = ("KIMI_MANUAL_COOKIE", "KIMI_AUTH_TOKEN", "kimi_auth_token")
 OAUTH_HOST_ENV = ("KIMI_CODE_OAUTH_HOST", "KIMI_OAUTH_HOST")
 TOKEN_PATTERN = re.compile(r"(?i)kimi-auth\s*[=:]\s*([A-Za-z0-9._\-+=/]+)")
-BROWSER_UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
-              "Chrome/143.0.0.0 Safari/537.36")
 
 
 # --- settings ------------------------------------------------------------------

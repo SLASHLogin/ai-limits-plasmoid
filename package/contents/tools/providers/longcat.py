@@ -15,7 +15,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from ._sdk import Context, Response, error, failure, iso, num, ok, unauthenticated, window
+from ._sdk import BROWSER_UA, Context, Response, error, failure, iso, num, ok, unauthenticated, window
 
 SPEC = {
     "id": "longcat",
@@ -38,7 +38,7 @@ HEADERS = {
     "Origin": BASE,
     "Referer": f"{BASE}/platform/usage",
     "Accept-Language": "en-US,en;q=0.9",
-    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+    "User-Agent": BROWSER_UA,
 }
 EXPIRED = "LongCat session is invalid or expired; sign in again"
 

@@ -15,8 +15,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ._c2 import BROWSER_UA, session_expired, web_failure
-from ._sdk import Context, balance, error, money, ok
+from ._web import session_expired, web_failure
+from ._sdk import BROWSER_UA, Context, balance, error, money, ok
 
 SPEC = {
     "id": "typesafe",

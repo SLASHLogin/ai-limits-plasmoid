@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from ._sdk import (
+    BROWSER_UA,
     Context,
     balance,
     cookie_pairs,
@@ -57,8 +58,6 @@ WEB_BASE = "https://mimo.mi.com/api/v1"
 REQUIRED_COOKIES = ("mimo-mi-st_serviceToken", "userId")
 KNOWN_COOKIES = REQUIRED_COOKIES + ("mimo-mi-st_ph", "mimo-mi-st_slh")
 PLAN_DATE = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")
-BROWSER_UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
-              "Chrome/143.0.0.0 Safari/537.36")
 LOCAL_STALE_SECONDS = 12 * 60 * 60
 
 

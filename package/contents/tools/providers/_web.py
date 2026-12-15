@@ -1,11 +1,13 @@
 # SPDX-FileCopyrightText: 2026 SLASHLogin
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Shared helpers for the browser-session providers (Perplexity, Manus, …).
+"""Shared by the providers read through a signed-in web session.
 
-These services answer a signed-in web session rather than an API key, and
-CodexBar accepts the session in three shapes, which every provider here
-accepts too: a Cookie header, a cURL command copied from the browser's
-network panel (its -H flags are parsed), or the bare session-token value.
+These services answer a browser session rather than an API key. CodexBar
+accepts the session in three shapes, and so does every provider here: a
+Cookie header, a cURL command copied from the browser's network panel (its
+-H flags are parsed), or the bare session-token value. Their endpoints also
+answer like a web page rather than an API: a signed-out session is a
+401/403 or a login page. These helpers keep that handling in one place.
 """
 
 from __future__ import annotations
@@ -13,7 +15,17 @@ from __future__ import annotations
 import re
 from typing import Any, Sequence
 
-from ._sdk import Context, cookie_pairs, strip_cookie_prefix
+from ._sdk import (
+    Context,
+    Response,
+    cookie_pairs,
+    epoch_seconds,
+    error,
+    forbidden,
+    rate_limited,
+    strip_cookie_prefix,
+    unauthenticated,
+)
 
 # CodexBar's CurlCaptureParser: -H / --header followed by an ANSI-C, single-,
 # double-quoted, or bare argument.
@@ -22,16 +34,6 @@ _CURL_HEADER = re.compile(
     r"""(?:\$'((?:\\.|[^'])*)'|'([^']*)'|"((?:\\.|[^"])*)"|(\S+))"""
 )
 _CURL_URL = re.compile(r"""(?:^|\s)(?:\$?'|")?(https?://[^\s'"]+)""")
-
-BROWSER_AGENT = (
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
-)
-
-
-def cookie_source(ctx: Context) -> str:
-    """auto | manual | off, as the provider's cookieSource setting says."""
-    return str(ctx.config.get("cookieSource", "auto")).strip().lower() or "auto"
 
 
 def is_curl(raw: str) -> bool:
@@ -69,7 +71,7 @@ def curl_url(raw: str) -> str | None:
 
 def pasted(ctx: Context, env: Sequence[str] = ()) -> str | None:
     """The raw pasted credential (providers.json "cookie", then env vars)."""
-    if cookie_source(ctx) == "off":
+    if ctx.cookie_source() == "off":
         return None
     value = ctx.setting("cookie", env)
     return value if isinstance(value, str) and value.strip() else None
@@ -82,7 +84,9 @@ def has_required(header: str, required: Sequence[str]) -> bool:
     return any(name.lower() in names for name in required)
 
 
-def cookie_header(ctx: Context, domains: Sequence[str], required: Sequence[str] = (), *, env: Sequence[str] = ()) -> str | None:
+def cookie_header(
+    ctx: Context, domains: Sequence[str], required: Sequence[str] = (), *, env: Sequence[str] = ()
+) -> str | None:
     """ctx.cookie(), but also taking the Cookie header out of a pasted cURL capture."""
     raw = pasted(ctx, env)
     if raw and is_curl(raw):
@@ -108,7 +112,7 @@ def credentials(
     token pasted as the cookie, or set as `token_key` / `token_env`, after it.
     cookieSource "off" disables all of them, as it does in CodexBar.
     """
-    if cookie_source(ctx) == "off":
+    if ctx.cookie_source() == "off":
         return []
     found: list[str] = []
     raw = pasted(ctx, env)
@@ -128,53 +132,38 @@ def credentials(
     return unique
 
 
-def cookie_value(header: str, names: Sequence[str]) -> tuple[str, str] | None:
-    """The first of `names` present in a Cookie header (case-insensitive),
-    reassembling a chunked cookie (name.0, name.1, …) when needed."""
-    pairs: dict[str, tuple[str, str]] = {}
-    for name, value in cookie_pairs(strip_cookie_prefix(header)).items():
-        if value:
-            pairs[name.lower()] = (name, value)
-    for expected in names:
-        direct = pairs.get(expected.lower())
-        if direct:
-            return direct
-        chunks: dict[int, tuple[str, str]] = {}
-        prefix = expected.lower() + "."
-        for lowered, pair in pairs.items():
-            suffix = lowered[len(prefix):] if lowered.startswith(prefix) else ""
-            if suffix.isdigit():
-                chunks[int(suffix)] = pair
-        if chunks and sorted(chunks) == list(range(len(chunks))):
-            first = chunks[0][0]
-            return first[: first.rfind(".")], "".join(chunks[index][1] for index in range(len(chunks)))
-    return None
-
-
-def find_object(value: Any, predicate) -> dict[str, Any] | None:
-    """Depth-first search for the first dict satisfying `predicate`."""
-    if isinstance(value, dict):
-        if predicate(value):
-            return value
-        children = list(value.values())
-    elif isinstance(value, list):
-        children = value
-    else:
-        return None
-    for child in children:
-        found = find_object(child, predicate)
-        if found is not None:
-            return found
-    return None
-
-
 def epoch(value: Any) -> Any:
-    """An epoch in seconds or milliseconds (> 1e10 is ms), or the value as-is
-    for ISO strings; None for zero/negative numbers."""
+    """A reset time as a web console sends it: epoch seconds or milliseconds
+    (see epoch_seconds), or an ISO string passed through for iso()."""
     if isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        if value <= 0:
-            return None
-        return value / 1000.0 if value > 10_000_000_000 else value
+        return epoch_seconds(value)
     return value
+
+
+# --- web responses ---------------------------------------------------------------
+
+
+def session_expired(name: str) -> dict[str, Any]:
+    return unauthenticated(f"{name} session expired; sign in again or paste a fresh Cookie header")
+
+
+def web_failure(response: Response, name: str, *, expired: Sequence[int] = (401, 403)) -> dict[str, Any]:
+    """The record for a website response that did not succeed."""
+    if response.error:
+        return error(f"{name} request failed: {response.error}")
+    if response.status in expired:
+        return session_expired(name)
+    if response.status == 403:
+        return forbidden(f"{name} denied access to usage for this account")
+    if response.status == 429:
+        return rate_limited()
+    if response.status == 408 or response.status >= 500:
+        return error(f"{name} is unavailable (HTTP {response.status})")
+    return error(f"{name} request failed (HTTP {response.status})")
+
+
+def is_html(response: Response) -> bool:
+    content_type = (response.header("Content-Type") or "").lower()
+    return "text/html" in content_type or response.text.lstrip().startswith("<")

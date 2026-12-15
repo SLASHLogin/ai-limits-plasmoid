@@ -16,8 +16,8 @@ import re
 from datetime import timedelta
 from typing import Any
 
-from ._c1 import BROWSER_AGENT, credentials, curl_headers, is_bare, is_curl, pasted
-from ._sdk import Context, balance, dig, error, failure, num, ok, period_label, unauthenticated, window
+from ._web import credentials, curl_headers, is_bare, is_curl, pasted
+from ._sdk import BROWSER_UA, Context, balance, dig, error, failure, num, ok, period_label, unauthenticated, window
 
 SPEC = {
     "id": "notion",
@@ -140,7 +140,7 @@ def fetch(ctx: Context) -> dict[str, Any] | None:
         "Sec-Fetch-Dest": "empty",
         "Sec-Fetch-Mode": "cors",
         "Sec-Fetch-Site": "same-origin",
-        "User-Agent": BROWSER_AGENT,
+        "User-Agent": BROWSER_UA,
     }
     raw = pasted(ctx)
     if raw and is_curl(raw):

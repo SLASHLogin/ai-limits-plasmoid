@@ -14,7 +14,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
-from ._c1 import cookie_header
+from ._web import cookie_header
 from ._sdk import Context, balance, error, failure, num, ok, period_label, unauthenticated, window
 
 SPEC = {

@@ -23,10 +23,22 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from ._b1 import (ALIYUN_COOKIE_DOMAINS, CHROME_UA, ConsoleError, as_time, cornerstone, csrf_headers, expand,
-                  gateway_params, gateway_url, personal_usage, resolve_sec_token, team_summary, token_plan_record,
-                  validated_payload)
-from ._sdk import Context, error, unauthenticated
+from ._aliyun import (
+    ALIYUN_COOKIE_DOMAINS,
+    ConsoleError,
+    as_time,
+    cornerstone,
+    csrf_headers,
+    expand,
+    gateway_params,
+    gateway_url,
+    personal_usage,
+    resolve_sec_token,
+    team_summary,
+    token_plan_record,
+    validated_payload,
+)
+from ._sdk import BROWSER_UA, Context, error, unauthenticated
 
 SPEC = {
     "id": "alibabatokenplan",
@@ -212,7 +224,7 @@ def cli_failure(failure: ConsoleError, gateway: str, personal: bool) -> dict[str
 
 def post(ctx: Context, url: str, cookie: str, gateway: str, personal: bool, form: dict[str, str],
          accept: str) -> bytes:
-    headers = {"Accept": accept, "Cookie": cookie, "X-Requested-With": "XMLHttpRequest", "User-Agent": CHROME_UA,
+    headers = {"Accept": accept, "Cookie": cookie, "X-Requested-With": "XMLHttpRequest", "User-Agent": BROWSER_UA,
                "Origin": GATEWAYS[gateway]["gateway"], "Referer": dashboard(gateway, personal), **csrf_headers(cookie)}
     response = ctx.post(url, headers=headers, form=form)
     if response.error:
