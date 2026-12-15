@@ -101,7 +101,9 @@ def keyring_credentials(ctx: Context, service: str) -> tuple[str, str] | None:
     """The (user id, access token) Zed stored in the Secret Service."""
     if not zed_installed(ctx) or not ctx.which("secret-tool"):
         return None
-    result = ctx.run(["secret-tool", "search", "url", service])
+    # --all: without it secret-tool prints only the first match, which may
+    # be a browser's saved zed.dev login rather than the editor's item.
+    result = ctx.run(["secret-tool", "search", "--all", "url", service])
     if result is None or result.returncode != 0:
         return None
     for item in keyring_items(result.stdout, result.stderr):

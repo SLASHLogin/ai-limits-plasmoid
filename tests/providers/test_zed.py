@@ -7,7 +7,7 @@ from testkit import ProviderTestCase, fixture
 
 EDITOR = "GET https://cloud.zed.dev/client/users/me"
 BILLING = "GET https://cloud.zed.dev/frontend/billing/usage"
-SECRET_TOOL = "secret-tool search url https://zed.dev"
+SECRET_TOOL = "secret-tool search --all url https://zed.dev"
 KEYRING_ITEM = """[/org/freedesktop/secrets/collection/login/7]
 label = zed-github-account
 secret = keyring-token
