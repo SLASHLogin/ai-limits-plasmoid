@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+
+- Fixed: the settings page labelled both provider checkboxes "Providers:".
+  The second one now sits under the first without a repeated label.
+
 ## 1.4.1
 
 - Fixed: a Codex login whose refresh token CLIProxyAPI had already rotated
