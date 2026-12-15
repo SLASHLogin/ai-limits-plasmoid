@@ -190,8 +190,16 @@ PlasmoidItem {
         return best ? [best] : root.panelCandidates.slice(0, 1);
     }
     readonly property string statusLine: {
+        // "Available" means the provider reported a number to show: a share
+        // of an allowance, or a prepaid balance when it has no allowance.
         var known = providers.filter(function (provider) {
-            return typeof provider.remaining === "number" && typeof provider.limit === "number";
+            if (typeof provider.remaining === "number" && typeof provider.limit === "number") {
+                return true;
+            }
+            var balances = provider.balances && typeof provider.balances.length === "number" ? provider.balances : [];
+            return provider.state === "ok" && balances.some(function (item) {
+                return item && typeof item.amount === "number" && isFinite(item.amount);
+            });
         }).length;
         if (root.loading) {
             return i18n("Updating limits…");
