@@ -147,8 +147,9 @@ def quota_from_xml(info: dict[str, Any]) -> dict[str, Any]:
     top_up = info.get("topUpQuota") if isinstance(info.get("topUpQuota"), dict) else {}
     return {
         # Monthly values are never paired with totals that include top-ups.
-        "used": (used if monthly else amount(info.get("current"))) or 0,
-        "maximum": (maximum if monthly else amount(info.get("maximum"))) or 0,
+        # A missing value stays None: unknown usage is not zero usage.
+        "used": used if monthly else amount(info.get("current")),
+        "maximum": maximum if monthly else amount(info.get("maximum")),
         "topUpMaximum": amount(top_up.get("maximum")),
         "topUpAvailable": amount(top_up.get("available")),
     }
@@ -282,7 +283,7 @@ def log_entry(ctx: Context, base: Path) -> tuple[float, dict[str, Any], str | No
 def snapshot(quota: dict[str, Any], refill: str | None, ide: str | None) -> dict[str, Any]:
     maximum, used = quota["maximum"], quota["used"]
     monthly = None
-    if maximum and maximum > 0:
+    if used is not None and maximum is not None and maximum > 0:
         monthly = window("monthly", "Month", used=min(max(0.0, used) / UNITS_PER_CREDIT, maximum / UNITS_PER_CREDIT),
                          limit=maximum / UNITS_PER_CREDIT, reset_at=refill)
     top_up = None

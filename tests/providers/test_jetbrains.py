@@ -76,6 +76,17 @@ class JetBrainsTest(ProviderTestCase):
         self.assertEqual(record["balances"], [])
         self.assertEqual(record.get("detail", ""), "")
 
+    def test_unknown_usage_is_not_reported_as_zero(self):
+        xml = ('<application><component name="AIAssistantQuotaManager2">'
+               '<option name="quotaInfo" value="{&quot;maximum&quot;:&quot;1000000&quot;,'
+               '&quot;topUpQuota&quot;:{&quot;maximum&quot;:&quot;100000&quot;,&quot;available&quot;:&quot;50000&quot;}}" />'
+               '</component></application>')
+        ctx = self.context(config={"ideBasePath": "~/custom/ide"},
+                           files={"custom/ide/options/AIAssistantQuotaManager2.xml": xml})
+        record = self.normalized(ctx)
+        self.assertEqual(record["windows"], [])
+        self.assertEqual(record["balances"][0]["amount"], 0.5)
+
     def test_unreadable_quota_file(self):
         ctx = self.context(files={XML: "<application><component name='AIAssistantQuotaManager2'>"})
         self.assertEqual(self.fetch(ctx)["state"], "error")
