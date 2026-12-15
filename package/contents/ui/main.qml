@@ -512,18 +512,19 @@ PlasmoidItem {
         for (var index = 0; index < next.length; index++) {
             var provider = next[index];
             var windows = provider.windows || [];
+            // A read that measured nothing — a failure, or a rate limit
+            // answered without numbers — says nothing about the allowance:
+            // this provider's last shares are kept below, so a drop across
+            // it is still announced on the next read that has numbers.
             var measured = provider.state === "ok" || provider.state === "stale" || provider.state === "rateLimited";
             if (!measured) {
-                // A failed read says nothing about the allowance: keep this
-                // provider's last shares, so a drop across the failure is
-                // still announced on the next good read.
-                var prefix = String(provider.id) + "/";
-                for (var kept in root.lastShares) {
-                    if (kept.indexOf(prefix) === 0) {
-                        shares[kept] = root.lastShares[kept];
-                    }
+                windows = [];
+            }
+            var prefix = String(provider.id) + "/";
+            for (var kept in root.lastShares) {
+                if (kept.indexOf(prefix) === 0) {
+                    shares[kept] = root.lastShares[kept];
                 }
-                continue;
             }
             for (var position = 0; position < windows.length; position++) {
                 var item = windows[position];
