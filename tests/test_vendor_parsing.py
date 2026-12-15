@@ -699,6 +699,27 @@ class VendorParsingTest(unittest.TestCase):
 
         self.assertEqual(h.antigravity_source()["state"], "ok")
 
+    def test_antigravity_answer_without_a_user_tries_the_next_server(self):
+        """A signed-out server, or any other JSON object, must not end the search."""
+        h = self.helper
+        h.antigravity_servers = lambda: [
+            {"httpsPort": 1, "httpPort": None, "csrfToken": "signed-out"},
+            {"httpsPort": 2, "httpPort": None, "csrfToken": "live"},
+        ]
+        answers = {
+            "signed-out": ({}, 200, None),
+            "live": (fixture("antigravity-user-status.json"), 200, None),
+        }
+        h.loopback_json = lambda url, headers, data: answers[headers["X-Codeium-Csrf-Token"]]
+
+        self.assertEqual(h.antigravity_source()["state"], "ok")
+
+    def test_antigravity_no_signed_in_server_is_unauthenticated(self):
+        h = self.helper
+        self.stub_antigravity({})
+
+        self.assertEqual(h.antigravity_source()["state"], "unauthenticated")
+
 
 class SnapshotPrecedenceTest(unittest.TestCase):
     """A saved limits.json snapshot is the credential-free fallback.
