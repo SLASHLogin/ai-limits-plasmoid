@@ -37,7 +37,9 @@ def https_endpoint(ctx: Context, env: Sequence[str], default: str, key: str = "b
         return None
     if any(character.isspace() for character in text) or "%" in parts.netloc:
         return None
-    return text
+    # "HTTPS://Host" is valid; hand callers the canonical lowercase scheme so
+    # none of them has to match it case-insensitively.
+    return "https" + text[len(parts.scheme):]
 
 
 def split_query(url: str) -> tuple[str, str]:

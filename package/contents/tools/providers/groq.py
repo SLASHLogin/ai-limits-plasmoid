@@ -20,6 +20,7 @@ import json
 import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import urlsplit
 
 from ._b2 import https_endpoint
 from ._c1 import cookie_header, cookie_source
@@ -136,7 +137,7 @@ def console(ctx: Context, token: str | None, jwt: str | None) -> dict[str, Any]:
     today = datetime(now.year, now.month, now.day, tzinfo=timezone.utc)
     start, end = today - timedelta(days=HISTORY_DAYS - 1), today + timedelta(days=1)
     base = https_base(ctx, "apiUrl", "GROQ_API_URL", API)
-    host = re.match(r"^https://[^/]+", base).group(0)
+    host = "https://" + urlsplit(base).netloc
     response = ctx.get(
         f"{host}/platform/v1/organizations/{org}/activity",
         params={"start_date": int(start.timestamp()), "end_date": int(end.timestamp())},

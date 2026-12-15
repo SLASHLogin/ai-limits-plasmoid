@@ -88,6 +88,12 @@ class GroqTest(ProviderTestCase):
             self.assertEqual(self.fetch(ctx)["state"], "error", bad)
             self.assertEqual(self.transport.requests, [], bad)
 
+    def test_an_uppercase_scheme_override_is_used(self):
+        ctx = self.context(config={"apiKey": "gsk_std", "apiUrl": "HTTPS://gw.example.com"},
+                           routes={"GET https://gw.example.com/metrics/prometheus/api/v1/query": (404, "")})
+        self.assertEqual(self.fetch(ctx)["state"], "ok")
+        self.assertTrue(self.transport.requests[0]["url"].startswith("https://gw.example.com/"))
+
     def test_standard_key_has_no_metrics(self):
         ctx = self.context(config={"apiKey": "gsk_std"}, routes={PROMETHEUS: (404, "")})
         record = self.normalized(ctx)
