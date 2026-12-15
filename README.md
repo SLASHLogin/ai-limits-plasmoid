@@ -171,8 +171,8 @@ local command for each provider:
 ```
 
 The Mistral entry also accepts a `cookie` key instead of a `command` — the
-pasted Admin-session Cookie header described above, which adds the Vibe Code
-monthly-plan window. A `command` overrides automatic collection for its
+pasted Admin-session Cookie header described above, which is how both of its
+monthly allowances are read. A `command` overrides automatic collection for its
 provider entirely, so the two keys are not combined.
 
 Each command must print one JSON object to stdout, for example:
@@ -254,11 +254,11 @@ threshold for notifications is set there too.
   through the logged-in GitHub CLI. Account tiers may expose unlimited chat or
   completion quotas, which are displayed as unlimited rather than converted to
   a made-up total.
-- **Mistral Vibe:** the helper reads the subscription's monthly allowance and
-  month-to-date spend from Mistral's billing endpoints, using the API key the
-  Vibe CLI stores. Those endpoints are not documented as a public API, and the
-  key needs billing scope. The Vibe Code monthly-plan window needs a browser
-  session, supplied as a pasted Cookie header, and the session expires.
+- **Mistral Vibe:** the helper reads the plan's monthly API and Vibe Code
+  allowances from the `admin.mistral.ai` subscription page, using a browser
+  session you paste as a Cookie header. Mistral offers no API-key route to
+  these numbers (the billing endpoints answer 404 to a key), the page is not a
+  public API, and the session expires, so the cookie has to be re-pasted.
 
 The popup links to each provider's official usage page. See
 [`docs/provider-support.md`](docs/provider-support.md) for the support matrix
