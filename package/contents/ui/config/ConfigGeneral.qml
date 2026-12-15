@@ -20,6 +20,9 @@ KCM.SimpleKCM {
     // A string, not an alias: ComboBox.currentValue is read-only, so the
     // saved value is applied to the box once it has its model.
     property string cfg_panelMode: "all"
+    // The dialog sets the saved value — and Defaults or Reset set it again —
+    // after the page is built, so the box follows every change of it.
+    onCfg_panelModeChanged: panelMode.currentIndex = Math.max(0, panelMode.indexOfValue(page.cfg_panelMode))
     property alias cfg_notifyThreshold: notifyThreshold.value
     property alias cfg_notifyExhausted: notifyExhausted.checked
     // Not aliases: the checkbox list and the order buttons write these as
