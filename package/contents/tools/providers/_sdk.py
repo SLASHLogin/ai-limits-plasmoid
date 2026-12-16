@@ -671,6 +671,12 @@ def find_cookie(header: str, names: Sequence[str]) -> tuple[str, str] | None:
     return None
 
 
+def has_session(header: str, required: Sequence[str]) -> bool:
+    """Whether a Cookie header carries any of the `required` cookies, chunked
+    ones included (see find_cookie); with nothing required, any header does."""
+    return not required or find_cookie(header, required) is not None
+
+
 def cookie_value(header: str, name: str) -> str | None:
     """One cookie's value from a Cookie header; see find_cookie."""
     found = find_cookie(header, (name,))
@@ -823,7 +829,7 @@ class Context:
         pasted = self.setting("cookie", env)
         if isinstance(pasted, str) and pasted:
             header = strip_cookie_prefix(pasted)
-            if not required or any(name in cookie_pairs(header) for name in required):
+            if has_session(header, required):
                 return header
             return None
         if source == "manual":
@@ -831,7 +837,7 @@ class Context:
         if not self.browser_cookies_enabled() or self._cookie_reader is None:
             return None
         header = self._cookie_reader(list(domains), list(required))
-        if header and (not required or any(name in cookie_pairs(header) for name in required)):
+        if header and has_session(header, required):
             return header
         return None
 

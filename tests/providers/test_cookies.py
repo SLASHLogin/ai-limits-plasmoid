@@ -454,6 +454,10 @@ class ChromiumTest(CookieTestCase):
             settings = {"browserCookies": {"enabled": True, "browsers": browsers}}
             self.assertEqual(self.read(["example.com"], settings=settings), expected, browsers)
 
+    def test_required_cookie_may_be_chunked(self):
+        self.firefox("a.default", [("example.com", "Session.0", "a", FUTURE), ("example.com", "Session.1", "b", FUTURE)])
+        self.assertEqual(pairs(self.read(["example.com"], ["session"])), {"Session.0": "a", "Session.1": "b"})
+
     def test_required_cookie_falls_through_to_the_next_browser(self):
         self.firefox("a.default", [("example.com", "theme", "dark", FUTURE)])
         self.chromium(CHROME, "Default", [("example.com", "session", "chrome", FUTURE, V10)])

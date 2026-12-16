@@ -18,10 +18,10 @@ from typing import Any, Sequence
 from ._sdk import (
     Context,
     Response,
-    cookie_pairs,
     epoch_seconds,
     error,
     forbidden,
+    has_session,
     rate_limited,
     strip_cookie_prefix,
     unauthenticated,
@@ -77,13 +77,6 @@ def pasted(ctx: Context, env: Sequence[str] = ()) -> str | None:
     return value if isinstance(value, str) and value.strip() else None
 
 
-def has_required(header: str, required: Sequence[str]) -> bool:
-    if not required:
-        return True
-    names = {name.lower() for name in cookie_pairs(header)}
-    return any(name.lower() in names for name in required)
-
-
 def cookie_header(
     ctx: Context, domains: Sequence[str], required: Sequence[str] = (), *, env: Sequence[str] = ()
 ) -> str | None:
@@ -91,7 +84,7 @@ def cookie_header(
     raw = pasted(ctx, env)
     if raw and is_curl(raw):
         header = curl_headers(raw).get("cookie")
-        if header and has_required(header, required):
+        if header and has_session(header, required):
             return strip_cookie_prefix(header)
         return None
     return ctx.cookie(domains, required, env=env)

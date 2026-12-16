@@ -28,7 +28,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional, Sequence, Tuple, Union
 
-from ._sdk import subprocess_runner
+from ._sdk import has_session, subprocess_runner
 
 
 # --- AES-128-CBC and PBKDF2 --------------------------------------------------
@@ -269,8 +269,9 @@ def _read(domains: Sequence[str], required: Sequence[str], settings: Mapping[str
             if profile and profile not in candidate.names:
                 continue
             picked = _pick(_load(candidate), wanted, now)
-            if picked and (not required or any(name in picked for name in required)):
-                return "; ".join(f"{name}={value}" for name, value in picked.items())
+            header = "; ".join(f"{name}={value}" for name, value in picked.items())
+            if picked and has_session(header, required):
+                return header
     return None
 
 

@@ -38,6 +38,15 @@ class PerplexityTest(ProviderTestCase):
         self.assertEqual(self.transport.header(0, "Cookie"), "__Secure-next-auth.session-token=sess-secret")
         self.assertNoSecrets(record, "sess-secret")
 
+    def test_chunked_session_cookie(self):
+        chunked = "__Secure-next-auth.session-token.0=sess-; __Secure-next-auth.session-token.1=secret; other=1"
+        for setup in ({"config": {"cookie": chunked}},
+                      {"config": {"cookie": f"curl 'https://www.perplexity.ai/x' -H 'Cookie: {chunked}'"}},
+                      {"settings": {"browserCookies": {"enabled": True}}, "browser_cookie": chunked}):
+            ctx = self.context(routes={CREDITS: fixture("perplexity/credits.json")}, **setup)
+            self.assertEqual(self.fetch(ctx)["state"], "ok", setup)
+            self.assertEqual(self.transport.header(0, "Cookie"), "__Secure-next-auth.session-token=sess-secret")
+
     def test_organization_pool(self):
         data = fixture("perplexity/credits.json")
         data["org_pool_draws_cents"] = 400

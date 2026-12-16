@@ -190,6 +190,12 @@ class ContextTest(ProviderTestCase):
         ctx = self.context(config={"cookie": "a=1"})
         self.assertIsNone(ctx.cookie(["x.com"], ["session"]))
 
+    def test_chunked_session_cookie_counts_as_the_session(self):
+        ctx = self.context(config={"cookie": "Session.0=a; session.1=b"})
+        self.assertEqual(ctx.cookie(["x.com"], ["session"]), "Session.0=a; session.1=b")
+        ctx = self.context(settings={"browserCookies": {"enabled": True}}, browser_cookie="session.0=a")
+        self.assertEqual(ctx.cookie(["x.com"], ["session"]), "session.0=a")
+
     def test_browser_cookies_only_when_opted_in(self):
         ctx = self.context(browser_cookie="session=b")
         self.assertIsNone(ctx.cookie(["x.com"], ["session"]))
