@@ -26,6 +26,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from ._opencode import database_path
 from ._sdk import Context, balance, error, failure, ok, unauthenticated
 from .opencode import (
     BASE,
@@ -128,10 +129,9 @@ def cli_credential(ctx: Context) -> str | None:
     `opencode` one; two active rows for the same integration are ambiguous.
     """
     directory = ctx.data_home / "opencode"
-    filename = ctx.env.get("OPENCODE_DB") or "opencode.db"
-    if filename == ":memory:":
+    database = database_path(ctx)
+    if database is None:
         return None
-    database = Path(filename) if filename.startswith("/") else directory / filename
     if not database.exists():
         return legacy_credential(ctx, directory / "auth.json")
     try:

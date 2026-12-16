@@ -28,11 +28,20 @@ def _key(entry: Any) -> str | None:
     return key
 
 
+def database_path(ctx: Context) -> Path | None:
+    """OpenCode's database, where OPENCODE_DB moves it as it does for
+    OpenCode itself; None for an in-memory database, which holds nothing."""
+    filename = ctx.env.get("OPENCODE_DB") or "opencode.db"
+    if filename == ":memory:":
+        return None
+    return Path(filename) if filename.startswith("/") else ctx.data_home / "opencode" / filename
+
+
 def stored_key(ctx: Context, integration: str) -> str | None:
     """OpenCode's stored API key for `integration` (e.g. "openrouter")."""
     directory = ctx.data_home / "opencode"
-    database = directory / "opencode.db"
-    if database.is_file():
+    database = database_path(ctx)
+    if database is not None and database.is_file():
         try:
             connection = sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro", uri=True, timeout=1)
         except sqlite3.Error:

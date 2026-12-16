@@ -17,8 +17,8 @@ SCHEMA = ("CREATE TABLE credential (id TEXT, integration_id TEXT, label TEXT, va
 class OpenCodeKeysTest(ProviderTestCase):
     provider = "openrouter"
 
-    def store(self, ctx, rows):
-        path = ctx.data_home / "opencode" / "opencode.db"
+    def store(self, ctx, rows, name="opencode.db"):
+        path = ctx.data_home / "opencode" / name
         path.parent.mkdir(parents=True, exist_ok=True)
         connection = sqlite3.connect(path)
         connection.execute(SCHEMA)
@@ -40,6 +40,12 @@ class OpenCodeKeysTest(ProviderTestCase):
         self.assertIsNone(opencode.stored_key(ctx, "openai"))
         self.assertIsNone(opencode.stored_key(ctx, "deepseek"))
         self.assertIsNone(opencode.stored_key(ctx, "mistral"))
+
+    def test_opencode_db_moves_the_store(self):
+        ctx = self.context(env={"OPENCODE_DB": "work.db"})
+        self.store(ctx, [("openrouter", {"type": "key", "key": "sk-or-work"}, 1, 0)], name="work.db")
+        self.assertEqual(opencode.stored_key(ctx, "openrouter"), "sk-or-work")
+        self.assertIsNone(opencode.stored_key(self.context(env={"OPENCODE_DB": ":memory:"}), "openrouter"))
 
     def test_legacy_auth_json(self):
         ctx = self.context(files={".local/share/opencode/auth.json": {"openrouter": {"type": "api", "key": "sk-or-legacy"}}})
