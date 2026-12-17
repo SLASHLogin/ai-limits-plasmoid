@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.2
+
+- Fixed: the panel widget now blends into the taskbar and highlights only on hover.
+
 ## 1.6.1
 
 - Added: `limit-widget-helper --status` reports the widget's recent collector
