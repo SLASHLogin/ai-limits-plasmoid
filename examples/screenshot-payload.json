@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "fetchedAt": "2026-10-10T18:42:00Z",
+  "fetchedAt": "2026-12-18T20:42:00Z",
   "providers": [
     {
       "id": "codex",
@@ -14,10 +14,10 @@
       "used": 38,
       "usedPercentage": 38,
       "unit": "percent",
-      "resetAt": "2026-10-10T21:35:00Z",
+      "resetAt": "2026-12-18T23:35:00Z",
       "windows": [
-        { "label": "5h", "remaining": 62, "limit": 100, "used": 38, "usedPercentage": 38, "unit": "percent", "resetAt": "2026-10-10T21:35:00Z" },
-        { "label": "7d", "remaining": 45, "limit": 100, "used": 55, "usedPercentage": 55, "unit": "percent", "resetAt": "2026-10-12T09:00:00Z" }
+        { "label": "5h", "remaining": 62, "limit": 100, "used": 38, "usedPercentage": 38, "unit": "percent", "resetAt": "2026-12-18T23:35:00Z" },
+        { "label": "7d", "remaining": 45, "limit": 100, "used": 55, "usedPercentage": 55, "unit": "percent", "resetAt": "2026-12-20T09:00:00Z" }
       ],
       "detail": "plus · 1 reset credits"
     },
@@ -33,10 +33,10 @@
       "used": 70,
       "usedPercentage": 70,
       "unit": "percent",
-      "resetAt": "2026-10-10T21:35:00Z",
+      "resetAt": "2026-12-18T23:35:00Z",
       "windows": [
-        { "label": "5h", "remaining": 30, "limit": 100, "used": 70, "usedPercentage": 70, "unit": "percent", "resetAt": "2026-10-10T21:35:00Z" },
-        { "label": "7d", "remaining": 78, "limit": 100, "used": 22, "usedPercentage": 22, "unit": "percent", "resetAt": "2026-10-12T09:00:00Z" }
+        { "label": "5h", "remaining": 30, "limit": 100, "used": 70, "usedPercentage": 70, "unit": "percent", "resetAt": "2026-12-18T23:35:00Z" },
+        { "label": "7d", "remaining": 78, "limit": 100, "used": 22, "usedPercentage": 22, "unit": "percent", "resetAt": "2026-12-20T09:00:00Z" }
       ],
       "detail": "Claude Pro"
     },
@@ -52,9 +52,9 @@
       "used": 150,
       "usedPercentage": 50,
       "unit": "count",
-      "resetAt": "2026-10-15T09:00:00Z",
+      "resetAt": "2026-12-23T09:00:00Z",
       "windows": [
-        { "label": "Premium", "remaining": 150, "limit": 300, "used": 150, "usedPercentage": 50, "unit": "count", "resetAt": "2026-10-15T09:00:00Z" }
+        { "label": "Premium", "remaining": 150, "limit": 300, "used": 150, "usedPercentage": 50, "unit": "count", "resetAt": "2026-12-23T09:00:00Z" }
       ],
       "detail": "Premium interactions"
     },
@@ -89,10 +89,10 @@
       "used": 20,
       "usedPercentage": 20,
       "unit": "percent",
-      "resetAt": "2026-10-10T23:00:00Z",
+      "resetAt": "2026-12-19T01:30:00Z",
       "windows": [
-        { "label": "Gemini", "remaining": 80, "limit": 100, "used": 20, "usedPercentage": 20, "unit": "percent", "resetAt": "2026-10-10T23:00:00Z" },
-        { "label": "Claude", "remaining": 100, "limit": 100, "used": 0, "usedPercentage": 0, "unit": "percent", "resetAt": "2026-10-11T04:00:00Z" }
+        { "label": "Gemini", "remaining": 80, "limit": 100, "used": 20, "usedPercentage": 20, "unit": "percent", "resetAt": "2026-12-19T01:30:00Z" },
+        { "label": "Claude", "remaining": 100, "limit": 100, "used": 0, "usedPercentage": 0, "unit": "percent", "resetAt": "2026-12-19T06:00:00Z" }
       ],
       "detail": "Google AI Pro"
     }
