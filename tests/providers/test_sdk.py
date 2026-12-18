@@ -247,16 +247,20 @@ class LoaderTest(unittest.TestCase):
             (config / "limit-widget").mkdir(parents=True)
             if providers_json is not None:
                 (config / "limit-widget/providers.json").write_text(json.dumps(providers_json))
-            env = os.environ.copy()
+            # Only what Python and the network guard need: no credential or
+            # data directory of the machine running the tests gets through.
+            keep = ("PATH", "PYTHONPATH", "LANG", "LC_ALL", "LC_CTYPE", "TZ")
+            env = {name: os.environ[name] for name in keep if name in os.environ}
             env.update({
+                "HOME": str(base),
                 "XDG_CONFIG_HOME": str(config),
+                "XDG_DATA_HOME": str(base / "data"),
+                "XDG_STATE_HOME": str(base / "state"),
+                "XDG_CACHE_HOME": str(base / "cache"),
                 "LIMIT_WIDGET_PROVIDERS_DIR": str(directory),
                 "LIMIT_WIDGET_CODEXBAR": str(base / "no-codexbar"),
-                "HOME": str(base),
+                "LIMIT_WIDGET_NO_STATUS": "1",
             })
-            env.pop("LIMIT_WIDGET_DISABLE_AUTO", None)
-            env["LIMIT_WIDGET_NO_STATUS"] = "1"
-            env["XDG_STATE_HOME"] = str(base / "state")
             env.update(extra_env or {})
             completed = subprocess.run([sys.executable, str(HELPER), "--json"], env=env, capture_output=True,
                                        text=True, timeout=60, check=True)
