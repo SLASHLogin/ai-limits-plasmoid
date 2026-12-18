@@ -13,6 +13,23 @@ five-hour window plus a seven-day window where available.
 | Mistral Vibe | Opt-in Cookie header in `providers.json`, then `GET https://admin.mistral.ai/subscription`, with the console's `billing.vibeUsage` route as fallback | Both monthly allowances a plan includes — API and Vibe Code — remaining / budget in EUR | The allowances answer a browser session only; the pasted cookie expires. |
 | Antigravity | The running app's `~/.gemini/antigravity/daemon/*.json`, then `POST https://127.0.0.1:<port>/exa.language_server_pb.LanguageServerService/GetUserStatus` | One percent window per model vendor (Gemini, Claude), at its tightest model, with reset times | Readable only while the app runs; an internal RPC of the app's language server. |
 
+## Provider modules
+
+Every other provider is a module in `package/contents/tools/providers/`. A
+module whose credential or app is not found gets no row at all, so only the
+providers you set up appear. Settings go in
+`~/.config/limit-widget/providers.json` (keep it `0600`) under the provider's
+id, or in the listed environment variable.
+
+`limit-widget-helper --list-providers` prints every supported provider with
+its setup (`--list-providers --json` prints machine-readable metadata). A
+provider can be switched off with `"enabled": false`.
+
+<!-- BEGIN provider-modules -->
+| Provider | Sign-in | Values shown | Setup | Source |
+| --- | --- | --- | --- | --- |
+<!-- END provider-modules -->
+
 Official usage pages remain available from each popup row:
 
 - [ChatGPT usage](https://chatgpt.com/settings/usage)

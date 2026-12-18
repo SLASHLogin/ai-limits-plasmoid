@@ -29,6 +29,13 @@ because this project does not hold them.
 | `package/contents/icons/mistral-symbolic.svg` | Mistral mark | Mistral AI |
 | `package/contents/icons/antigravity-symbolic.svg` | Antigravity mark | Google LLC |
 
+Marks of the providers read through provider modules:
+
+<!-- BEGIN provider-modules -->
+| File | Mark | Owner |
+| --- | --- | --- |
+<!-- END provider-modules -->
+
 `codex-generic-symbolic.svg` depicts no one's mark. It is a neutral terminal
 glyph drawn for this project, covered by the GPL like any other source file,
 and is there for anyone who would rather not redistribute OpenAI's asset.
