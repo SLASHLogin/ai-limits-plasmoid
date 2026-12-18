@@ -45,6 +45,7 @@ from urllib.request import (
 
 VERSION = 2
 COMMAND_TIMEOUT_SECONDS = 8
+LOOPBACK_TIMEOUT_SECONDS = 2
 CODEX_CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
 CODEX_USAGE_URL = "https://chatgpt.com/backend-api/wham/usage"
 CODEX_REFRESH_URL = "https://auth.openai.com/oauth/token"
@@ -1022,12 +1023,39 @@ def process_alive(pid: int) -> bool:
     to someone else: the daemon file outlived its server and the pid was
     reused.
     """
+    if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
+        return False
     try:
         os.kill(pid, 0)
     except (OSError, OverflowError):
         # OverflowError: a corrupt file's pid does not fit a pid_t.
         return False
     return True
+
+
+def process_cmdline(pid: int) -> bytes | None:
+    """Raw /proc/<pid>/cmdline bytes, or None when procfs cannot be read."""
+    try:
+        return Path(f"/proc/{pid}/cmdline").read_bytes()
+    except FileNotFoundError:
+        # On Linux with procfs mounted, a missing entry means the process
+        # exited between os.kill and open.
+        return b"" if Path("/proc").is_dir() else None
+    except OSError:
+        return None
+
+
+def antigravity_process_alive(pid: int) -> bool:
+    """Whether pid is still an Antigravity language server of this user."""
+    if not process_alive(pid):
+        return False
+    cmdline = process_cmdline(pid)
+    if cmdline is None:
+        return True
+    if not cmdline:
+        return False
+    lower = cmdline.lower()
+    return b"language_server" in lower or b"antigravity" in lower
 
 
 def valid_port(value: Any) -> int | None:
@@ -1061,7 +1089,7 @@ def antigravity_servers() -> list[dict[str, Any]]:
             continue
         pid = record.get("pid")
         token = record.get("csrfToken")
-        if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0 or not process_alive(pid):
+        if isinstance(pid, bool) or not isinstance(pid, int) or not antigravity_process_alive(pid):
             continue
         # The token travels as a header, which must be printable ASCII.
         if not isinstance(token, str) or not token or not all(" " < c < "\x7f" for c in token):
@@ -1096,7 +1124,7 @@ def loopback_json(url: str, headers: dict[str, str], data: bytes) -> tuple[Any |
     opener = build_opener(ProxyHandler({}), NoRedirect(), HTTPSHandler(context=context))
     request = Request(url, headers=headers, method="POST", data=data)
     try:
-        with opener.open(request, timeout=COMMAND_TIMEOUT_SECONDS) as response:
+        with opener.open(request, timeout=LOOPBACK_TIMEOUT_SECONDS) as response:
             try:
                 return json.loads(response.read()), response.status, None
             except (ValueError, TypeError):
@@ -1224,36 +1252,38 @@ def antigravity_source() -> dict[str, Any]:
         return {"state": "unauthenticated", "detail": "Open Antigravity to read model quota"}
 
     # The newest server is the one the app is most likely running, so when
-    # none answers, its failure is the one reported.
+    # none answers with model quota, its failure is the one reported.
     first_failure: tuple[Any | None, int, str | None] | None = None
+    user: dict[str, Any] | None = None
+    windows: list[dict[str, Any]] = []
     for server in servers:
         payload, status, error = antigravity_status(server)
         # A reused port can answer 200 with something that is not the app,
-        # and a signed-out app answers without a userStatus; either way the
-        # next server may still be the signed-in one.
-        if (
-            not error
-            and 200 <= status < 300
-            and isinstance(payload, dict)
-            and isinstance(payload.get("userStatus"), dict)
-        ):
-            break
+        # and a signed-out or still-starting server answers without quota;
+        # either way the next server may still have it.
+        if not error and 200 <= status < 300 and isinstance(payload, dict):
+            candidate = payload.get("userStatus")
+            if isinstance(candidate, dict):
+                candidate_windows = antigravity_windows(candidate)
+                if candidate_windows:
+                    user = candidate
+                    windows = candidate_windows
+                    break
         first_failure = first_failure or (payload, status, error)
     else:
+        assert first_failure is not None
         payload, status, error = first_failure
-    if error:
-        return {"state": "error", "detail": "Antigravity quota request failed"}
-    if status in {401, 403}:
-        return {"state": "error", "detail": "Antigravity refused the quota request"}
-    if not 200 <= status < 300 or not isinstance(payload, dict):
-        return {"state": "error", "detail": f"Antigravity quota request failed ({status})"}
-
-    user = payload.get("userStatus")
-    if not isinstance(user, dict):
-        return {"state": "unauthenticated", "detail": "Sign in to Antigravity to read model quota"}
-    windows = antigravity_windows(user)
-    if not windows:
+        if error:
+            return {"state": "error", "detail": "Antigravity quota request failed"}
+        if status in {401, 403}:
+            return {"state": "error", "detail": "Antigravity refused the quota request"}
+        if not 200 <= status < 300 or not isinstance(payload, dict):
+            return {"state": "error", "detail": f"Antigravity quota request failed ({status})"}
+        if not isinstance(payload.get("userStatus"), dict):
+            return {"state": "unauthenticated", "detail": "Sign in to Antigravity to read model quota"}
         return {"state": "unknown", "detail": "Antigravity returned no model quota"}
+
+    assert user is not None
 
     detail = None
     tier = user.get("userTier")

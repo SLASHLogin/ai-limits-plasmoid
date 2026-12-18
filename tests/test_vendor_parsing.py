@@ -585,6 +585,7 @@ class VendorParsingTest(unittest.TestCase):
     def test_antigravity_daemon_files_of_exited_processes_are_skipped(self):
         # setUp stubs the discovery out; this test needs the real one.
         h = load_helper()
+        h.process_cmdline = lambda pid: b"/opt/Antigravity/resources/bin/language_server\x00--app_data_dir\x00antigravity\x00"
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)
             (directory / "hub_1.json").write_text(json.dumps({
@@ -607,9 +608,36 @@ class VendorParsingTest(unittest.TestCase):
         with mock.patch.object(os, "kill", side_effect=denied):
             self.assertFalse(h.process_alive(1))
 
+    def test_antigravity_non_positive_pids_never_signal(self):
+        """pid <= 0 must return False without calling os.kill(0/-1, 0)."""
+        h = load_helper()
+        with mock.patch.object(os, "kill", side_effect=AssertionError("os.kill should not be called")):
+            self.assertFalse(h.process_alive(0))
+            self.assertFalse(h.process_alive(-1))
+            self.assertFalse(h.process_alive(False))
+
+    def test_antigravity_recycled_pid_of_same_user_is_skipped(self):
+        """A stale daemon file whose pid now belongs to another user process is ignored."""
+        h = load_helper()
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            (directory / "hub_1.json").write_text(json.dumps({
+                "pid": os.getpid(), "httpsPort": 4443, "csrfToken": "reused"}))
+            h.antigravity_daemon_dir = lambda: directory
+
+            h.process_cmdline = lambda pid: b"/usr/bin/bash\x00-l\x00"
+            self.assertEqual(h.antigravity_servers(), [])
+
+            h.process_cmdline = lambda pid: b""
+            self.assertEqual(h.antigravity_servers(), [])
+
+            h.process_cmdline = lambda pid: None
+            self.assertEqual([s["csrfToken"] for s in h.antigravity_servers()], ["reused"])
+
     def test_antigravity_malformed_daemon_records_are_skipped(self):
         """A corrupt daemon file must cost its own server, not the whole run."""
         h = load_helper()
+        h.process_cmdline = lambda pid: b"/opt/Antigravity/resources/bin/language_server\x00"
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)
             (directory / "huge.json").write_text(json.dumps({
@@ -622,9 +650,11 @@ class VendorParsingTest(unittest.TestCase):
     def test_antigravity_loopback_request_refuses_redirects(self):
         h = self.helper
         handlers = []
+        timeouts = []
 
         class Opener:
             def open(self, request, timeout):
+                timeouts.append(timeout)
                 raise h.HTTPException("not HTTP")
 
         def build_opener(*given):
@@ -635,6 +665,8 @@ class VendorParsingTest(unittest.TestCase):
         payload, status, error = h.loopback_json("https://127.0.0.1:1/x", {}, b"{}")
         # A reply that is not HTTP fails this request instead of the run.
         self.assertEqual((payload, status, error), (None, 0, "Network request failed"))
+        self.assertEqual(timeouts, [h.LOOPBACK_TIMEOUT_SECONDS])
+        self.assertLess(h.LOOPBACK_TIMEOUT_SECONDS, h.COMMAND_TIMEOUT_SECONDS)
         refusing = [x for x in handlers if isinstance(x, h.NoRedirect)]
         self.assertEqual(len(refusing), 1)
         self.assertIsNone(refusing[0].redirect_request(None, None, 302, "Found", {}, "https://elsewhere"))
@@ -719,6 +751,29 @@ class VendorParsingTest(unittest.TestCase):
         self.stub_antigravity({})
 
         self.assertEqual(h.antigravity_source()["state"], "unauthenticated")
+
+    def test_antigravity_empty_user_status_tries_the_next_server(self):
+        """A warming-up server with empty userStatus must not hide a ready one."""
+        h = self.helper
+        h.antigravity_servers = lambda: [
+            {"httpsPort": 1, "httpPort": None, "csrfToken": "warming"},
+            {"httpsPort": 2, "httpPort": None, "csrfToken": "live"},
+        ]
+        answers = {
+            "warming": ({"userStatus": {}}, 200, None),
+            "live": (fixture("antigravity-user-status.json"), 200, None),
+        }
+        h.loopback_json = lambda url, headers, data: answers[headers["X-Codeium-Csrf-Token"]]
+
+        self.assertEqual(h.antigravity_source()["state"], "ok")
+
+    def test_antigravity_only_empty_user_status_is_unknown(self):
+        h = self.helper
+        self.stub_antigravity({"userStatus": {}})
+
+        record = h.antigravity_source()
+        self.assertEqual(record["state"], "unknown")
+        self.assertEqual(record["detail"], "Antigravity returned no model quota")
 
 
 class SnapshotPrecedenceTest(unittest.TestCase):
