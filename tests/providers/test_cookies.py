@@ -509,6 +509,8 @@ class ChromiumTest(CookieTestCase):
         connection.execute("UPDATE meta SET value = '24'")
         connection.commit()
         connection.close()
+        # Same size, and possibly the same clock tick: mark the change.
+        os.utime(database, ns=(1, 1))
         self.assertEqual(self.read(["example.com"]), "sid=good")
 
     def test_never_raises(self):
