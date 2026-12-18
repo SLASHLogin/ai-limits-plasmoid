@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1
+
+- Fixed: removed the duplicate "Providers:" label from "Hide providers with
+  no usage yet in the panel" on the General settings page so both provider
+  options share a single form label.
+
 ## 1.5.0
 
 - New: Antigravity. The collector asks the running Antigravity app's local
