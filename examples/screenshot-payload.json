@@ -76,6 +76,25 @@
         { "label": "Vibe Code", "remaining": 128, "limit": 255, "used": 127, "usedPercentage": 50, "unit": "count", "resetAt": null }
       ],
       "detail": "Mistral subscription"
+    },
+    {
+      "id": "antigravity",
+      "name": "Antigravity",
+      "shortName": "V",
+      "symbol": "antigravity-symbolic.svg",
+      "url": "https://antigravity.google",
+      "state": "ok",
+      "remaining": 80,
+      "limit": 100,
+      "used": 20,
+      "usedPercentage": 20,
+      "unit": "percent",
+      "resetAt": "2026-10-10T23:00:00Z",
+      "windows": [
+        { "label": "Gemini", "remaining": 80, "limit": 100, "used": 20, "usedPercentage": 20, "unit": "percent", "resetAt": "2026-10-10T23:00:00Z" },
+        { "label": "Claude", "remaining": 100, "limit": 100, "used": 0, "usedPercentage": 0, "unit": "percent", "resetAt": "2026-10-11T04:00:00Z" }
+      ],
+      "detail": "Google AI Pro"
     }
   ]
 }
