@@ -424,6 +424,8 @@ def plain_http_allowed(host: str | None) -> bool:
     """Plain HTTP is for self-hosted endpoints on this machine or the local
     network only: loopback, private and link-local addresses, and .local."""
     name = (host or "").strip("[]").rstrip(".").lower()
+    if not name or name.startswith("."):
+        return False
     if name == "localhost" or name.endswith(".localhost") or (name.endswith(".local") and len(name) > 6):
         return True
     try:
@@ -436,6 +438,8 @@ def plain_http_allowed(host: str | None) -> bool:
 def is_loopback(host: str | None) -> bool:
     """localhost, *.localhost, or a loopback address."""
     name = (host or "").strip("[]").rstrip(".").lower()
+    if not name or name.startswith("."):
+        return False
     if name == "localhost" or name.endswith(".localhost"):
         return True
     try:
@@ -487,7 +491,7 @@ def endpoint_url(
         return None
     if parts.username is not None or parts.password is not None:
         return None
-    if any(character.isspace() for character in text) or "%" in parts.netloc or "\\" in parts.netloc:
+    if any(character.isspace() or ord(character) < 0x20 or ord(character) == 0x7F for character in text) or "%" in parts.netloc or "\\" in parts.netloc:
         return None
     if not query and (parts.query or parts.fragment or text.endswith(("?", "#"))):
         return None
@@ -589,7 +593,7 @@ def urllib_transport(method: str, url: str, headers: Mapping[str, str], body: by
         # An error response holds the connection open until it is closed.
         try:
             payload = failure_response.read() if failure_response.fp else b""
-        except OSError:
+        except (OSError, HTTPException):
             payload = b""
         finally:
             failure_response.close()
@@ -620,6 +624,7 @@ def subprocess_runner(argv: Sequence[str], timeout: float, stdin: str | None, en
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            errors="replace",
             timeout=timeout,
             check=False,
             env=dict(env) if env is not None else None,
@@ -829,7 +834,7 @@ class Context:
         pasted = self.setting("cookie", env)
         if isinstance(pasted, str) and pasted:
             header = strip_cookie_prefix(pasted)
-            if has_session(header, required):
+            if header and has_session(header, required):
                 return header
             return None
         if source == "manual":

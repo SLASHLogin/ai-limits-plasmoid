@@ -14,7 +14,8 @@ set(PLASMA_APPLETS_INSTALL_DIR "${CMAKE_INSTALL_DATADIR}/plasma/plasmoids"
 
 install(DIRECTORY package/
     DESTINATION "${PLASMA_APPLETS_INSTALL_DIR}/dev.slashlogin.ailimits"
-    PATTERN "*.qmlc" EXCLUDE)
+    PATTERN "*.qmlc" EXCLUDE
+    PATTERN "__pycache__" EXCLUDE)
 install(PROGRAMS
     package/contents/tools/limit-widget-helper
     helper/limit-widget-claude-statusline
