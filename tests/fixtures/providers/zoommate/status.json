@@ -1,0 +1,1 @@
+{"data": {"credit_status": {"budget_cap": 1000, "used_credit": 250, "remaining_credit": 750, "overage_credit": 0, "allow_overage": false, "is_quota_available": true, "is_unlimited": false, "cycle_start_date": 1793577600000, "cycle_end_date": 1796256000000}}}

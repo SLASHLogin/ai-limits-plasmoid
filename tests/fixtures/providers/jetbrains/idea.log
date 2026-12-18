@@ -1,0 +1,4 @@
+2026-11-30 15:06:48,538 [1828154]   INFO - #c.i.m.l.c.q.QuotaManager2Impl - New quota state is: Available(current=300000, maximum=6489986.397, until=2028-09-22T21:00:00Z, tariffQuota=QuotaDetails(current=300000, maximum=1000000, available=700000), topUpQuota=QuotaDetails(current=0, maximum=5489986.397, available=5489986.397))
+2026-11-30 15:21:27,386 [2707002]   INFO - #c.i.m.l.c.q.QuotaManager2Impl - New quota refill state is: Known(next=2026-12-11T17:00:30.231Z, tariff=QuotaRefillInfoTariff(amount=1000000, duration=30d))
+2026-11-30 15:27:49,811 [   8326]   INFO - #c.i.m.l.c.q.QuotaManager2Impl - New quota state is: Available(current=346495.294, maximum=6489986.397, until=2028-09-22T21:00:00Z, tariffQuota=QuotaDetails(current=346495.294, maximum=1000000, available=653504.706), topUpQuota=QuotaDetails(current=0, maximum=5489986.397, available=5489986.397))
+2026-11-30 15:30:00,000 [   9000]   INFO - #c.i.s.SomethingElse - unrelated line

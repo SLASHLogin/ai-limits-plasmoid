@@ -1,0 +1,20 @@
+{
+  "providers": {
+    "openai": {
+      "credential_count": 3, "active_count": 2, "exhausted_count": 1, "total_requests": 120,
+      "tokens": {"input_cached": 1000, "input_uncached": 2000, "output": 3000},
+      "approx_cost": 12.5,
+      "quota_groups": {
+        "default": {"remaining_percent": 42, "reset_time": "2026-12-01T18:00:00Z"},
+        "old": {"remaining_percent": 90, "reset_time": "2026-11-30T00:00:00Z"}
+      }
+    },
+    "anthropic": {
+      "credential_count": 1, "active_count": 1, "exhausted_count": 0, "total_requests": 40,
+      "tokens": {"input_cached": 0, "input_uncached": 500, "output": 500},
+      "approx_cost": 3.0,
+      "quota_groups": [{"remaining_percent": 80, "reset_time": "2026-12-02T00:00:00Z"}]
+    }
+  },
+  "summary": {"total_requests": 1600, "total_tokens": 7000, "approx_cost": 15.5}
+}

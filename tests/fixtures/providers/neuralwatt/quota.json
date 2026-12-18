@@ -1,0 +1,30 @@
+{
+  "snapshot_at": "2026-12-01T11:30:00Z",
+  "balance": {
+    "credits_remaining_usd": 32.5,
+    "total_credits_usd": 50.0,
+    "credits_used_usd": 17.5,
+    "accounting_method": "energy"
+  },
+  "usage": {
+    "lifetime": {"cost_usd": 240.0, "requests": 30000, "tokens": 1200000000, "energy_kwh": 15.5},
+    "current_month": {"cost_usd": 12.25, "requests": 2000, "tokens": 90000000, "energy_kwh": 1.25}
+  },
+  "limits": {"overage_limit_usd": null, "rate_limit_tier": "standard"},
+  "subscription": {
+    "plan": "standard",
+    "status": "active",
+    "billing_interval": "month",
+    "current_period_start": "2026-11-15T00:00:00Z",
+    "current_period_end": "2026-12-15T00:00:00Z",
+    "auto_renew": true,
+    "kwh_included": 20.0,
+    "kwh_used": 5.0,
+    "kwh_remaining": 15.0,
+    "in_overage": false
+  },
+  "key": {
+    "name": "example-key",
+    "allowance": {"limit_usd": 50.0, "period": "monthly", "spent_usd": 12.5, "remaining_usd": 37.5, "blocked": false}
+  }
+}

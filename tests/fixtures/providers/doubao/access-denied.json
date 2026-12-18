@@ -1,0 +1,6 @@
+{
+  "ResponseMetadata": {
+    "Action": "GetCodingPlanUsage",
+    "Error": {"CodeN": 100013, "Code": "AccessDenied", "Message": "User is not authorized to perform: ark:GetCodingPlanUsage"}
+  }
+}

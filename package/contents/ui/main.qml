@@ -8,6 +8,8 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
+import org.kde.notification
+import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.plasma.plasmoid
@@ -28,6 +30,21 @@ PlasmoidItem {
     readonly property bool showUnsupported: Plasmoid.configuration.showUnsupported !== false
     readonly property bool hideEmptyProviders: Plasmoid.configuration.hideEmptyProviders === true
     readonly property bool showExhaustedReset: Plasmoid.configuration.showExhaustedReset !== false
+    readonly property bool showPace: Plasmoid.configuration.showPace !== false
+    // What the panel draws: every provider's values ("all"), only the
+    // provider closest to running out ("tightest"), or each provider's icon
+    // with a level bar instead of text ("bars").
+    readonly property string panelMode: {
+        var mode = String(Plasmoid.configuration.panelMode || "");
+        return mode === "tightest" || mode === "bars" ? mode : "all";
+    }
+    readonly property int notifyThreshold: Math.max(0, Math.min(100, Number(Plasmoid.configuration.notifyThreshold) || 0))
+    readonly property bool notifyExhausted: Plasmoid.configuration.notifyExhausted !== false
+    // Each window's last remaining share, "provider/window" → percent, so a
+    // refresh can tell a crossing from a value that was already low. Empty
+    // until the first refresh: starting the widget announces nothing.
+    property var lastShares: ({})
+    property bool sharesBaseline: false
     // What the popup's reset hint contains: the short duration until the
     // reset, the absolute date, or both. Anything unknown falls back to the
     // absolute date, which is what the hint has always shown.
@@ -92,6 +109,8 @@ PlasmoidItem {
     }
 
     property bool loading: false
+    // Rows whose burndown charts are open, by provider id.
+    property var expandedRows: ({})
     property string lastUpdated: ""
     property string errorText: ""
     property var providers: [
@@ -147,15 +166,40 @@ PlasmoidItem {
     // the popup but kept out of the panel. There can be dozens of them, and
     // the panel representation grows with every row it draws, so including
     // them would push the rest of the panel off a normal-width screen.
-    readonly property var panelProviders: orderedProviders.filter(function (provider) {
+    readonly property var panelCandidates: orderedProviders.filter(function (provider) {
         if (!root.providerVisible(provider) || String(provider.id || "").indexOf("codexbar:") === 0) {
             return false;
         }
         return !root.hideEmptyProviders || !root.providerIsEmpty(provider);
     })
+    // "tightest" keeps only the provider closest to running out, so a full
+    // panel shows the one value that matters; the others stay in the popup.
+    readonly property var panelProviders: {
+        if (root.panelMode !== "tightest" || root.panelCandidates.length < 2) {
+            return root.panelCandidates;
+        }
+        var best = null;
+        var bestShare = 101;
+        root.panelCandidates.forEach(function (provider) {
+            var share = root.tightestShare(provider);
+            if (share !== null && share < bestShare) {
+                best = provider;
+                bestShare = share;
+            }
+        });
+        return best ? [best] : root.panelCandidates.slice(0, 1);
+    }
     readonly property string statusLine: {
+        // "Available" means the provider reported a number to show: a share
+        // of an allowance, or a prepaid balance when it has no allowance.
         var known = providers.filter(function (provider) {
-            return typeof provider.remaining === "number" && typeof provider.limit === "number";
+            if (typeof provider.remaining === "number" && typeof provider.limit === "number") {
+                return true;
+            }
+            var balances = provider.balances && typeof provider.balances.length === "number" ? provider.balances : [];
+            return provider.state === "ok" && balances.some(function (item) {
+                return item && typeof item.amount === "number" && isFinite(item.amount);
+            });
         }).length;
         if (root.loading) {
             return i18n("Updating limits…");
@@ -176,6 +220,10 @@ PlasmoidItem {
         // The panel itself has no room for a word, so spell the direction out
         // wherever there is: an unlabelled "99%" reads as consumption.
         var body = value === "—" ? value : value + " " + i18n("left");
+        if (provider.status && provider.status.indicator && provider.status.indicator !== "none"
+                && provider.status.indicator !== "unknown" && provider.status.description) {
+            body += " (" + provider.status.description + ")";
+        }
         return provider.name + ": " + body;
     }).join("  ·  ")
     // The width of what the panel actually draws — panelProviders, not every
@@ -190,26 +238,6 @@ PlasmoidItem {
     // The popup's fixed chrome around the provider rows: margins, header,
     // spacing, separator and footer. Keep in sync with fullRepresentation.
     readonly property int popupChromeHeight: 123;
-    // The height the popup's rows need, so the popup can size itself to fit
-    // them instead of cutting the last row's Usage button off.
-    readonly property int rowsHeight: {
-        var total = 0;
-        for (var index = 0; index < displayedProviders.length; index++) {
-            var provider = displayedProviders[index];
-            var gauges = 0;
-            var windows = provider.windows || [];
-            for (var position = 0; position < windows.length; position++) {
-                var window = windows[position];
-                if (typeof window.remaining === "number" && typeof window.limit === "number" && window.limit > 0) {
-                    gauges++;
-                }
-            }
-            // Keep in sync with ProviderRow's implicitHeight.
-            total += 54 + Math.max(1, gauges) * 7;
-        }
-        return total + Math.max(0, displayedProviders.length - 1) * 5;
-    }
-
     // Used in the widget picker and Plasma's generic applet UI. The custom
     // compact panel representation below intentionally does not render it.
     Plasmoid.icon: "view-statistics"
@@ -235,10 +263,10 @@ PlasmoidItem {
         if (typeof value !== "string" || !value) {
             return "";
         }
-        // The helper emits UTC with microsecond precision. ECMAScript's ISO
-        // parser only defines three fractional digits, so trim before handing
-        // it to Date; the result then renders in the local zone and locale.
-        var parsed = new Date(value.replace(/(\.\d{3})\d+/, "$1"));
+        // The helper emits UTC ISO 8601, which Qt's Date parses directly
+        // (extra fractional digits included, like every other resetAt);
+        // the result renders in the local zone and locale.
+        var parsed = new Date(value);
         if (isNaN(parsed.getTime())) {
             return value;
         }
@@ -300,10 +328,45 @@ PlasmoidItem {
             }
             return String(Math.round(entries[0].percent)) + "%";
         }
+        // A prepaid balance has no allowance to take a share of, so the
+        // panel shows the amount itself: "$37.8".
+        var balances = provider && provider.balances && typeof provider.balances.length === "number" ? provider.balances : [];
+        if (balances.length > 0) {
+            return root.formatAmount(balances[0], true);
+        }
         if (provider && typeof provider.detail === "string" && provider.detail.toLowerCase().indexOf("unlimited") !== -1) {
             return "100%";
         }
         return "—";
+    }
+
+    // An amount with its currency symbol, or with its unit when it counts
+    // credits rather than money. Compact keeps the panel short: "$37.8",
+    // "$1.2k"; the popup shows cents.
+    function formatAmount(item, compact) {
+        var amount = Number(item.amount);
+        var magnitude = Math.abs(amount);
+        var text;
+        if (!compact) {
+            text = item.currency ? amount.toFixed(2) : String(Math.round(amount * 100) / 100);
+        } else if (magnitude >= 1000) {
+            text = (amount / 1000).toFixed(1) + "k";
+        } else if (magnitude >= 100) {
+            text = amount.toFixed(0);
+        } else if (magnitude >= 10) {
+            text = amount.toFixed(1);
+        } else {
+            text = amount.toFixed(2);
+        }
+        var symbols = { "USD": "$", "EUR": "€", "GBP": "£", "CNY": "¥", "JPY": "¥", "INR": "₹" };
+        if (item.currency) {
+            if (symbols[item.currency] === undefined) {
+                return text + " " + item.currency;
+            }
+            // An overdraft reads "-$5.00", with the sign ahead of the symbol.
+            return text.charAt(0) === "-" ? "-" + symbols[item.currency] + text.slice(1) : symbols[item.currency] + text;
+        }
+        return item.unit ? text + " " + item.unit : text;
     }
 
     // Exactly what the panel draws per provider: the icon, the RowLayout's
@@ -311,7 +374,24 @@ PlasmoidItem {
     // a cell would land on the widget's right edge and unbalance its
     // margins.
     function compactProviderWidth(provider) {
+        if (root.panelMode === "bars") {
+            return 16 + 3 + 4;
+        }
         return 16 + 3 + Math.ceil(compactFontMetrics.advanceWidth(root.panelValue(provider)));
+    }
+
+    // The lowest remaining share among a provider's windows, or null when
+    // none is measurable: what "tightest" ranks and "bars" fills.
+    function tightestShare(provider) {
+        var lowest = null;
+        var windows = provider && provider.windows ? provider.windows : [];
+        for (var index = 0; index < windows.length; index++) {
+            var share = root.remainingPercent(windows[index]);
+            if (share !== null && (lowest === null || share < lowest)) {
+                lowest = share;
+            }
+        }
+        return lowest === null ? root.remainingPercent(provider) : lowest;
     }
 
     // The value the panel draws for one provider: the compact share, or —
@@ -321,6 +401,13 @@ PlasmoidItem {
     function panelValue(provider) {
         var reset = root.panelReset(provider);
         return reset ? reset : root.compactValue(provider);
+    }
+
+    // A major outage or worse on the provider's status page: the panel marks
+    // its icon, since a degraded service explains numbers that stop moving.
+    function seriousIncident(provider) {
+        var status = provider && provider.status;
+        return !!status && (status.indicator === "major" || status.indicator === "critical");
     }
 
     // The time until the closest reset of an exhausted rolling window, in
@@ -362,14 +449,11 @@ PlasmoidItem {
     // The closest upcoming reset among a provider's exhausted session/weekly
     // windows: { reset: timestamp, label: window label }, or null when no
     // rolling window is exhausted. The reset display only makes sense for
-    // rolling 5h/7d-style limits: monthly allowances — Mistral's EUR windows
-    // and Copilot's premium interactions — already carry their reset in the
-    // row's reset line, so those providers are excluded.
+    // rolling 5h/7d-style limits: monthly allowances (the collector marks
+    // them period "month") already carry their reset in the row's reset
+    // line, so an exhausted one keeps showing 0%.
     function closestExhaustedReset(provider) {
         if (!root.showExhaustedReset) {
-            return null;
-        }
-        if (provider.id === "mistral" || provider.id === "copilot") {
             return null;
         }
         var windows = provider.windows || [];
@@ -378,7 +462,7 @@ PlasmoidItem {
         var closestLabel = "";
         for (var index = 0; index < windows.length; index++) {
             var window = windows[index];
-            if (window.unit !== "percent") {
+            if (window.unit !== "percent" || window.period === "month") {
                 continue;
             }
             if (typeof window.resetAt !== "string" || !window.resetAt) {
@@ -427,6 +511,80 @@ PlasmoidItem {
         return i18n("R %1", label + time);
     }
 
+    // Compare a refresh with the previous one and notify on crossings:
+    // a window falling to the warning threshold, running out, and becoming
+    // usable again. Hidden providers stay quiet; so does a provider whose
+    // read failed, since a failure is not a change in the allowance.
+    function announceChanges(next) {
+        var first = !root.sharesBaseline;
+        var shares = {};
+        for (var index = 0; index < next.length; index++) {
+            var provider = next[index];
+            var windows = provider.windows || [];
+            var measured = provider.state === "ok" || provider.state === "stale" || provider.state === "rateLimited";
+            if (!measured) {
+                windows = [];
+            }
+            var measuredAny = windows.some(function (candidate) {
+                return root.remainingPercent(candidate) !== null;
+            });
+            // A read that measured nothing — a failure, or a rate limit
+            // answered without numbers — says nothing about the allowance:
+            // keep this provider's last shares, so a drop across it is still
+            // announced on the next read with numbers. A successful read
+            // replaces them, so a window that is gone does not linger.
+            if (!measured || (provider.state === "rateLimited" && !measuredAny)) {
+                var prefix = String(provider.id) + "/";
+                for (var kept in root.lastShares) {
+                    if (kept.indexOf(prefix) === 0) {
+                        shares[kept] = root.lastShares[kept];
+                    }
+                }
+            }
+            for (var position = 0; position < windows.length; position++) {
+                var item = windows[position];
+                var share = root.remainingPercent(item);
+                if (share === null) {
+                    continue;
+                }
+                var key = String(provider.id) + "/" + String(item.id);
+                shares[key] = share;
+                var before = root.lastShares[key];
+                if (first || before === undefined || !root.providerVisible(provider)) {
+                    continue;
+                }
+                var name = provider.name + (windows.length > 1 ? " " + root.periodLabel(item.label) : "");
+                var reset = typeof item.resetAt === "string" && item.resetAt
+                    ? i18n("Resets %1.", root.formatTimestamp(item.resetAt)) : "";
+                if (root.notifyExhausted && before > 0 && share <= 0) {
+                    root.notify(i18n("%1 is used up", name), reset, "dialog-error-symbolic");
+                } else if (root.notifyThreshold > 0 && before > root.notifyThreshold && share <= root.notifyThreshold && share > 0) {
+                    root.notify(i18n("%1: %2% left", name, Math.round(share)), reset, "dialog-warning-symbolic");
+                } else if (root.notifyExhausted && before <= 0 && share > 0) {
+                    root.notify(i18n("%1 is available again", name), i18n("%1% left.", Math.round(share)), "view-refresh-symbolic");
+                }
+            }
+        }
+        root.lastShares = shares;
+        root.sharesBaseline = true;
+    }
+
+    function notify(title, text, icon) {
+        var notification = notificationComponent.createObject(root, { title: title, text: text, iconName: icon });
+        if (notification) {
+            notification.sendEvent();
+        }
+    }
+
+    Component {
+        id: notificationComponent
+        Notification {
+            componentName: "plasma_workspace"
+            eventId: "notification"
+            autoDelete: true
+        }
+    }
+
     FontMetrics {
         id: compactFontMetrics
         font.pixelSize: 10
@@ -457,6 +615,7 @@ PlasmoidItem {
                 throw new Error("Invalid provider payload");
             }
             root.providers = payload.providers;
+            root.announceChanges(payload.providers);
             // Record what exists so the settings page can offer a checkbox for
             // providers it could not otherwise enumerate, such as any that only
             // appear through CodexBar.
@@ -535,12 +694,46 @@ PlasmoidItem {
                         isMask: true
                         color: Kirigami.Theme.textColor
                         Accessible.name: horizontalProvider.modelData.name
+
+                        // An outage on the provider's status page.
+                        Rectangle {
+                            visible: root.seriousIncident(horizontalProvider.modelData)
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.rightMargin: -2
+                            anchors.topMargin: -2
+                            width: 6
+                            height: 6
+                            radius: 3
+                            color: Kirigami.Theme.textColor
+                            border.width: 1
+                            border.color: Kirigami.Theme.backgroundColor
+                        }
                     }
 
                     QQC2.Label {
+                        visible: root.panelMode !== "bars"
                         text: root.panelValue(horizontalProvider.modelData)
                         font.pixelSize: 10
                         color: Kirigami.Theme.textColor
+                    }
+
+                    // "bars": the tightest window's remaining share as a
+                    // level, filled from the bottom; hollow when unknown.
+                    Rectangle {
+                        visible: root.panelMode === "bars"
+                        Layout.preferredWidth: 4
+                        Layout.preferredHeight: 16
+                        radius: 1
+                        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.3)
+                        Rectangle {
+                            readonly property var share: root.tightestShare(horizontalProvider.modelData)
+                            anchors.bottom: parent.bottom
+                            width: parent.width
+                            height: share === null ? 0 : Math.round(parent.height * share / 100)
+                            radius: 1
+                            color: Kirigami.Theme.textColor
+                        }
                     }
                 }
             }
@@ -567,12 +760,46 @@ PlasmoidItem {
                         isMask: true
                         color: Kirigami.Theme.textColor
                         Accessible.name: verticalProvider.modelData.name
+
+                        // An outage on the provider's status page.
+                        Rectangle {
+                            visible: root.seriousIncident(verticalProvider.modelData)
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.rightMargin: -2
+                            anchors.topMargin: -2
+                            width: 6
+                            height: 6
+                            radius: 3
+                            color: Kirigami.Theme.textColor
+                            border.width: 1
+                            border.color: Kirigami.Theme.backgroundColor
+                        }
                     }
 
                     QQC2.Label {
+                        visible: root.panelMode !== "bars"
                         text: root.panelValue(verticalProvider.modelData)
                         font.pixelSize: 9
                         color: Kirigami.Theme.textColor
+                    }
+
+                    // "bars": the tightest window's remaining share as a
+                    // level, filled from the bottom; hollow when unknown.
+                    Rectangle {
+                        visible: root.panelMode === "bars"
+                        Layout.preferredWidth: 4
+                        Layout.preferredHeight: 15
+                        radius: 1
+                        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.3)
+                        Rectangle {
+                            readonly property var share: root.tightestShare(verticalProvider.modelData)
+                            anchors.bottom: parent.bottom
+                            width: parent.width
+                            height: share === null ? 0 : Math.round(parent.height * share / 100)
+                            radius: 1
+                            color: Kirigami.Theme.textColor
+                        }
                     }
                 }
             }
@@ -591,16 +818,47 @@ PlasmoidItem {
         // Wide enough for the longest value a row carries — Mistral's two
         // counted windows read "API 25.5 / 25.5 · Vibe Code 197.8 / 255 left",
         // which already elided from the left at the old width.
-        implicitWidth: 470
-        // Tall enough for the rows the collector reports by default, so the
-        // last row's Usage button is not cut off; further rows scroll.
-        implicitHeight: Math.min(root.popupChromeHeight + root.rowsHeight, 480)
+        //
+        // The scrollbar has a gutter of its own on the right, so its handle
+        // keeps clear of the Usage buttons.
+        implicitWidth: 470 + popup.barGutter
+        // The gutter is always reserved, scrolling or not: a gutter that
+        // came and went with the bar reflowed every row narrower or wider
+        // whenever a row opened or closed. With the 16 px margin and the
+        // popup frame's 4 px, the handle gets about 13 px either side.
+        readonly property int barGutter: 12
+        // Tall enough for the rows, so the last row's Usage button is not
+        // cut off; past 480 px further rows scroll.
+        // The rows' closed height: opening a row scrolls within the popup
+        // rather than growing it. It is summed from each row's summary
+        // height, which opening and closing leave alone, and not derived
+        // from the column's live height: that lags a row's change by a
+        // step, and the popup grows with such a spike but never shrinks.
+        implicitHeight: Math.min(root.popupChromeHeight + popup.closedRowsHeight, 480)
+        // Bumped whenever a row is added, removed, or changes its summary
+        // height, so the sum re-evaluates; Repeater.itemAt() is not itself
+        // a binding.
+        property int rowsRevision: 0
+        readonly property real closedRowsHeight: {
+            popup.rowsRevision;
+            var total = 0;
+            var count = 0;
+            for (var index = 0; index < rowsRepeater.count; index++) {
+                var item = rowsRepeater.itemAt(index);
+                if (item) {
+                    total += item.summaryHeight;
+                    count++;
+                }
+            }
+            return total + Math.max(0, count - 1) * rowsColumn.spacing;
+        }
         Layout.minimumWidth: implicitWidth
         Layout.minimumHeight: implicitHeight
 
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 16
+            anchors.rightMargin: 16 + popup.barGutter
             spacing: 12
 
             RowLayout {
@@ -653,6 +911,7 @@ PlasmoidItem {
             }
 
             QQC2.ScrollView {
+                id: rowsView
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -660,16 +919,48 @@ PlasmoidItem {
                 // scrolling is never meaningful; keeping the bar off also
                 // reclaims the height it would otherwise take from the rows.
                 QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
+                // The vertical bar lives in the popup's right margin, which
+                // widens by a gutter while it shows, rather than over the
+                // rows: the rows' Usage buttons keep the Refresh button's
+                // right edge, and the handle sits as far from them as from
+                // the popup's edge.
+                // The desktop style pads the content by the bar's width while
+                // the bar shows; with the bar out in the margin that padding
+                // only narrowed the viewport and clipped the Usage buttons.
+                rightPadding: 0
+                leftPadding: 0
+                QQC2.ScrollBar.vertical: PlasmaComponents3.ScrollBar {
+                    parent: popup
+                    // The handle as far from the rows' Usage buttons as from
+                    // the popup's visible edge, which the panel popup's frame
+                    // (Breeze dialog margin, 4 px) sets beyond this item.
+                    x: popup.width - Math.round((16 + popup.barGutter - 4 + width) / 2)
+                    y: 16 + rowsView.y
+                    height: rowsView.height
+                }
 
                 ColumnLayout {
-                    width: popup.width - 32
+                    id: rowsColumn
+                    width: popup.width - 32 - popup.barGutter
                     spacing: 5
 
                     Repeater {
+                        id: rowsRepeater
                         model: root.displayedProviders
+                        onItemAdded: popup.rowsRevision++
+                        onItemRemoved: popup.rowsRevision++
                         delegate: ProviderRow {
                             required property var modelData
                             provider: modelData
+                            showPace: root.showPace
+                            onSummaryHeightChanged: popup.rowsRevision++
+                            expanded: !!root.expandedRows[String(modelData.id || "")]
+                            onToggled: {
+                                var next = Object.assign({}, root.expandedRows);
+                                var id = String(modelData.id || "");
+                                next[id] = !next[id];
+                                root.expandedRows = next;
+                            }
                             resetHint: root.exhaustedReset(modelData)
                         }
                     }

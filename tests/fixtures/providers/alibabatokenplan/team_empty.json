@@ -1,0 +1,16 @@
+{
+  "code": "200",
+  "successResponse": true,
+  "data": {
+    "RequestId": "00000000-0000-4000-8000-000000000001",
+    "Message": "Successful!",
+    "Data": {
+      "TotalSurplusValue": "0",
+      "TotalCount": 0,
+      "TotalValue": "0",
+      "ProductCode": "sfm_tokenplanteams_dp_intl"
+    },
+    "Code": "Success",
+    "Success": true
+  }
+}

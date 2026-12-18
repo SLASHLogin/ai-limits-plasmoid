@@ -1,0 +1,14 @@
+{
+  "object": "credit_summary",
+  "total_granted": 50.0,
+  "total_used": 12.5,
+  "total_available": 37.5,
+  "grants": {
+    "object": "list",
+    "data": [
+      {"object": "credit_grant", "id": "grant-fixture-1", "grant_amount": 20.0, "used_amount": 12.5, "effective_at": 1790000000, "expires_at": 1798761600},
+      {"object": "credit_grant", "id": "grant-fixture-2", "grant_amount": 30.0, "used_amount": 0.0, "effective_at": 1790000000, "expires_at": 1801353600},
+      {"object": "credit_grant", "id": "grant-fixture-0", "grant_amount": 5.0, "used_amount": 5.0, "effective_at": 1700000000, "expires_at": 1735689600}
+    ]
+  }
+}

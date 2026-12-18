@@ -6,7 +6,7 @@ Surveyed 2026-09-10. Star counts and dates are from the GitHub API on that day.
 
 | Project | Stars | Licence | Providers | Extra binary needed | Last push |
 | --- | --- | --- | --- | --- | --- |
-| **AI Limits** (this) | — | GPL-3.0-or-later | 4 native, +CodexBar's when installed | no | active |
+| **AI Limits** (this) | — | GPL-3.0-or-later | 117 native (CodexBar's set), + any newer CodexBar ones when installed | no | active |
 | [psimaker/codexbar-plasmoid](https://github.com/psimaker/codexbar-plasmoid) | 16 | **none declared** | many (CodexBar port) | — | 2026-08-19 |
 | [EvilFreelancer/CodexBar-KDE](https://github.com/EvilFreelancer/CodexBar-KDE) | 3 | MIT | 58, via CodexBar | yes, ~50 MB | 2026-07-13 |
 | [CraigBorrows/claude-usage-widget](https://github.com/CraigBorrows/claude-usage-widget) | 3 | MIT | Claude only | no | 2026-08-08 |
@@ -44,21 +44,23 @@ side, and it is the upstream that most of the KDE widgets above wrap.
    runs with outbound network blocked, so a change cannot be validated against
    one maintainer's live account.
 
-## Reusing CodexBar rather than competing with its coverage
+## CodexBar's coverage, natively
 
-Breadth is the one place this widget is behind, and re-deriving 69 provider
-integrations would be a poor use of anyone's time.
+Breadth used to be the one place this widget was behind. As of 1.5.0 every
+provider CodexBar registers (Antigravity aside, which lands separately) has a
+native module here, ported from CodexBar's MIT sources: 117 providers with no
+binary to install, each tested against recorded payloads with the network
+blocked.
 
-So the CodexBar CLI is supported as an optional source. If `codexbar` is on
-`PATH`, the collector runs `codexbar usage --format json` and adds the
-providers it reports that have no native collector here. Codex, Claude,
-Copilot, and Mistral keep their built-in ones, so the zero-install property
-survives.
+The CodexBar CLI stays supported as an optional source. If `codexbar` is on
+`PATH`, the collector runs `codexbar usage --format json` and adds only the
+providers it reports that have no row here — so a provider CodexBar ships
+before this widget does still appears.
 
-That gives a strictly better position than the wrappers: works out of the box
-like the Claude-only widgets, reaches CodexBar's coverage like the wrappers do
-when the user wants it, and degrades to the native three if the binary is
-removed.
+That is a strictly better position than the wrappers: everything they show,
+with nothing to install, plus what the wrappers cannot add on top of a
+binary they do not control — pace marks, burndown history, projected
+exhaustion, notifications, and status incidents, all in the Plasma idiom.
 
 CodexBar is MIT. Nothing from it is bundled, redistributed, or linked — it is
 an external program the user chooses to install, invoked over a documented

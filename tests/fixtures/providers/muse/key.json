@@ -1,0 +1,9 @@
+{
+  "api_key": "LLM|fixture-inference-key", "payment_method": "Visa-0000",
+  "require_payment": false, "is_subs_active": true, "user_email": "ada@example.com",
+  "subs_tier_name": "Muse Code Power Usage",
+  "subs_usage": {
+    "window": {"used_percent": 96, "window_duration_mins": 300, "resets_at": 1796149800},
+    "weekly": {"used_percent": 40, "resets_at": 1796515200}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "currentPeriodStart": "2026-11-28T00:00:00.000Z",
+  "nextResetTimestampUtc": "2026-12-05T00:00:00.000Z",
+  "usagePercent": 41,
+  "hasAvailableUsage": true,
+  "includedLimitZero": false,
+  "isUnified": true
+}

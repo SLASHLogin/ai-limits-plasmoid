@@ -1,0 +1,24 @@
+{
+  "code": "200",
+  "successResponse": true,
+  "data": {
+    "Code": "Success",
+    "Success": true,
+    "Data": {
+      "StartTime": 1790942400000,
+      "EndTime": 1798718400000,
+      "ProductCode": "sfm_tokenplanteams_dp_intl",
+      "SubscriptionGroupList": [
+        {
+          "SpecType": "standard",
+          "SubscriptionAssignedNumber": 1,
+          "SubscriptionTotalNumber": 1,
+          "NextCycleFlushTime": 1798718400000,
+          "EquityList": [
+            {"EquityCode": "credit_value", "TotalValue": "25000.00000000", "SurplusValue": "6373.93922996"}
+          ]
+        }
+      ]
+    }
+  }
+}

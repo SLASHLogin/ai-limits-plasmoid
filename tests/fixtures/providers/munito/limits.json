@@ -1,0 +1,8 @@
+{
+  "object": "spend_limits",
+  "usage_tier": "fixture-tier",
+  "periods": [
+    {"period": "day", "spent_usd": 4.25, "limit_usd": 50, "organization_limit_usd": 500, "account_limit_usd": 40, "stopped_until": null},
+    {"period": "month", "spent_usd": "123.40", "limit_usd": 1000, "organization_limit_usd": 5000, "account_limit_usd": 900}
+  ]
+}

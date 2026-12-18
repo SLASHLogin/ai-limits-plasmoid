@@ -1,0 +1,4 @@
+{"object": "token_plan", "plan_code": "lite",
+ "period": {"start_at": "2026-11-11 21:05:27", "end_at": "2026-12-11 23:59:59"},
+ "quota": {"total_credits": 4100000000, "used_credits": 1400000000, "remaining_credits": 2700000000},
+ "auto_renew": true, "claw_enabled": false}

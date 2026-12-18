@@ -1,0 +1,6 @@
+{"code": 0, "msg": "OK", "data": {"SubscriptionPackageName": "专业版", "IsPaidUser": true, "Packages": [
+  {"CycleTotalCapacity": "6139", "CycleRemainCapacity": "4100.09", "CycleFrozenCapacity": "12", "CapacityUnit": "credits"}
+ ], "CreditGroups": [
+  {"Kind": "plan_base", "CycleTotalCapacity": "2000", "CycleRemainCapacity": "1479.09", "CapacityUnit": "credits"},
+  {"Kind": "benefit", "CycleTotalCapacity": "2139", "CycleRemainCapacity": "621", "CapacityUnit": "credits"}
+ ]}}

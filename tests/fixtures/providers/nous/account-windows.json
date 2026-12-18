@@ -1,0 +1,22 @@
+{
+  "user": {"email": "dev@example.com"},
+  "organisation": {"name": "Example account"},
+  "subscription": {
+    "plan": "Ultra", "tier": 9, "monthly_credits": 0, "credits_remaining": 0,
+    "rollover_credits": 0, "current_period_end": "2026-12-31T23:57:39.000Z"
+  },
+  "purchased_credits_remaining": 2.5,
+  "paid_service_access": {"has_active_subscription": true, "total_usable_credits": 2.5},
+  "usage_window": {
+    "gauges": [
+      {"id": "day", "scope": "all", "label": "Today", "used_bp": 8, "resets_at_ms": 1796267319208},
+      {"id": "week", "scope": "all", "label": "This week", "used_bp": 3915, "resets_at_ms": 1796485692221},
+      {"id": "month", "scope": "all", "label": "This month", "used_bp": 4041, "resets_at_ms": 1798761459000},
+      {"id": "top_tier", "scope": "top_tier", "label": "Large models", "used_bp": 2500, "resets_at_ms": 1798761459000},
+      {"id": "day", "scope": "all", "used_bp": 5},
+      {"id": "workspace", "scope": "workspace", "used_bp": 10},
+      "bad"
+    ],
+    "day_used_bp": 8, "week_used_bp": 3915, "month_used_bp": 4041, "keep_going_on_credits": false
+  }
+}

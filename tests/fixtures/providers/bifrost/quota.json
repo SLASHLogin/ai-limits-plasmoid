@@ -1,0 +1,20 @@
+{
+  "virtual_key_name": "fixture-key",
+  "is_active": true,
+  "budgets": [
+    {"id": "year", "max_limit": 1000, "current_usage": 100, "reset_duration": "1Y"},
+    {"id": "month", "max_limit": 125, "current_usage": 42.5, "reset_duration": "1M", "last_reset": "2026-11-01T00:00:00Z",
+     "source_name": "Fixture team", "override_amount": 25, "override_mode": "cycles", "override_cycles_remaining": 1,
+     "per_model_usage": [{"model": "gpt-x", "provider": "openai", "total_cost": 5, "total_tokens": 1200000}]},
+    {"id": "hour", "max_limit": 10, "current_usage": 2.5, "reset_duration": "1h", "last_reset": "2026-12-01T09:30:00Z"}
+  ],
+  "rate_limit": {"id": "merged", "token_max_limit": 999, "token_current_usage": 1},
+  "rate_limits": [
+    {"id": "rl_1", "token_max_limit": 1000000, "token_current_usage": 345678, "token_reset_duration": "1d",
+     "request_max_limit": 5000, "request_current_usage": 120, "request_reset_duration": "1m", "request_last_reset": "2026-12-01T11:59:30Z"},
+    {"id": "rl_2", "source_name": "Team pool", "token_last_reset": "2026-12-01T00:00:00Z", "request_reset_duration": "1h"}
+  ],
+  "provider_configs": [
+    {"provider": "openai", "budgets": [{"id": "p1", "max_limit": 50, "current_usage": 20, "reset_duration": "1w"}]}
+  ]
+}

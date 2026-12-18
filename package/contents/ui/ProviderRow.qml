@@ -15,9 +15,17 @@ Item {
     // Set by the applet when an exhausted session/weekly window should name
     // its closest reset, e.g. "R 5H 14:30". Empty means no hint.
     property string resetHint: ""
+    property bool showPace: true
+    // Whether the burndown charts under the summary are open. The applet
+    // owns the state, so the popup can size itself to the open rows.
+    property bool expanded: false
+    signal toggled()
 
     readonly property var windows: provider && provider.windows && typeof provider.windows.length === "number"
         ? provider.windows
+        : []
+    readonly property var balances: provider && provider.balances && typeof provider.balances.length === "number"
+        ? provider.balances
         : []
     readonly property bool hasValue: provider
         && typeof provider.remaining === "number"
@@ -26,23 +34,142 @@ Item {
     readonly property real ratio: hasValue
         ? Math.max(0, Math.min(1, provider.remaining / provider.limit))
         : 0
-    // One fill ratio per window, so a multi-window provider gets a gauge per
-    // window instead of a single bar that only describes the first one.
+    // One gauge per window, so a multi-window provider gets a bar per window
+    // instead of a single bar that only describes the first one. Each carries
+    // its fill ratio and, where the window's span is known, the share an even
+    // pace would have left by now (-1 when unknown).
     readonly property var gauges: {
         var list = [];
         for (var index = 0; index < row.windows.length; index++) {
             var item = row.windows[index];
             if (typeof item.remaining === "number" && typeof item.limit === "number" && item.limit > 0) {
-                list.push(Math.max(0, Math.min(1, item.remaining / item.limit)));
+                list.push({
+                    ratio: Math.max(0, Math.min(1, item.remaining / item.limit)),
+                    pace: row.showPace ? row.evenPace(item) : -1
+                });
             }
         }
         if (list.length === 0 && row.hasValue) {
-            list.push(row.ratio);
+            list.push({ ratio: row.ratio, pace: -1 });
         }
         return list;
     }
 
-    implicitHeight: row.compact ? 24 : (54 + Math.max(1, row.gauges.length) * 7)
+    // The share of a window an even pace leaves at this moment: 1 at the
+    // start, 0 at the reset. Rolling windows know their length; monthly
+    // allowances started one calendar month before their reset.
+    function evenPace(item) {
+        if (!item || typeof item.resetAt !== "string" || !item.resetAt) {
+            return -1;
+        }
+        var reset = new Date(item.resetAt);
+        var end = reset.getTime();
+        if (isNaN(end)) {
+            return -1;
+        }
+        var start;
+        if (typeof item.windowMinutes === "number" && item.windowMinutes > 0) {
+            start = end - item.windowMinutes * 60000;
+        } else if (item.period === "month") {
+            var begin = new Date(end);
+            begin.setMonth(begin.getMonth() - 1);
+            start = begin.getTime();
+        } else {
+            return -1;
+        }
+        var now = Date.now();
+        if (now <= start || now >= end) {
+            return -1;
+        }
+        return (end - now) / (end - start);
+    }
+
+    // The span a window runs over, for its burndown: { start, end, guide }.
+    // Rolling windows know their length; monthly allowances started a
+    // calendar month before their reset; anything else spans its history.
+    function chartSpan(item) {
+        var history = item.history || [];
+        var reset = typeof item.resetAt === "string" ? new Date(item.resetAt).getTime() : NaN;
+        var end = isNaN(reset) ? (history.length ? history[history.length - 1][0] * 1000 : Date.now()) : reset;
+        if (typeof item.windowMinutes === "number" && item.windowMinutes > 0 && !isNaN(reset)) {
+            return { start: end - item.windowMinutes * 60000, end: end, guide: true };
+        }
+        if (item.period === "month" && !isNaN(reset)) {
+            var begin = new Date(end);
+            begin.setMonth(begin.getMonth() - 1);
+            return { start: begin.getTime(), end: end, guide: true };
+        }
+        return { start: history.length ? history[0][0] * 1000 : end, end: end, guide: false };
+    }
+
+    // The samples recorded inside the window's current span. Older ones
+    // belong to an earlier window and would draw at its left edge.
+    function chartPoints(item) {
+        var span = row.chartSpan(item);
+        return (item.history || []).filter(function (point) {
+            return point[0] * 1000 >= span.start && point[0] * 1000 <= span.end;
+        });
+    }
+
+    // Width the burndown plots get: under the gauges, clear of the button.
+    readonly property real plotWidth: Math.max(1, row.width - 42 - 36)
+
+    // A plot is worth drawing once its history spans 12 px: about ten
+    // minutes of a 5H window, five and a half hours of a 7D one. Shorter
+    // history would draw a dot on a diagonal, so it gets a caption only.
+    function chartReady(item) {
+        var points = row.chartPoints(item);
+        if (points.length < 2) {
+            return false;
+        }
+        var span = row.chartSpan(item);
+        var covered = Math.min(Date.now(), span.end) - points[0][0] * 1000;
+        return covered / Math.max(1, span.end - span.start) * row.plotWidth >= 12;
+    }
+
+    // History too short for the whole window still plots once it spans two
+    // minutes: zoomed to the recorded stretch, from its first sample to now.
+    function chartZoomable(item) {
+        var points = row.chartPoints(item);
+        return points.length >= 2 && Date.now() - points[0][0] * 1000 >= 120000;
+    }
+
+    // How a window's chart draws: over the whole window, zoomed to the
+    // recorded stretch, or not yet ("" — a caption only).
+    function chartMode(item) {
+        return row.chartReady(item) ? "window" : (row.chartZoomable(item) ? "zoom" : "");
+    }
+
+    // Windows that have any history to show when the row is open, and
+    // whether any of them can be plotted, which makes the row openable.
+    readonly property var charts: row.windows.filter(function (item) {
+        return row.chartPoints(item).length > 0;
+    })
+    readonly property bool expandable: !row.compact && row.charts.some(function (item) {
+        return row.chartMode(item) !== "";
+    })
+    readonly property bool showCharts: row.expanded && row.expandable
+    readonly property int chartsHeight: row.charts.reduce(function (total, item) {
+        return total + (row.chartMode(item) !== "" ? 56 : 20);
+    }, 0) + 6
+
+    // A stretch of time in its biggest unit, as the panel writes it.
+    function spanText(ms) {
+        var minutes = ms / 60000;
+        if (minutes >= 60 * 24) {
+            return i18n("%1d", Math.round(minutes / 1440));
+        }
+        if (minutes >= 60) {
+            return i18n("%1h", Math.round(minutes / 60));
+        }
+        return i18n("%1min", Math.max(1, Math.round(minutes)));
+    }
+    readonly property int summaryHeight: row.compact ? 24 : (54 + Math.max(1, row.gauges.length) * 7)
+    // The summary is centred in its area, leaving slack below the reset
+    // line. Open charts start right after the text instead, so the gap to
+    // the first chart matches the gap between charts.
+    readonly property real summarySlack: Math.max(0, Math.floor((row.summaryHeight - summaryColumn.implicitHeight) / 2))
+    implicitHeight: row.summaryHeight + (row.showCharts ? row.chartsHeight - row.summarySlack : 0)
     Layout.fillWidth: true
     Layout.minimumHeight: implicitHeight
 
@@ -68,10 +195,34 @@ Item {
         return typeof item.usedPercentage === "number" || Number(item.limit) === 100;
     }
 
+    function money(value, currency) {
+        var symbols = { "USD": "$", "EUR": "€", "GBP": "£", "CNY": "¥", "JPY": "¥", "INR": "₹" };
+        var text = typeof value === "number" ? value.toFixed(2) : "—";
+        if (symbols[currency] === undefined) {
+            return text + " " + currency;
+        }
+        // An overdraft reads "-$5.00", with the sign ahead of the symbol.
+        return text.charAt(0) === "-" ? "-" + symbols[currency] + text.slice(1) : symbols[currency] + text;
+    }
+
     function windowValue(item) {
-        return row.isPercentWindow(item)
-            ? row.formatValue(item.remaining) + "%"
-            : row.formatValue(item.remaining) + " / " + row.formatValue(item.limit);
+        if (row.isPercentWindow(item)) {
+            return row.formatValue(item.remaining) + "%";
+        }
+        if (item.currency) {
+            return row.money(item.remaining, item.currency) + " / " + row.money(item.limit, item.currency);
+        }
+        return row.formatValue(item.remaining) + " / " + row.formatValue(item.limit);
+    }
+
+    // Prepaid balances: "Credits $37.75", or "Points 1200 points".
+    function balanceSummary() {
+        return row.balances.map(function (item) {
+            var amount = item.currency
+                ? row.money(item.amount, item.currency)
+                : row.formatValue(item.amount) + (item.unit ? " " + item.unit : "");
+            return (item.label || qsTr("Balance")) + " " + amount;
+        }).join("  ·  ");
     }
 
     // The rolling-period windows arrive labelled "5h" and "7d"; the popup
@@ -106,14 +257,52 @@ Item {
             var label = row.windows.length > 1 ? row.periodLabel(item.label || qsTr("Window")) + " " : "";
             resets.push(label + formatted);
         }
-        return resets.length > 0 ? qsTr("Next reset: ") + resets.join(" · ") : "";
+        var text = resets.length > 0 ? qsTr("Next reset: ") + resets.join(" · ") : "";
+        var out = row.runsOut();
+        return out ? (text ? out + " · " + text : out) : text;
+    }
+
+    // The soonest a window empties at its current rate, when that is before
+    // it resets: "Out ~14:20". The collector only projects from half an hour
+    // or more of spending since the window last refilled.
+    function runsOut() {
+        var soonest = 0;
+        for (var index = 0; index < row.windows.length; index++) {
+            var item = row.windows[index];
+            var moment = typeof item.runsOutAt === "string" ? new Date(item.runsOutAt).getTime() : NaN;
+            if (!isNaN(moment) && moment > Date.now() && (soonest === 0 || moment < soonest)) {
+                soonest = moment;
+            }
+        }
+        if (soonest === 0) {
+            return "";
+        }
+        var date = new Date(soonest);
+        var format = soonest - Date.now() < 24 * 60 * 60 * 1000 ? "HH:mm" : "d MMM HH:mm";
+        return qsTr("Out ~%1").arg(Qt.formatDateTime(date, format));
+    }
+
+    Item {
+        id: summaryArea
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: row.summaryHeight
+    }
+
+    // A click on a row with recorded history opens its burndown charts.
+    MouseArea {
+        anchors.fill: summaryArea
+        enabled: row.expandable
+        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: row.toggled()
     }
 
     Kirigami.Icon {
         id: providerIcon
         anchors.left: parent.left
         anchors.leftMargin: row.compact ? 0 : 2
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenter: summaryArea.verticalCenter
         width: row.compact ? 16 : 28
         height: width
         source: Qt.resolvedUrl("../icons/" + (row.provider.symbol || "codex-symbolic.svg"))
@@ -123,11 +312,12 @@ Item {
     }
 
     ColumnLayout {
+        id: summaryColumn
         anchors.left: providerIcon.right
         anchors.leftMargin: row.compact ? 7 : 12
         anchors.right: row.compact ? parent.right : usageButton.left
         anchors.rightMargin: row.compact ? 0 : 8
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenter: summaryArea.verticalCenter
         spacing: row.compact ? 0 : 3
 
         RowLayout {
@@ -145,21 +335,57 @@ Item {
                 elide: Text.ElideRight
             }
 
+            // A service incident on the provider's status page: a warning
+            // for degraded service or maintenance, an error for an outage.
+            // Hover names it; a click opens the status page.
+            Kirigami.Icon {
+                id: statusBadge
+                readonly property var incident: row.provider.status || null
+                readonly property bool serious: !!statusBadge.incident
+                    && (statusBadge.incident.indicator === "major" || statusBadge.incident.indicator === "critical")
+                visible: !row.compact && !!statusBadge.incident && statusBadge.incident.indicator !== "none"
+                    && statusBadge.incident.indicator !== "unknown"
+                Layout.preferredWidth: 12
+                Layout.preferredHeight: 12
+                source: statusBadge.serious ? "dialog-error-symbolic" : "dialog-warning-symbolic"
+                isMask: true
+                // Degraded service is a footnote; an outage is not.
+                color: statusBadge.serious ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                Accessible.name: statusBadge.incident ? (statusBadge.incident.description || i18n("Service incident")) : ""
+
+                HoverHandler {
+                    id: statusHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: {
+                        if (statusBadge.incident && statusBadge.incident.url) {
+                            Qt.openUrlExternally(statusBadge.incident.url);
+                        }
+                    }
+                }
+                QQC2.ToolTip.visible: statusHover.hovered
+                QQC2.ToolTip.text: statusBadge.incident ? (statusBadge.incident.description || i18n("Service incident")) : ""
+                QQC2.ToolTip.delay: 300
+            }
+
             QQC2.Label {
-                visible: row.hasValue
+                visible: row.hasValue || row.balances.length > 0
                 // The value fills whatever width is left and elides, so a
                 // long multi-window summary can never overflow the row and
                 // paint over the Usage button beside it.
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 text: {
+                    var balanceText = row.balanceSummary();
                     if (!row.hasValue) {
-                        return qsTr("—");
+                        return balanceText || qsTr("—");
                     }
                     var body = row.windows.length > 1
                         ? row.windowSummary()
                         : row.windowValue(row.windows.length === 1 ? row.windows[0] : row.provider);
-                    return row.resetHint ? body + " · " + row.resetHint : body + " " + i18n("left");
+                    body = row.resetHint ? body + " · " + row.resetHint : body + " " + i18n("left");
+                    return balanceText ? body + "  ·  " + balanceText : body;
                 }
                 font.bold: true
                 // One size for every row, so a provider with several windows
@@ -168,7 +394,7 @@ Item {
                 font.pixelSize: row.compact ? 11 : 13
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideLeft
-                Accessible.name: row.hasValue ? text : qsTr("Limit unavailable")
+                Accessible.name: row.hasValue || row.balances.length > 0 ? text : qsTr("Limit unavailable")
             }
         }
 
@@ -182,7 +408,7 @@ Item {
 
                 delegate: Rectangle {
                     id: gauge
-                    required property real modelData
+                    required property var modelData
 
                     Layout.fillWidth: true
                     Layout.preferredHeight: 4
@@ -197,25 +423,54 @@ Item {
                                    0.3)
 
                     Rectangle {
-                        width: gauge.width * gauge.modelData
+                        width: gauge.width * gauge.modelData.ratio
                         height: gauge.height
                         radius: gauge.radius
                         color: Kirigami.Theme.textColor
+                    }
+
+                    // The even-use pace: where the fill would end if the
+                    // allowance were spent evenly. A fill short of it means
+                    // usage is running ahead of the refill. One mark on
+                    // fill and track alike: a notch cut through the bar.
+                    Rectangle {
+                        visible: gauge.modelData.pace >= 0
+                        x: Math.round(gauge.width * gauge.modelData.pace) - 1
+                        width: 2
+                        height: gauge.height
+                        radius: 0
+                        color: Kirigami.Theme.backgroundColor
                     }
                 }
             }
         }
 
-        QQC2.Label {
+        RowLayout {
             visible: !row.compact
             Layout.fillWidth: true
-            text: row.resetSummary() || (row.hasValue
-                ? (row.provider.detail || qsTr("Remaining"))
-                : (row.provider.detail || qsTr("No official remaining-limit data")))
-            color: Kirigami.Theme.disabledTextColor
-            font.pixelSize: 10
-            elide: Text.ElideRight
-            maximumLineCount: 1
+            spacing: 4
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: row.resetSummary() || (row.hasValue
+                    ? (row.provider.detail || qsTr("Remaining"))
+                    : (row.provider.detail || qsTr("No official remaining-limit data")))
+                color: Kirigami.Theme.disabledTextColor
+                font.pixelSize: 10
+                elide: Text.ElideRight
+                maximumLineCount: 1
+            }
+
+            // The row opens into its burndown; the chevron says so.
+            Kirigami.Icon {
+                visible: row.expandable
+                Layout.preferredWidth: 12
+                Layout.preferredHeight: 12
+                source: "go-down-symbolic"
+                isMask: true
+                color: Kirigami.Theme.disabledTextColor
+                rotation: row.expanded ? 180 : 0
+            }
         }
     }
 
@@ -223,7 +478,7 @@ Item {
         id: usageButton
         visible: !row.compact && !!row.provider.url
         anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenter: summaryArea.verticalCenter
         width: 28
         height: 28
         display: QQC2.AbstractButton.IconOnly
@@ -234,5 +489,175 @@ Item {
         QQC2.ToolTip.visible: usageButton.hovered
         QQC2.ToolTip.text: "Open " + row.provider.name + " usage website"
         QQC2.ToolTip.delay: 500
+    }
+
+    // Burndown: each window as a small tile under the gauges. The shaded
+    // wedge is the even-use guide — what an evenly spent allowance would
+    // have left at each moment, full at the window's start, empty at its
+    // reset on the tile's right edge. The line is what was actually left;
+    // its dot is now. Above the wedge is slower than even, inside it faster.
+    // A window with only a short history is zoomed to that stretch instead,
+    // with the slice of the guide it covers, and its caption says so.
+    Column {
+        visible: row.showCharts
+        anchors.top: summaryArea.bottom
+        anchors.topMargin: -row.summarySlack
+        anchors.left: parent.left
+        anchors.leftMargin: 42
+        anchors.right: parent.right
+        anchors.rightMargin: 36
+        spacing: 0
+        bottomPadding: 6
+
+        Repeater {
+            model: row.showCharts ? row.charts : []
+
+            delegate: Item {
+                id: chart
+                required property var modelData
+                readonly property string mode: row.chartMode(chart.modelData)
+                readonly property bool ready: chart.mode !== ""
+                readonly property var span: row.chartSpan(chart.modelData)
+                readonly property var points: row.chartPoints(chart.modelData)
+                // What the tile's width covers: the whole window, or the
+                // recorded stretch up to now when zoomed.
+                readonly property real viewStart: chart.mode === "zoom"
+                    ? chart.points[0][0] * 1000 : chart.span.start
+                readonly property real viewEnd: chart.mode === "zoom"
+                    ? Math.min(Date.now(), chart.span.end) : chart.span.end
+                readonly property real share: {
+                    var item = chart.modelData;
+                    return typeof item.remaining === "number" && item.limit > 0
+                        ? Math.max(0, Math.min(100, item.remaining / item.limit * 100))
+                        : chart.points[chart.points.length - 1][1];
+                }
+                // The share an even pace leaves now, or -1 outside the span.
+                readonly property real pace: {
+                    var now = Date.now();
+                    if (!chart.span.guide || now <= chart.span.start || now >= chart.span.end) {
+                        return -1;
+                    }
+                    return (chart.span.end - now) / (chart.span.end - chart.span.start) * 100;
+                }
+                width: parent ? parent.width : 0
+                height: chart.ready ? 56 : 20
+
+                QQC2.Label {
+                    id: chartLabel
+                    y: 8
+                    height: 12
+                    anchors.left: parent.left
+                    // The window's name keeps up to half the tile; a longer
+                    // one elides rather than run under the caption.
+                    width: Math.min(implicitWidth, parent.width / 2)
+                    elide: Text.ElideRight
+                    verticalAlignment: Text.AlignVCenter
+                    text: row.periodLabel(chart.modelData.label || qsTr("Window"))
+                    color: Kirigami.Theme.textColor
+                    font.pixelSize: 10
+                }
+
+                QQC2.Label {
+                    anchors.baseline: chartLabel.baseline
+                    anchors.left: chartLabel.right
+                    anchors.leftMargin: 8
+                    anchors.right: parent.right
+                    horizontalAlignment: Text.AlignRight
+                    // The share left leads the caption; it is the part to keep.
+                    elide: Text.ElideRight
+                    text: {
+                        if (!chart.ready) {
+                            return qsTr("Collecting history");
+                        }
+                        var text = chart.pace >= 0
+                            ? qsTr("%1% left · pace %2%").arg(Math.round(chart.share)).arg(Math.round(chart.pace))
+                            : qsTr("%1% left").arg(Math.round(chart.share));
+                        return chart.mode === "zoom"
+                            ? text + " · " + qsTr("last %1").arg(row.spanText(chart.viewEnd - chart.viewStart))
+                            : text;
+                    }
+                    color: Kirigami.Theme.disabledTextColor
+                    font.pixelSize: 10
+                }
+
+                Canvas {
+                    visible: chart.ready
+                    y: 24
+                    width: parent.width
+                    height: 32
+                    property color ink: Kirigami.Theme.textColor
+                    onInkChanged: requestPaint()
+                    onWidthChanged: requestPaint()
+                    Component.onCompleted: requestPaint()
+
+                    onPaint: {
+                        var context = getContext("2d");
+                        context.reset();
+                        if (!chart.ready) {
+                            return;
+                        }
+                        var tint = function (alpha) {
+                            return Qt.rgba(ink.r, ink.g, ink.b, alpha);
+                        };
+                        var duration = Math.max(1, chart.viewEnd - chart.viewStart);
+                        var xAt = function (time) {
+                            var x = (time - chart.viewStart) / duration * width;
+                            return Math.max(1.5, Math.min(width - 3, x));
+                        };
+                        // The even-use share at a moment of the window.
+                        var guideAt = function (time) {
+                            var whole = Math.max(1, chart.span.end - chart.span.start);
+                            return Math.max(0, Math.min(100, (chart.span.end - time) / whole * 100));
+                        };
+                        var yAt = function (share) {
+                            return 2 + (1 - share / 100) * (height - 4);
+                        };
+                        context.save();
+                        context.beginPath();
+                        context.roundedRect(0, 0, width, height, 3, 3);
+                        context.clip();
+                        // The tile.
+                        context.fillStyle = tint(0.06);
+                        context.fillRect(0, 0, width, height);
+                        // The even-use wedge.
+                        if (chart.span.guide) {
+                            context.fillStyle = tint(0.10);
+                            context.beginPath();
+                            context.moveTo(0, yAt(guideAt(chart.viewStart)));
+                            context.lineTo(width, yAt(guideAt(chart.viewEnd)));
+                            context.lineTo(width, height);
+                            context.lineTo(0, height);
+                            context.closePath();
+                            context.fill();
+                        }
+                        // What was left, carried flat to now.
+                        var points = chart.points;
+                        var nowX = xAt(Math.min(Date.now(), chart.span.end));
+                        var lastY = yAt(points[points.length - 1][1]);
+                        context.strokeStyle = ink;
+                        context.lineWidth = 1.5;
+                        context.lineJoin = "round";
+                        context.lineCap = "round";
+                        context.beginPath();
+                        for (var index = 0; index < points.length; index++) {
+                            var x = xAt(points[index][0] * 1000);
+                            var y = yAt(points[index][1]);
+                            if (index === 0) {
+                                context.moveTo(x, y);
+                            } else {
+                                context.lineTo(x, y);
+                            }
+                        }
+                        context.lineTo(nowX, lastY);
+                        context.stroke();
+                        context.fillStyle = ink;
+                        context.beginPath();
+                        context.arc(nowX, lastY, 2.5, 0, 2 * Math.PI);
+                        context.fill();
+                        context.restore();
+                    }
+                }
+            }
+        }
     }
 }

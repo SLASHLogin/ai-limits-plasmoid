@@ -21,7 +21,10 @@ failures remain visible as an explicit state instead of becoming a fake zero.
 
 from __future__ import annotations
 
+from concurrent.futures import Future, ThreadPoolExecutor
 import fcntl
+import importlib
+import importlib.util
 import json
 import math
 import os
@@ -29,13 +32,19 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
+from types import ModuleType
 from typing import Any
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+# The provider modules sit inside the installed widget package; compiled
+# caches would be left behind there by every upgrade.
+sys.dont_write_bytecode = True
 
 VERSION = 2
 COMMAND_TIMEOUT_SECONDS = 8
@@ -127,21 +136,19 @@ def load_json(path: Path) -> Any:
 
 def write_json_atomic(path: Path, payload: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    # These files hold OAuth tokens, so the descriptor is opened 0600 rather
-    # than written under the umask and narrowed afterwards: a chmod after the
-    # write leaves the token world-readable for the length of the write.
-    # O_CREAT leaves an existing file's mode alone, and a .tmp left behind by an
-    # older build would still carry 0644, so drop it before creating the new one.
-    temporary.unlink(missing_ok=True)
-    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    # These files hold OAuth tokens, so the temporary file is created 0600
+    # rather than written under the umask and narrowed afterwards: a chmod
+    # after the write leaves the token world-readable for the length of the
+    # write. Its name is unique, so two collector runs writing at once — a
+    # manual refresh over a timer one — cannot remove each other's file.
+    descriptor, temporary = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
             json.dump(payload, stream, separators=(",", ":"))
+        os.replace(temporary, path)
     except BaseException:
-        temporary.unlink(missing_ok=True)
+        Path(temporary).unlink(missing_ok=True)
         raise
-    temporary.replace(path)
 
 
 def provider_records(payload: Any) -> dict[str, dict[str, Any]]:
@@ -167,7 +174,9 @@ def provider_records(payload: Any) -> dict[str, dict[str, Any]]:
 def finite_number(value: Any) -> int | float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    if value < 0:
+    # NaN and the infinities would reach the applet as invalid JSON and blank
+    # the whole widget, not just this value.
+    if not math.isfinite(value) or value < 0:
         return None
     return value
 
@@ -188,6 +197,28 @@ def iso_from_epoch(value: Any) -> str | None:
         return datetime.fromtimestamp(float(number), timezone.utc).isoformat()
     except (OverflowError, OSError, ValueError):
         return None
+
+
+# "5h", "7d", "Opus 7d", "30m": a rolling window's length, read from its label
+# when the source does not state it.
+DURATION_LABEL = re.compile(r"(?:^|\s)(\d+)\s*(m|min|h|d)$", re.I)
+MONTH_LABEL = re.compile(r"\bmonth(ly)?\b", re.I)
+DURATION_UNITS = {"m": 1, "min": 1, "h": 60, "d": 1440}
+
+
+def window_minutes(raw: dict[str, Any], label: str) -> int | float | None:
+    """How long a window runs, so the applet can tell an even pace from a fast one."""
+    for key in ("windowMinutes", "window_minutes"):
+        minutes = finite_number(raw.get(key))
+        if minutes:
+            return minutes
+    seconds = finite_number(raw.get("limit_window_seconds"))
+    if seconds:
+        return seconds / 60
+    match = DURATION_LABEL.search(label.strip())
+    if match:
+        return int(match.group(1)) * DURATION_UNITS[match.group(2).lower()]
+    return None
 
 
 def normalize_window(raw: Any, default_id: str, default_label: str) -> dict[str, Any] | None:
@@ -225,7 +256,7 @@ def normalize_window(raw: Any, default_id: str, default_label: str) -> dict[str,
     if unit not in {"percent", "count"}:
         unit = "percent" if percentage is not None or limit == 100 else "count"
 
-    return {
+    window = {
         "id": str(raw.get("id", default_id)),
         "label": label,
         "remaining": remaining,
@@ -235,6 +266,39 @@ def normalize_window(raw: Any, default_id: str, default_label: str) -> dict[str,
         "unit": unit,
         "resetAt": reset_at,
     }
+    minutes = window_minutes(raw, label)
+    if minutes is not None:
+        window["windowMinutes"] = minutes
+    elif raw.get("period") == "month" or MONTH_LABEL.search(label) or "month" in window["id"].lower():
+        window["period"] = "month"
+    # A counted allowance measured in money carries its ISO currency code, so
+    # the applet can render "$4.20 / $10" rather than a bare count.
+    currency = raw.get("currency")
+    if unit == "count" and isinstance(currency, str) and re.fullmatch(r"[A-Z]{3}", currency):
+        window["currency"] = currency
+    return window
+
+
+def normalize_balance(raw: Any, index: int) -> dict[str, Any] | None:
+    """A prepaid balance: an amount with no allowance to divide it by."""
+    if not isinstance(raw, dict):
+        return None
+    amount = raw.get("amount")
+    if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount):
+        return None
+    label = raw.get("label")
+    balance = {
+        "id": str(raw.get("id", f"balance-{index}")),
+        "label": label.strip() if isinstance(label, str) and label.strip() else "Balance",
+        "amount": amount,
+    }
+    currency = raw.get("currency")
+    if isinstance(currency, str) and re.fullmatch(r"[A-Z]{3}", currency):
+        balance["currency"] = currency
+    unit = raw.get("unit")
+    if isinstance(unit, str) and unit.strip():
+        balance["unit"] = unit.strip()[:24]
+    return balance
 
 
 def normalize(raw: Any, spec: dict[str, Any]) -> dict[str, Any]:
@@ -254,10 +318,22 @@ def normalize(raw: Any, spec: dict[str, Any]) -> dict[str, Any]:
     if primary and not windows:
         windows.append(primary)
 
-    if primary:
+    balances: list[dict[str, Any]] = []
+    raw_balances = raw.get("balances")
+    if isinstance(raw_balances, list):
+        for index, candidate in enumerate(raw_balances):
+            balance = normalize_balance(candidate, index)
+            if balance:
+                balances.append(balance)
+
+    if primary or balances:
         state = raw.get("state", "ok")
         if state not in {"ok", "stale", "rateLimited"}:
             state = "ok"
+    elif raw.get("state") == "ok" and isinstance(raw.get("detail"), str) and raw["detail"].strip():
+        # Read fine, nothing to measure, something to say: spend without an
+        # allowance, or a plan with no metered limit.
+        state = "ok"
     else:
         state = raw.get("state", "unknown")
         if state not in {
@@ -297,6 +373,7 @@ def normalize(raw: Any, spec: dict[str, Any]) -> dict[str, Any]:
         "unit": primary["unit"] if primary else None,
         "resetAt": primary["resetAt"] if primary else None,
         "windows": windows,
+        "balances": balances,
         "detail": detail,
         "fetchedAt": fetched_at,
     }
@@ -330,9 +407,60 @@ def run_source(command: Any) -> tuple[Any | None, str | None]:
         return None, "Provider command returned invalid JSON"
 
 
+class GuardedRedirectHandler(HTTPRedirectHandler):
+    """Follow a redirect only over HTTPS, and never carry this request's
+    Authorization or Cookie to another origin.
+
+    urllib's own handler copies every header onto the redirected request,
+    so a session bounced to a sign-in host would receive it too. The
+    provider modules' transport in providers/_sdk.py applies the same rule.
+    """
+
+    SAFE_HEADERS = frozenset({"user-agent", "accept", "accept-language", "accept-encoding"})
+
+    @staticmethod
+    def origin(url: str) -> tuple[str, str, int | None]:
+        """(scheme, host, port), with the scheme's default port filled in.
+        Raises ValueError for a URL that cannot be parsed, port included."""
+        parts = urlsplit(url)
+        scheme = parts.scheme.lower()
+        port = parts.port if parts.port is not None else {"https": 443, "http": 80}.get(scheme)
+        return scheme, (parts.hostname or "").lower(), port
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: N802 - urllib's name
+        try:
+            target = self.origin(newurl)
+            source = self.origin(req.full_url)
+        except ValueError:
+            # A captive portal or broken proxy can answer with any Location.
+            raise HTTPError(newurl, code, "refusing a malformed redirect", headers, fp) from None
+        if target[0] != "https":
+            raise HTTPError(newurl, code, "refusing a redirect away from HTTPS", headers, fp)
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is not None and target != source:
+            redirected.headers = {key: value for key, value in redirected.headers.items()
+                                  if key.lower() in self.SAFE_HEADERS}
+            redirected.unredirected_hdrs = {}
+        return redirected
+
+
+HTTP_OPENER = build_opener(GuardedRedirectHandler)
+
+
+def urlopen(request: Request, timeout: float) -> Any:
+    return HTTP_OPENER.open(request, timeout=timeout)
+
+
+# What a request can fail with short of an HTTP status: the network, a URL
+# or redirect urllib cannot parse (ValueError), or one http.client refuses
+# to send — a non-numeric port, control characters (HTTPException).
+REQUEST_FAILURES = (OSError, URLError, TimeoutError, ValueError, HTTPException)
+
+
 def http_json(url: str, headers: dict[str, str], method: str = "GET", data: bytes | None = None) -> tuple[Any | None, dict[str, str], int, str | None]:
-    request = Request(url, headers=headers, method=method, data=data)
     try:
+        GuardedRedirectHandler.origin(url)
+        request = Request(url, headers=headers, method=method, data=data)
         with urlopen(request, timeout=COMMAND_TIMEOUT_SECONDS) as response:
             body = response.read()
             try:
@@ -340,25 +468,30 @@ def http_json(url: str, headers: dict[str, str], method: str = "GET", data: byte
             except (ValueError, TypeError):
                 return None, dict(response.headers.items()), response.status, "Invalid JSON response"
     except HTTPError as error:
+        # An error response holds the connection open until it is closed.
         try:
-            body = error.read()
+            body = error.read() if error.fp else b""
             parsed = json.loads(body) if body else None
         except (OSError, ValueError, TypeError):
             parsed = None
+        finally:
+            error.close()
         return parsed, dict(error.headers.items()) if error.headers else {}, error.code, None
-    except (OSError, URLError, TimeoutError):
+    except REQUEST_FAILURES:
         return None, {}, 0, "Network request failed"
 
 
 def http_text(url: str, headers: dict[str, str]) -> tuple[str | None, int, str | None]:
     """Fetch a URL as text, for endpoints that answer HTML rather than JSON."""
-    request = Request(url, headers=headers, method="GET")
     try:
+        GuardedRedirectHandler.origin(url)
+        request = Request(url, headers=headers, method="GET")
         with urlopen(request, timeout=COMMAND_TIMEOUT_SECONDS) as response:
             return response.read().decode("utf-8", errors="replace"), response.status, None
     except HTTPError as error:
+        error.close()
         return None, error.code, None
-    except (OSError, URLError, TimeoutError):
+    except REQUEST_FAILURES:
         return None, 0, "Network request failed"
 
 
@@ -628,6 +761,7 @@ def copilot_source() -> dict[str, Any]:
         "state": "ok",
         "windows": [{
             "id": "premium-interactions",
+            "period": "month",
             "label": "Premium",
             "unit": "count",
             "remaining": remaining,
@@ -658,11 +792,11 @@ def mistral_timestamp(value: Any) -> str | None:
 def mistral_cookie() -> str | None:
     """The Admin-console session cookie, pasted into providers.json.
 
-    Mistral's plan allowances are only exposed to a browser session, and
-    browser cookie import is unavailable on Linux, so the user pastes the
-    Cookie header from admin.mistral.ai into
+    Mistral's plan allowances are only exposed to a browser session, so the
+    user pastes the Cookie header from admin.mistral.ai into
     {"providers": {"mistral": {"cookie": "..."}}} — the same manual mode
-    CodexBar uses. Keep the file 0600: it holds a session credential.
+    CodexBar uses. The opt-in browser cookie import serves the provider
+    modules only. Keep the file 0600: it holds a session credential.
     """
     record = provider_records(load_json(config_dir() / "providers.json")).get("mistral")
     if not isinstance(record, dict):
@@ -899,6 +1033,7 @@ def mistral_vibe_usage_fallback(pairs: dict[str, str]) -> dict[str, Any] | None:
         return None
     return {
         "id": "vibe",
+        "period": "month",
         "label": "Vibe Code",
         "unit": "percent",
         "usedPercentage": percentage,
@@ -941,6 +1076,7 @@ def mistral_console_windows(cookie: str) -> dict[str, Any]:
     if api is not None:
         windows.append({
             "id": "api",
+            "period": "month",
             "label": "API",
             "unit": "count",
             "remaining": api["remaining"],
@@ -956,6 +1092,7 @@ def mistral_console_windows(cookie: str) -> dict[str, Any]:
     else:
         vibe = {
             "id": "vibe",
+            "period": "month",
             "label": "Vibe Code",
             "unit": "count",
             "remaining": vibe["remaining"],
@@ -1229,6 +1366,130 @@ def auto_source(provider_id: str) -> dict[str, Any] | None:
     return None
 
 
+# --- Provider modules ---------------------------------------------------------
+#
+# Every provider beyond the four above is one module in providers/, next to
+# this file, written against providers/_sdk.py. A module that finds nothing
+# set up on this machine returns None and gets no row at all, so supporting a
+# provider costs a user who does not use it nothing — not even a line in the
+# popup.
+
+PROVIDER_PACKAGE = "ailimits_providers"
+PROVIDER_WORKERS = 8
+# The fallback glyph for a provider without bundled artwork.
+GENERIC_SYMBOL = "codex-generic-symbolic.svg"
+PLASMOID_PROVIDERS = Path("plasma/plasmoids/dev.slashlogin.ailimits/contents/tools/providers")
+
+
+def provider_directory() -> Path | None:
+    """Where the provider modules live.
+
+    Inside the widget package they sit next to this file. A CMake install also
+    puts a copy of this file in <prefix>/bin, whose modules are the ones
+    installed with the package under <prefix>/share.
+    """
+    here = Path(__file__).resolve().parent
+    data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+    candidates = [
+        os.environ.get("LIMIT_WIDGET_PROVIDERS_DIR"),
+        here / "providers",
+        here.parent / "share" / PLASMOID_PROVIDERS,
+        data_home / PLASMOID_PROVIDERS,
+    ]
+    for candidate in candidates:
+        if not candidate:
+            continue
+        directory = Path(candidate)
+        if (directory / "_sdk.py").is_file():
+            return directory
+    return None
+
+
+def provider_package(directory: Path) -> ModuleType | None:
+    package = sys.modules.get(PROVIDER_PACKAGE)
+    if package is not None:
+        return package
+    spec = importlib.util.spec_from_file_location(
+        PROVIDER_PACKAGE, directory / "__init__.py", submodule_search_locations=[str(directory)])
+    if spec is None or spec.loader is None:
+        return None
+    package = importlib.util.module_from_spec(spec)
+    sys.modules[PROVIDER_PACKAGE] = package
+    spec.loader.exec_module(package)
+    return package
+
+
+def provider_spec(module: ModuleType) -> dict[str, Any] | None:
+    spec = getattr(module, "SPEC", None)
+    if not isinstance(spec, dict) or not callable(getattr(module, "fetch", None)):
+        return None
+    provider_id = spec.get("id")
+    name = spec.get("name")
+    if not isinstance(provider_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", provider_id):
+        return None
+    if not isinstance(name, str) or not name.strip():
+        return None
+    url = spec.get("url")
+    return {
+        **spec,
+        "shortName": str(spec.get("shortName") or name[:1]).upper()[:2],
+        "symbol": str(spec.get("symbol") or GENERIC_SYMBOL),
+        "url": url if isinstance(url, str) and url.startswith("https://") else "",
+        "defaultDetail": str(spec.get("defaultDetail") or f"Set up {name} to read usage"),
+    }
+
+
+def load_provider_modules() -> list[tuple[dict[str, Any], ModuleType]]:
+    """Each provider module's (spec, module), sorted by id.
+
+    A module that fails to import is skipped rather than taking the whole
+    collector down with it; ids the native collectors own are skipped too.
+    """
+    directory = provider_directory()
+    if directory is None:
+        return []
+    try:
+        if provider_package(directory) is None:
+            return []
+    except Exception:  # noqa: BLE001 - a broken package must not break the widget
+        return []
+    native = {spec["id"] for spec in PROVIDERS}
+    loaded: dict[str, tuple[dict[str, Any], ModuleType]] = {}
+    for path in sorted(directory.glob("*.py")):
+        if path.name.startswith("_"):
+            continue
+        try:
+            module = importlib.import_module(f"{PROVIDER_PACKAGE}.{path.stem}")
+        except Exception:  # noqa: BLE001
+            continue
+        spec = provider_spec(module)
+        if spec is None or spec["id"] in native or spec["id"] in loaded:
+            continue
+        loaded[spec["id"]] = (spec, module)
+    return [loaded[key] for key in sorted(loaded)]
+
+
+def provider_settings(preferences: Any) -> dict[str, Any]:
+    """The global part of providers.json: everything but the provider list."""
+    if not isinstance(preferences, dict):
+        return {}
+    return {key: value for key, value in preferences.items() if key != "providers"}
+
+
+def fetch_provider_module(module: ModuleType, spec: dict[str, Any], entry: dict[str, Any], settings: dict[str, Any]) -> Any:
+    sdk = sys.modules[f"{PROVIDER_PACKAGE}._sdk"]
+    cookies = importlib.import_module(f"{PROVIDER_PACKAGE}._cookies")
+
+    def cookie_reader(domains: Any, required: Any) -> str | None:
+        return cookies.read_cookie_header(domains, required, settings)
+
+    context = sdk.Context(spec["id"], entry, settings=settings, cookie_reader=cookie_reader)
+    try:
+        return module.fetch(context)
+    except Exception:  # noqa: BLE001 - one provider's bug is that row's error, not everyone's
+        return {"state": "error", "detail": "The collector failed for this provider"}
+
+
 # --- CodexBar interoperability ----------------------------------------------
 #
 # CodexBar (https://github.com/steipete/CodexBar, MIT) is a macOS menu-bar app
@@ -1387,11 +1648,333 @@ def codexbar_extra_providers(covered: set[str], program: str | None = None) -> l
     return rows
 
 
+# --- Provider status ---------------------------------------------------------
+#
+# Service incidents, from the providers' public status pages: Statuspage.io's
+# api/v2/status.json, and Google Workspace's incident feed for Gemini. The
+# mapping is CodexBar's (MIT). Only providers with a row are checked, and the
+# answers are cached for a few minutes so a short refresh interval does not
+# poll every page on every run. Opt out with {"status": {"enabled": false}}.
+
+STATUS_PAGES = {
+    "codex": "https://status.openai.com",
+    "openai": "https://status.openai.com",
+    "claude": "https://status.claude.com",
+    "claudeplatform": "https://status.claude.com",
+    "copilot": "https://www.githubstatus.com",
+    "cursor": "https://status.cursor.com",
+    "factory": "https://status.factory.ai",
+    "augment": "https://status.augmentcode.com",
+    "huggingface": "https://status.huggingface.co",
+    "tripo": "https://tripo3d.statuspage.io",
+    "zoommate": "https://www.zoomstatus.com",
+}
+WORKSPACE_STATUS_URL = "https://www.google.com/appsstatus/dashboard/incidents.json"
+WORKSPACE_PRODUCTS = {"gemini": "npdyhgECDJ6tB66MxXyo", "antigravity": "npdyhgECDJ6tB66MxXyo"}
+WORKSPACE_STATUS_PAGE = "https://www.google.com/appsstatus/dashboard/"
+STATUS_CACHE_SECONDS = 240
+STATUS_RANK = {"none": 0, "unknown": 1, "maintenance": 1, "minor": 2, "major": 3, "critical": 4}
+
+
+def statuspage_status(payload: Any) -> dict[str, Any] | None:
+    status = payload.get("status") if isinstance(payload, dict) else None
+    if not isinstance(status, dict):
+        return None
+    indicator = status.get("indicator")
+    if indicator not in STATUS_RANK:
+        indicator = "unknown"
+    description = status.get("description")
+    return {
+        "indicator": indicator,
+        "description": description.strip()[:120] if isinstance(description, str) else "",
+    }
+
+
+def workspace_indicator(status: Any, severity: Any) -> str:
+    mapped = {
+        "AVAILABLE": "none",
+        "SERVICE_INFORMATION": "minor",
+        "SERVICE_DISRUPTION": "major",
+        "SERVICE_OUTAGE": "critical",
+        "SERVICE_MAINTENANCE": "maintenance",
+        "SCHEDULED_MAINTENANCE": "maintenance",
+    }.get(str(status or "").upper())
+    if mapped:
+        return mapped
+    return {"low": "minor", "medium": "major", "high": "critical"}.get(str(severity or "").lower(), "minor")
+
+
+def workspace_summary(text: Any) -> str:
+    if not isinstance(text, str):
+        return ""
+    for line in text.replace("\r", "\n").split("\n"):
+        cleaned = line.strip()
+        lowered = cleaned.lower()
+        if not cleaned or lowered.startswith(("**summary", "**description")) or lowered == "summary":
+            continue
+        return cleaned.replace("**", "").strip()[:120]
+    return ""
+
+
+def workspace_status(payload: Any, product: str) -> dict[str, Any] | None:
+    """The most severe active incident affecting a Workspace product."""
+    if not isinstance(payload, list):
+        return None
+    best: dict[str, Any] = {"indicator": "none", "description": ""}
+    for incident in payload:
+        if not isinstance(incident, dict) or incident.get("end"):
+            continue
+        products = incident.get("affected_products")
+        ids = {item.get("id") for item in products if isinstance(item, dict)} if isinstance(products, list) else set()
+        named = incident.get("product")
+        if product not in ids and not (isinstance(named, dict) and named.get("id") == product):
+            continue
+        updates = incident.get("updates") if isinstance(incident.get("updates"), list) else []
+        update = incident.get("most_recent_update") or (updates[-1] if updates else {})
+        if not isinstance(update, dict):
+            update = {}
+        indicator = workspace_indicator(update.get("status") or incident.get("status_impact"), incident.get("severity"))
+        if STATUS_RANK[indicator] > STATUS_RANK[best["indicator"]]:
+            best = {"indicator": indicator, "description": workspace_summary(update.get("text") or incident.get("external_desc"))}
+    return best
+
+
+def status_cache_path() -> Path:
+    cache = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(cache) / "limit-widget" / "status.json"
+
+
+def fetch_status(provider_id: str) -> dict[str, Any] | None:
+    """One provider's status, or None when it could not be read. A status
+    page answering something unexpected must not take the collector down."""
+    try:
+        return fetch_status_unguarded(provider_id)
+    except Exception:  # noqa: BLE001 - status is decoration, never fatal
+        return None
+
+
+def fetch_status_unguarded(provider_id: str) -> dict[str, Any] | None:
+    if provider_id in WORKSPACE_PRODUCTS:
+        payload, _, code, error = http_json(WORKSPACE_STATUS_URL, {"User-Agent": USER_AGENT, "Accept": "application/json"})
+        result = workspace_status(payload, WORKSPACE_PRODUCTS[provider_id]) if code == 200 and not error else None
+        return {**result, "url": WORKSPACE_STATUS_PAGE} if result else None
+    page = STATUS_PAGES.get(provider_id)
+    if not page:
+        return None
+    payload, _, code, error = http_json(page + "/api/v2/status.json", {"User-Agent": USER_AGENT, "Accept": "application/json"})
+    result = statuspage_status(payload) if code == 200 and not error else None
+    return {**result, "url": page} if result else None
+
+
+def attach_status(providers: list[dict[str, Any]], now: float | None = None) -> None:
+    """Add each provider's service status, from cache when it is fresh."""
+    now = time.time() if now is None else now
+    # A provider the user is not signed in to has no outage worth showing.
+    wanted = [row["id"] for row in providers
+              if row.get("state") in {"ok", "stale", "rateLimited", "error"}
+              and (row["id"] in STATUS_PAGES or row["id"] in WORKSPACE_PRODUCTS)]
+    if not wanted:
+        return
+    path = status_cache_path()
+    cache = load_json(path)
+    if not isinstance(cache, dict):
+        cache = {}
+    stale = [provider_id for provider_id in wanted
+             if not isinstance(cache.get(provider_id), dict)
+             or not isinstance(cache[provider_id].get("checkedAt"), (int, float))
+             or now - cache[provider_id]["checkedAt"] >= STATUS_CACHE_SECONDS]
+    if stale:
+        with ThreadPoolExecutor(max_workers=PROVIDER_WORKERS) as pool:
+            for provider_id, result in zip(stale, pool.map(fetch_status, stale)):
+                # A failed check keeps the last answer rather than claiming
+                # an outage — or an all-clear — it never saw.
+                if result is not None:
+                    cache[provider_id] = {**result, "checkedAt": now}
+        try:
+            write_json_atomic(path, cache)
+        except OSError:
+            pass
+    for row in providers:
+        entry = cache.get(row["id"])
+        if row["id"] in wanted and isinstance(entry, dict) and entry.get("indicator") in STATUS_RANK:
+            row["status"] = {key: entry.get(key) for key in ("indicator", "description", "url")}
+
+
+# --- Usage history -------------------------------------------------------------
+#
+# Each run records the remaining share of every window, so the popup can draw
+# how a window was spent and estimate when it runs out at the current rate.
+# Only those shares and timestamps are kept — no credential, account, or
+# detail text — under $XDG_STATE_HOME/limit-widget/history.json.
+
+HISTORY_KEEP_SECONDS = 8 * 24 * 60 * 60
+HISTORY_MIN_GAP_SECONDS = 240
+HISTORY_MAX_SAMPLES = 2500
+HISTORY_POINTS = 48
+
+
+def history_path() -> Path:
+    state = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+    return Path(state) / "limit-widget" / "history.json"
+
+
+def remaining_share(window: dict[str, Any]) -> float | None:
+    remaining, limit = window.get("remaining"), window.get("limit")
+    if not isinstance(remaining, (int, float)) or not isinstance(limit, (int, float)) or limit <= 0:
+        return None
+    return round(max(0.0, min(100.0, remaining / limit * 100)), 2)
+
+
+def window_start(window: dict[str, Any], reset: float | None) -> float | None:
+    if reset is None:
+        return None
+    minutes = window.get("windowMinutes")
+    if isinstance(minutes, (int, float)) and minutes > 0:
+        return reset - minutes * 60
+    if window.get("period") == "month":
+        moment = datetime.fromtimestamp(reset, timezone.utc)
+        year, month = (moment.year, moment.month - 1) if moment.month > 1 else (moment.year - 1, 12)
+        try:
+            return moment.replace(year=year, month=month).timestamp()
+        except ValueError:  # the 31st of a month the previous one lacks
+            return moment.replace(year=year, month=month, day=28).timestamp()
+    return None
+
+
+def parse_time(value: Any) -> float | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.timestamp()
+
+
+def downsample(samples: list[list[float]], count: int) -> list[list[float]]:
+    if len(samples) <= count:
+        return samples
+    step = (len(samples) - 1) / (count - 1)
+    return [samples[round(index * step)] for index in range(count)]
+
+
+def current_run(samples: list[list[float]]) -> list[list[float]]:
+    """The samples since the window last refilled: a rise in the remaining
+    share is a reset, and spending before it says nothing about the rate now."""
+    start = 0
+    for index in range(1, len(samples)):
+        if samples[index][1] > samples[index - 1][1] + 0.5:
+            start = index
+    return samples[start:]
+
+
+def runs_out_at(samples: list[list[float]], reset: float | None, now: float) -> str | None:
+    """When the window empties at the rate since it last refilled, if before
+    its reset. Needs at least half an hour of spending to say anything."""
+    run = current_run(samples)
+    if len(run) < 3:
+        return None
+    first, last = run[0], run[-1]
+    elapsed, spent = last[0] - first[0], first[1] - last[1]
+    if elapsed < 1800 or spent <= 0 or last[1] <= 0:
+        return None
+    moment = now + last[1] / (spent / elapsed)
+    if reset is not None and moment >= reset:
+        return None
+    return datetime.fromtimestamp(moment, timezone.utc).isoformat()
+
+
+def record_history(providers: list[dict[str, Any]], now: float | None = None) -> None:
+    """Add this run's shares to the history file and attach each window's
+    recent history (and projected exhaustion) to the output."""
+    now = time.time() if now is None else now
+    path = history_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        lock = open(path.with_suffix(".lock"), "a")
+    except OSError:
+        return
+    with lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        stored = load_json(path)
+        if not isinstance(stored, dict):
+            stored = {}
+        for provider in providers:
+            if provider.get("state") not in {"ok", "rateLimited"}:
+                continue
+            series = stored.setdefault(provider["id"], {})
+            if not isinstance(series, dict):
+                series = stored[provider["id"]] = {}
+            for window in provider.get("windows", []):
+                share = remaining_share(window)
+                if share is None:
+                    continue
+                samples = series.get(window["id"])
+                if not isinstance(samples, list):
+                    samples = []
+                samples = [item for item in samples if isinstance(item, list) and len(item) == 2
+                           and all(isinstance(value, (int, float)) for value in item)
+                           and now - item[0] <= HISTORY_KEEP_SECONDS and item[0] <= now]
+                if not samples or now - samples[-1][0] >= HISTORY_MIN_GAP_SECONDS or samples[-1][1] != share:
+                    samples.append([round(now), share])
+                samples = samples[-HISTORY_MAX_SAMPLES:]
+                series[window["id"]] = samples
+
+                reset = parse_time(window.get("resetAt"))
+                start = window_start(window, reset)
+                visible = [item for item in samples if start is None or item[0] >= start]
+                if len(visible) >= 2:
+                    window["history"] = downsample(visible, HISTORY_POINTS)
+                projected = runs_out_at(visible, reset, now)
+                if projected:
+                    window["runsOutAt"] = projected
+        # Providers that stopped reporting age out with their samples.
+        for provider_id in list(stored):
+            series = stored[provider_id]
+            if not isinstance(series, dict):
+                del stored[provider_id]
+                continue
+            for window_id in list(series):
+                samples = series[window_id]
+                if not isinstance(samples, list) or not samples or now - samples[-1][0] > HISTORY_KEEP_SECONDS:
+                    del series[window_id]
+            if not series:
+                del stored[provider_id]
+        try:
+            write_json_atomic(path, stored)
+        except OSError:
+            pass
+
+
+def usage_url(value: Any) -> bool:
+    """Whether a usage page the user configured may replace the default:
+    the globe button opens it as-is, so it has to be a web address."""
+    return isinstance(value, str) and value.startswith(("https://", "http://"))
+
+
 def snapshot() -> dict[str, Any]:
     directory = config_dir()
     preferences = load_json(directory / "providers.json")
     configured = provider_records(preferences)
     saved = provider_records(load_json(directory / "limits.json"))
+    settings = provider_settings(preferences)
+    auto = os.environ.get("LIMIT_WIDGET_DISABLE_AUTO") != "1"
+
+    # The modules are network-bound and independent, so they run in parallel
+    # and overlap with the native collectors below.
+    modules = load_provider_modules()
+    executor = ThreadPoolExecutor(max_workers=PROVIDER_WORKERS) if modules else None
+    pending: list[tuple[dict[str, Any], dict[str, Any], Future[Any] | None]] = []
+    for spec, module in modules:
+        entry = configured.get(spec["id"], {})
+        if entry.get("enabled") is False:
+            continue
+        future = None
+        if "command" not in entry and auto and executor is not None:
+            future = executor.submit(fetch_provider_module, module, spec, entry, settings)
+        pending.append((spec, entry, future))
 
     output: list[dict[str, Any]] = []
     for spec in PROVIDERS:
@@ -1417,9 +2000,36 @@ def snapshot() -> dict[str, Any]:
             raw = {"state": "unsupported", "detail": spec["defaultDetail"]}
 
         normalized = normalize(raw, spec)
-        if isinstance(configured_provider.get("url"), str):
+        if usage_url(configured_provider.get("url")):
             normalized["url"] = configured_provider["url"]
         output.append(normalized)
+
+    covered = {spec["id"] for spec in PROVIDERS}
+    for spec, entry, future in pending:
+        provider_id = spec["id"]
+        raw = None
+        if "command" in entry:
+            raw, error = run_source(entry["command"])
+            if error:
+                raw = {"state": "error", "detail": error}
+        elif future is not None:
+            raw = future.result()
+        if raw is None or (isinstance(raw, dict) and raw.get("state") == "unauthenticated" and provider_id in saved):
+            raw = saved.get(provider_id, raw)
+        if raw is None:
+            # Not set up here. A provider the user did name in providers.json
+            # still gets a row, so a typo'd key reads as "not configured"
+            # rather than as nothing at all.
+            if not any(key != "enabled" for key in entry):
+                continue
+            raw = {"state": "unsupported", "detail": spec["defaultDetail"]}
+        normalized = normalize(raw, spec)
+        if usage_url(entry.get("url")):
+            normalized["url"] = entry["url"]
+        output.append(normalized)
+        covered.add(provider_id)
+    if executor is not None:
+        executor.shutdown(wait=False)
 
     # Opt out with {"codexbar": {"enabled": false}} in providers.json.
     codexbar_preference = configured.get("codexbar", {})
@@ -1427,7 +2037,14 @@ def snapshot() -> dict[str, Any]:
         configured_path = codexbar_preference.get("path") if isinstance(codexbar_preference, dict) else None
         program = codexbar_program(configured_path)
         if program:
-            output.extend(codexbar_extra_providers({spec["id"] for spec in PROVIDERS}, program))
+            output.extend(codexbar_extra_providers(covered, program))
+
+    if os.environ.get("LIMIT_WIDGET_NO_HISTORY") != "1":
+        record_history(output)
+    status_preference = settings.get("status")
+    status_off = isinstance(status_preference, dict) and status_preference.get("enabled") is False
+    if auto and not status_off and os.environ.get("LIMIT_WIDGET_NO_STATUS") != "1":
+        attach_status(output)
 
     return {
         "version": VERSION,
@@ -1436,9 +2053,113 @@ def snapshot() -> dict[str, Any]:
     }
 
 
+BUILTIN_SETUP = {
+    "codex": ("oauth", "Sign in with the Codex CLI (~/.codex/auth.json)"),
+    "claude": ("oauth", "Sign in with Claude Code (~/.claude/.credentials.json)"),
+    "copilot": ("cli", "Sign in with the GitHub CLI (gh auth login)"),
+    "mistral": ("web", "cookie in providers.json, from admin.mistral.ai/subscription"),
+}
+
+
+def provider_catalog() -> list[dict[str, Any]]:
+    """Every supported provider with how to set it up — no credentials."""
+    catalog = []
+    for spec in PROVIDERS:
+        auth, setup = BUILTIN_SETUP.get(spec["id"], ("", spec["defaultDetail"]))
+        catalog.append({"id": spec["id"], "name": spec["name"], "symbol": spec["symbol"], "url": spec["url"],
+                        "auth": auth, "setup": setup, "values": "", "builtin": True})
+    for spec, _module in load_provider_modules():
+        catalog.append({
+            "id": spec["id"], "name": spec["name"], "symbol": spec["symbol"], "url": spec["url"],
+            "auth": str(spec.get("auth") or ""), "setup": str(spec.get("setup") or spec["defaultDetail"]),
+            "values": str(spec.get("values") or ""), "builtin": False,
+        })
+    return catalog
+
+
+def list_providers() -> str:
+    """A plain-text list of every provider and how to set it up."""
+    return "\n".join(f"{item['id']:<18} {item['name']:<24} {item['setup']}" for item in provider_catalog())
+
+
+def format_amount(value: Any, currency: str | None = None, unit: str | None = None) -> str:
+    symbols = {"USD": "$", "EUR": "€", "GBP": "£", "CNY": "¥", "JPY": "¥", "INR": "₹"}
+    text = f"{value:,.2f}" if currency else f"{round(value, 2):g}"
+    if currency:
+        if currency not in symbols:
+            return f"{text} {currency}"
+        # An overdraft reads "-$5.00", with the sign ahead of the symbol.
+        return f"-{symbols[currency]}{text[1:]}" if text.startswith("-") else symbols[currency] + text
+    return f"{text} {unit}" if unit else text
+
+
+def format_reset(value: Any, now: datetime) -> str:
+    moment = parse_time(value)
+    if moment is None:
+        return ""
+    seconds = moment - now.timestamp()
+    if seconds <= 0:
+        return ""
+    if seconds >= 86400:
+        return f"resets in {round(seconds / 86400)}d"
+    if seconds >= 3600:
+        return f"resets in {round(seconds / 3600)}h"
+    return f"resets in {max(1, round(seconds / 60))}min"
+
+
+def text_report(payload: dict[str, Any]) -> str:
+    """The snapshot as terminal text: one block per provider, values left."""
+    now = datetime.now(timezone.utc)
+    lines: list[str] = []
+    for row in payload["providers"]:
+        state = row.get("state")
+        header = row["name"]
+        status = row.get("status") or {}
+        if status.get("indicator") not in (None, "none", "unknown"):
+            header += f"  [{status.get('indicator')}: {status.get('description') or 'incident'}]"
+        lines.append(header)
+        shown = False
+        for window in row.get("windows", []):
+            share = remaining_share(window)
+            if window.get("unit") == "percent":
+                value = f"{share:g}% left" if share is not None else "—"
+            else:
+                currency = window.get("currency")
+                value = (f"{format_amount(window['remaining'], currency)} / "
+                         f"{format_amount(window['limit'], currency)} left")
+            extra = [part for part in (format_reset(window.get("resetAt"), now),) if part]
+            if window.get("runsOutAt"):
+                moment = parse_time(window["runsOutAt"])
+                if moment:
+                    extra.insert(0, "runs out " + datetime.fromtimestamp(moment).strftime("%H:%M"))
+            suffix = f"  ({', '.join(extra)})" if extra else ""
+            lines.append(f"  {window.get('label', 'Window'):<14} {value}{suffix}")
+            shown = True
+        for balance in row.get("balances", []):
+            lines.append(f"  {balance['label']:<14} {format_amount(balance['amount'], balance.get('currency'), balance.get('unit'))}")
+            shown = True
+        detail = row.get("detail")
+        if detail:
+            lines.append(f"  {detail}")
+        elif not shown:
+            lines.append(f"  {state}")
+    return "\n".join(lines)
+
+
 def main() -> int:
-    if "--json" not in sys.argv[1:]:
-        print("Usage: limit-widget-helper --json", file=sys.stderr)
+    arguments = sys.argv[1:]
+    if "--list-providers" in arguments:
+        if "--json" in arguments:
+            json.dump({"providers": provider_catalog()}, sys.stdout, separators=(",", ":"))
+            sys.stdout.write("\n")
+        else:
+            print(list_providers())
+        return 0
+    if "--text" in arguments:
+        print(text_report(snapshot()))
+        return 0
+    if "--json" not in arguments:
+        print("Usage: limit-widget-helper --json | --text | --list-providers", file=sys.stderr)
         return 2
     json.dump(snapshot(), sys.stdout, separators=(",", ":"))
     sys.stdout.write("\n")

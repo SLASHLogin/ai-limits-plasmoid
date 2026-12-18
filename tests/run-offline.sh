@@ -20,11 +20,22 @@ root="$(cd "$here/.." && pwd)"
 export PYTHONPATH="$here/nonet${PYTHONPATH:+:$PYTHONPATH}"
 export PATH="$here/nonet/bin:$PATH"
 
+# Usage history and the status cache are state the collector writes; keep
+# the suite's out of the real ~/.local/state and ~/.cache.
+XDG_STATE_HOME="$(mktemp -d)"
+XDG_CACHE_HOME="$(mktemp -d)"
+export XDG_STATE_HOME XDG_CACHE_HOME
+trap 'rm -rf "$XDG_STATE_HOME" "$XDG_CACHE_HOME"' EXIT
+
 status=0
 for suite in "$here/test_helper.py" "$here/test_vendor_parsing.py"; do
     echo "== $(basename "$suite")"
     python3 "$suite" || status=1
 done
+
+# One test file per provider module, plus the toolkit's own tests.
+echo "== providers/"
+python3 -m unittest discover -s "$here/providers" -p 'test_*.py' -t "$here/providers" || status=1
 
 echo "== verifying the guard is actually armed"
 python3 - <<'PY'

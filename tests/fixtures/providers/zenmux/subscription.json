@@ -1,0 +1,4 @@
+{"success": true, "data": {"plan": {"tier": "ultra", "expires_at": "2027-01-12T08:26:56Z"},
+ "account_status": "healthy",
+ "quota_5_hour": {"usage_percentage": 0.0715, "resets_at": "2026-12-01T14:35:09Z", "max_flows": 800, "used_flows": 57.2, "remaining_flows": 742.8},
+ "quota_7_day": {"usage_percentage": 0.25, "max_flows": 6000, "used_flows": 1500, "remaining_flows": 4500}}}

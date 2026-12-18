@@ -1,0 +1,8 @@
+{
+  "lineItems": [
+    {"description": "Serverless inference", "totalCost": {"currencyCode": "USD", "units": "41", "nanos": 250000000}},
+    {"description": "Fine-tuning", "totalCost": {"currencyCode": "USD", "units": "21", "nanos": 740000000}},
+    {"description": "Credit adjustment", "totalCost": {"currencyCode": "EUR", "units": "5", "nanos": 0}},
+    {"description": "Pending", "totalCost": null}
+  ]
+}

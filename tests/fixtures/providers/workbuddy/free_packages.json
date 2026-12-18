@@ -1,0 +1,5 @@
+{"code": 0, "msg": "OK", "data": {"TotalCount": 3, "Accounts": [
+  {"CapacityUnit": "credits", "PackageCode": "TCACA_code_001_PqouKr6QWV", "CycleEndTime": "2026-12-31 23:59:59", "Status": 0},
+  {"CapacityUnit": "credits", "PackageCode": "TCACA_code_007_nzdH5h4Nl0", "CycleEndTime": "2026-12-03 23:59:59", "CycleCapacityRemain": "0"},
+  {"CapacityUnit": "credits", "PackageCode": "TCACA_code_007_nzdH5h4Nl0", "CycleEndTime": "2026-12-10 23:59:59", "CycleCapacityRemain": "300"}
+]}}

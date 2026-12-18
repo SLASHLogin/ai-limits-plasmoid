@@ -1,0 +1,12 @@
+{
+  "budget": {"configured": true, "ledger": "durable_object", "windowKey": "fixture/2026-12",
+             "limitMicros": 25000000, "spentMicros": 6250000, "remainingMicros": 18750000},
+  "usage": {
+    "summary": {"requestCount": 1234, "successCount": 1200, "errorCount": 34, "inputTokens": 50000,
+                "outputTokens": 4191, "totalTokens": 54191, "actualCostMicros": 6250000},
+    "providers": [
+      {"provider": "anthropic", "requestCount": 400, "successCount": 400, "errorCount": 0, "totalTokens": 12191, "actualCostMicros": 2250000},
+      {"provider": "openai", "requestCount": 834, "successCount": 800, "errorCount": 34, "totalTokens": 42000, "actualCostMicros": 4000000}
+    ]
+  }
+}

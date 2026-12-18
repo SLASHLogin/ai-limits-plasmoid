@@ -1,191 +1,220 @@
 # AGENTS.md — AI Limits (KDE Plasma 6 widget)
 
-This file captures conventions and preferences learned from the project's
-development history. Follow these unless the user explicitly asks otherwise.
+Conventions and user preferences learned from this project's history. Follow
+them unless the user asks otherwise.
 
 ## Project overview
 
-A Plasma 6 panel widget that shows AI service usage limits (ChatGPT, Claude
-Code, GitHub Copilot, Mistral Vibe) in a compact panel representation with a
-detailed popup. The collector is a Python script shipped inside the widget
-package; the UI is QML.
+A Plasma 6 panel widget that shows AI service usage limits: ChatGPT, Claude
+Code, GitHub Copilot, and Mistral Vibe natively, plus every provider CodexBar
+tracks. The panel is compact; the popup has one row per provider. The
+collector is Python shipped inside the widget package; the UI is QML.
 
 ```
 package/contents/
-├── tools/limit-widget-helper     # Python collector (single file)
+├── tools/limit-widget-helper     # Python collector: entry point, 4 native providers,
+│                                 #   status checks, usage history
+├── tools/providers/              # One module per further provider (SPEC + fetch)
+│   ├── _sdk.py                   # Context, records, HTTP/CLI/cookie access, URL-override
+│   │                             #   validation, money formatting, month boundaries
+│   ├── _web.py                   # Browser-session helpers: pasted cookie/cURL/token
+│   │                             #   parsing, web failure records
+│   ├── _aliyun.py                # Alibaba Cloud / Qwen Cloud console gateway
+│   ├── _opencode.py              # Keys the OpenCode CLI stores, reused read-only
+│   └── _cookies.py               # Opt-in browser cookie import
 ├── ui/main.qml                   # PlasmoidItem — panel + popup
-├── ui/ProviderRow.qml            # One provider row (popup)
-├── ui/config/ConfigGeneral.qml   # Settings page (KCM.SimpleKCM)
-├── config/config.qml             # Config category definition
+├── ui/ProviderRow.qml            # One provider row (popup), with its burndown
+├── ui/config/ConfigGeneral.qml   # General settings page (KCM.SimpleKCM)
+├── ui/config/ConfigProviders.qml # Providers settings page
+├── config/config.qml             # Config categories
 ├── config/main.xml               # Config schema (settings keys)
 └── icons/                        # Symbolic SVGs per provider
+tools/
+├── gen-provider-docs.py          # Writes the provider-module blocks of the docs from SPECs
+├── make-store-archive.sh         # Builds the KDE Store archive
+└── changelog-section.py          # Extracts a version's CHANGELOG section
 tests/
 ├── run-offline.sh                # Test runner (network blocked)
 ├── test_helper.py                # Collector unit tests
 ├── test_vendor_parsing.py        # Vendor response fixture tests
-└── fixtures/                     # Recorded vendor JSON responses
+├── providers/                    # testkit.py + test_<id>.py per provider module
+└── fixtures/                     # Recorded vendor responses (providers/<id>/ for modules)
 ```
 
 ## Build, test, install
 
 ```sh
 ./tests/run-offline.sh                                  # full test suite, network blocked
+python3 tools/gen-provider-docs.py --check              # generated doc blocks are current
 kpackagetool6 --type Plasma/Applet --upgrade package    # install/update the widget
 plasmawindowed dev.slashlogin.ailimits                  # run standalone for testing
 ```
 
-After changing QML files, the installed widget needs a reload to pick them up.
-plasmashell caches compiled QML aggressively — use `plasmashell --replace`
-(not a systemd restart) to bust the cache:
+`qmllint` is at `/usr/lib/qt6/bin/qmllint`. Tests never make a live request:
+vendor responses come from recorded fixtures in `tests/fixtures/`.
+
+### Reloading the installed widget
+
+Do this after QML changes, and whenever the user says "reload my installed
+widget". plasmashell caches compiled QML, so clear the cache first. Restart it
+through its systemd user unit: a plasmashell started with
+`nohup plasmashell --replace &` from an agent's shell dies with that shell and
+leaves the user without a panel or desktop.
 
 ```sh
-cp package/contents/ui/*.qml ~/.local/share/plasma/plasmoids/dev.slashlogin.ailimits/contents/ui/
+kpackagetool6 --type Plasma/Applet --upgrade package
 rm -rf ~/.cache/plasmashell/qmlcache
-nohup plasmashell --replace > /tmp/plasmashell-replace.log 2>&1 &
+systemctl --user restart plasma-plasmashell.service
+systemctl --user is-active plasma-plasmashell.service   # must print "active"
 ```
 
 ## Commit conventions
 
-- **Minimal commits.** One logical change per commit. The user has explicitly
-  asked: "Keep committing each change as minimal change commit."
-- **Do not release unless asked.** The user says "commit and push changes, do
-  not release new version yet" when they want commits pushed without a tag.
-  Only tag and push a release when the user says "release", "make a new
-  release", or "let's release".
-- **DCO sign-off**: use `git commit -s`.
-- **CHANGELOG**: feature/fix commits add a CHANGELOG entry under a new version
-  heading (bump `package/metadata.json` version too). The release commit is
-  just the tag.
-- **SPDX headers** on every source file:
+- One logical change per commit. The user asked: "Keep committing each change
+  as minimal change commit."
+- Run `./tests/run-offline.sh` before committing.
+- Sign off with `git commit -s` (DCO).
+- Feature and fix commits add a CHANGELOG entry under a new version heading
+  and bump `package/metadata.json` to match. The release itself is just a tag.
+- Every source file carries the SPDX header:
   ```
   SPDX-FileCopyrightText: 2026 SLASHLogin
   SPDX-License-Identifier: GPL-3.0-or-later
   ```
+- Don't release unless asked. "Commit and push changes, do not release new
+  version yet" means push without a tag. Only "release", "make a new release",
+  or "let's release" means tag and publish.
 
 ## UI/UX preferences
 
-These are hard-won preferences from iterative visual review. Respect them.
+Hard-won from the user's visual reviews; keep them.
 
 ### Naming
 
-- Use **short names**. "Codex / ChatGPT" → "ChatGPT". "API Usage" → "API".
+- Short names: "Codex / ChatGPT" → "ChatGPT", "API Usage" → "API",
   "Vibe Code Usage" → "Vibe Code".
-- Provider short names in the panel are single letters: C, A, G, M.
+- Panel short names are single letters: C, A, G, M.
 
-### Panel (taskbar) display
+### Panel (taskbar)
 
-- Show **both values** when a provider has multiple windows (e.g. `64%/36%`
-  for Mistral's Month/Vibe, `100%/0%` for Codex's 5h/7d).
-- When a rolling window is exhausted (0%), the panel shows **only the time
-  until reset** as a bare duration — no percentages, no "resets" word, no
-  period label. Example: `5H` or `7D` or `30min`.
-- Use the **biggest denominator** for durations: `3d`, `6h`, `30min`, `15s`.
-- **Capitalize** period labels: `5h` → `5H`, `7d` → `7D` (including per-model
-  variants like `Opus 7D`).
-- The panel width should **shrink** when providers are hidden — do not stretch
-  remaining elements across the freed space.
-- The panel should have **equal margins** on left and right edges.
-- Providers should have **comfortable spacing** between them (not too tight).
+- A provider with several windows shows every value, e.g. `64%/36%` for
+  Mistral's API/Vibe Code, `100%/0%` for Codex's 5h/7d.
+- An exhausted rolling window (0%) shows only the time until reset, as a bare
+  duration: `5H`, `7D`, `30min`. No percentage, no "resets", no period label.
+- Durations use the biggest unit: `3d`, `6h`, `30min`, `15s`.
+- Period labels are capitalized: `5h` → `5H`, `7d` → `7D`, `Opus 7D`.
+- The panel shrinks when providers are hidden; remaining items don't stretch
+  across the freed space.
+- Equal margins on the left and right edges.
+- Comfortable spacing between providers, not tight.
 
-### Popup display
+### Popup
 
-- The reset hint uses **"R"** (not "resets"): `R 5H 30min`, `R 5H 14 Oct 12:25`.
-- Period labels are **capitalized**: `5H`, `7D`, `Opus 7D`.
-- The popup should be **wide enough** that text never elides to "...".
-- The popup's reset text format is **configurable** in settings: short
-  duration / long date / both.
-- The popup lists **every** visible provider row — it is NOT affected by the
-  "Hide providers with no usage yet" setting.
-- Multi-window providers use the **same font size** as single-window ones.
-- The **Refresh** button and the **globe (Usage)** button must be the same
-  size (28×28), aligned horizontally, and share the same style (neither flat).
-- The globe button must be **square**.
-- Use the **product logo** (`product-logo.svg`) in the popup header and
-  settings page — not the old `view-statistics` icon.
+- The reset hint uses "R", not "resets": `R 5H 30min`, `R 5H 14 Oct 12:25`.
+- Period labels are capitalized: `5H`, `7D`, `Opus 7D`.
+- The popup is wide enough that provider values are not truncated. Long
+  provider names and the burndown caption may elide; that is deliberate.
+- The reset text format is configurable: short duration, long date, or both.
+- The popup lists every visible provider row; "Hide providers with no usage
+  yet" does not affect it.
+- Multi-window providers use the same font size as single-window ones.
+- Refresh and the globe (Usage) button are both 28×28, square, aligned
+  horizontally, and share one style (neither flat).
+- The popup header and the General settings category use the product logo,
+  `icons/ailimits-symbolic.svg`, not the old `view-statistics` icon.
 
-### Settings page
+### Settings
 
-- Root must be `KCM.SimpleKCM` (gives standard margins at the top).
-- The config source path in `config.qml` is resolved **relative to
-  `contents/ui/`**, so use `"config/ConfigGeneral.qml"` — not
-  `"ui/config/ConfigGeneral.qml"`.
-- The settings page must actually render (not show empty/old view). If it
-  doesn't, check the `source` path in `config.qml` first.
+- Settings page roots are `KCM.SimpleKCM`, which gives standard top margins.
+- `config.qml` resolves `source` relative to `contents/ui/`: use
+  `"config/ConfigGeneral.qml"`, not `"ui/config/ConfigGeneral.qml"`. A page
+  that renders empty or stale usually means this path is wrong.
 
-### "Hide providers with no usage yet" setting
+### "Hide providers with no usage yet"
 
-- Applies to the **panel/taskbar only** — the popup always shows all rows.
-- A provider at **100% (untouched allowance)** counts as "no usage yet" and
-  should be hidden.
+- Applies to the panel only; the popup always shows every row.
+- A provider at 100% (untouched allowance) counts as "no usage yet" and is
+  hidden.
 - Signed-out (`unauthenticated`) and allowance-less providers are hidden.
-- **Error/rate-limited** rows stay visible (a failure is not "not started").
-- Windows with no measurable numbers (unlimited plans) keep their provider
+- Error and rate-limited rows stay visible: a failure is not "not started".
+- Windows without measurable numbers (unlimited plans) keep their provider
   visible.
 
 ### Provider ordering
 
-- Providers can be **reordered** from settings (up/down buttons per row).
+- Providers are reordered from settings with up/down buttons per row.
 - The saved order applies to the panel, popup, and tooltip.
 - A newly reported provider appears at the end until moved.
 
 ### Screenshots
 
-- Update screenshots in `screenshots/` when the UI changes significantly.
-- Both **light and dark** theme variants are needed.
+- Update `screenshots/` when the UI changes significantly, in both light and
+  dark themes.
 
-## Helper / collector conventions
+## Collector conventions
 
-- The collector is **one Python file**: `package/contents/tools/limit-widget-helper`.
-- Each provider is a self-contained function returning normalized windows.
-- `limits.json` is a **fallback only** — a live sign-in always wins. A snapshot
-  must never shadow live values.
+- Codex, Claude, Copilot, and Mistral live in `limit-widget-helper`; every
+  other provider is one module in `tools/providers/`, written against
+  `_sdk.py`.
+- A module returns `None` when nothing is set up on the machine; it then gets
+  no row. Only providers the user configured appear.
+- Module ids are CodexBar's provider ids, so optional CodexBar rows dedupe
+  against them.
+- Stdlib only. Everything external (network, env, files, subprocesses,
+  cookies) goes through the `Context`, which tests replace with fakes.
+- `limits.json` is a fallback only: a live sign-in always wins, and a snapshot
+  never shadows live values.
 - Unknown values stay `—`; never substitute zero.
-- Mistral values come from `admin.mistral.ai/subscription` with a pasted
-  browser session cookie (opt-in via `providers.json`). The API key path does
-  not work (endpoints return 404).
-- All network requests go directly to providers over HTTPS.
-- Credentials never cross into QML — only normalized numbers do.
+- Mistral is read from `admin.mistral.ai/subscription` with a pasted browser
+  session cookie (opt-in in `providers.json`). The API-key path does not work:
+  its endpoints return 404.
+- Requests go directly to the provider over HTTPS. The one exception is a
+  user-configured self-hosted endpoint on loopback, a private network, or
+  `.local`, which may use plain HTTP (`_sdk.plain_http_allowed`).
+- Credentials never reach QML; only normalized numbers do.
 
 ## Adding a provider
 
-1. Add a spec to `PROVIDERS` in `package/contents/tools/limit-widget-helper`.
-2. Return windows through `normalize_window`, with `unit` set to `"percent"`
-   or `"count"`.
-3. Add a symbolic 24px SVG to `package/contents/icons/` and record its source
-   and license in `THIRD_PARTY_NOTICES.md`.
-4. Cover the new source in `tests/test_helper.py` with a fixture, not a live
-   request.
-5. Update `docs/provider-support.md`, `README.md`, and `CHANGELOG.md`.
+Done means: the module, its icon, and its test are in place, the generated
+doc blocks are regenerated, and the tests pass.
 
-## Testing
-
-- Always run `./tests/run-offline.sh` before committing. It blocks outbound
-  network access so tests cannot accidentally hit real APIs.
-- Vendor responses are parsed from recorded fixtures in `tests/fixtures/`.
-- `qmllint` is available at `/usr/lib/qt6/bin/qmllint` for QML syntax checks.
+- `package/contents/tools/providers/<id>.py` with a `SPEC` and `fetch(ctx)`;
+  `openrouter.py` shows the shape. Build windows with `window(...)` and prepaid
+  amounts with `balance(...)`. No limit means no window: never invent a number.
+- `SPEC` is the provider's single source of documentation: `name`, `url`,
+  `auth`, `setup`, `source`, and `values` feed the module table in
+  `docs/provider-support.md`, and `icon` (`from`, `license`, `mark`, `owner`)
+  feeds `THIRD_PARTY_NOTICES.md` and `TRADEMARKS.md`. Run
+  `python3 tools/gen-provider-docs.py` to rewrite the blocks between
+  `<!-- BEGIN/END provider-modules -->`; never edit them by hand.
+- A symbolic 24px SVG in `package/contents/icons/`: Lobe Icons (MIT) when it
+  has the mark. Without one, set `symbol` to `codex-generic-symbolic.svg` and
+  omit `icon`.
+- `tests/providers/test_<id>.py` using `testkit.ProviderTestCase`, with
+  fixtures in `tests/fixtures/providers/<id>/`.
+- A status page, if the provider has a Statuspage.io one, in `STATUS_PAGES`
+  in `limit-widget-helper`.
+- README.md if the provider is worth naming there, and a CHANGELOG entry.
 
 ## Release process
 
 When the user asks to release:
 
-1. Verify: `./tests/run-offline.sh`, `./tools/make-store-archive.sh`
-2. Bump version in `package/metadata.json` (already done in feature commits)
-3. Tag: `git tag -a "v<version>" -m "AI Limits <version>"` (matching the
-   `v1.2.1` annotated tag format)
-4. Push: `git push origin main && git push origin v<version>`
-5. The release workflow (`.github/workflows/release.yml`) verifies, builds the
-   archive, audits it, and publishes the GitHub release.
+1. Verify: `./tests/run-offline.sh`, `./tools/make-store-archive.sh`.
+2. The version in `package/metadata.json` is already bumped by the feature
+   commits.
+3. Tag: `git tag -a "v<version>" -m "AI Limits <version>"` (the `v1.2.1`
+   annotated-tag format).
+4. Push: `git push origin main && git push origin v<version>`.
+5. `.github/workflows/release.yml` verifies, builds and audits the archive,
+   and publishes the GitHub release.
 
-## Communication style
+## Working with the user
 
-- The user gives **terse, direct instructions** — often one-liners. Execute
-  them without asking for confirmation.
-- The user frequently says **"Continue"** when an agent pauses — just keep
-  going.
-- The user **reviews visually** — they install and look at the widget after
-  changes. Expect follow-up adjustments ("the margins are off", "too close",
-  "make them the same size").
-- When the user says **"reload my installed widget"**, sync changed files to
-  the installed plasmoid and restart plasmashell with `--replace`.
-- The user expects **minimal, focused changes** — do not refactor unrelated
-  code.
+- Instructions are terse, often one-liners. Execute them without asking for
+  confirmation.
+- "Continue" means keep going.
+- The user reviews visually: they install the widget and look. Expect
+  follow-ups such as "the margins are off", "too close", "make them the same
+  size".
+- Keep changes minimal and focused; don't refactor unrelated code.
