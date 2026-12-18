@@ -12,6 +12,13 @@ sources below.
 | `mistral-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` | MIT |
 | `antigravity-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` | MIT |
 
+Icons of the providers read through provider modules:
+
+<!-- BEGIN provider-modules -->
+| File | Source | License |
+| --- | --- | --- |
+<!-- END provider-modules -->
+
 The MIT terms are compatible with GPL-3.0-or-later, so those files are
 redistributed as part of this GPL work with their copyright notices intact.
 

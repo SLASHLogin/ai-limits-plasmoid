@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.6.0
+
+- New: generic provider module abstraction under `contents/tools/providers/`,
+  one file per provider sharing a stdlib toolkit (`_sdk.py`) for credentials,
+  requests, loopback RPC, file locks, subprocesses, and normalized records.
+  Modules run in parallel; optional providers return `None` when not set up,
+  and core providers can declare `alwaysShow` and `order` as they migrate into
+  the same architecture. `limit-widget-helper --list-providers` (`--json`
+  optional) lists supported providers with their setup.
+- Hardened: HTTP redirects keep credentials on their original origin and never
+  downgrade from HTTPS; configured usage URLs must be `http://` or `https://`;
+  non-finite numbers (`NaN`/`Inf`) are treated as unknown; token/cache writes
+  use unique private temporary files.
+
 ## 1.5.1
 
 - Fixed: removed the duplicate "Providers:" label from "Hide providers with
