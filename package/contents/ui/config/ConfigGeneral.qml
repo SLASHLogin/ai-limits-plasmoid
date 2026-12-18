@@ -136,7 +136,7 @@ KCM.SimpleKCM {
         QQC2.CheckBox {
             id: showExhaustedReset
             Kirigami.FormData.label: i18n("Display:")
-            text: i18n("Show the closest reset when a 5h/weekly window is exhausted")
+            text: i18n("Show the closest reset when a rolling window is exhausted")
             checked: true
         }
 
