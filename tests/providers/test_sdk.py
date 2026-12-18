@@ -320,6 +320,40 @@ class LoaderTest(unittest.TestCase):
                                {"LIMIT_WIDGET_DISABLE_AUTO": "1"})
         self.assertEqual(rows["demo"]["state"], "unsupported")
 
+    def test_module_without_sdk_import_loads_cleanly(self):
+        standalone = (
+            "SPEC = {'id': 'plain', 'name': 'Plain', 'url': 'https://example.com'}\n"
+            "def fetch(ctx):\n"
+            "    if not ctx.secret('apiKey'):\n"
+            "        return None\n"
+            "    return {'state': 'ok', 'windows': [{'id': 'm', 'label': 'Month', 'used': 1, 'limit': 4}]}\n"
+        )
+        rows = self.run_helper({"plain": standalone}, {"providers": {"plain": {"apiKey": "k"}}})
+        self.assertEqual(rows["plain"]["state"], "ok")
+        self.assertEqual(rows["plain"]["windows"][0]["remaining"], 3)
+
+    def test_flat_providers_json_does_not_leak_sibling_secrets_into_settings(self):
+        probe = (
+            "SPEC = {'id': 'probe', 'name': 'Probe', 'url': 'https://example.com'}\n"
+            "def fetch(ctx):\n"
+            "    return {'state': 'ok', 'detail': ','.join(sorted(ctx.settings)) or 'empty'}\n"
+        )
+        rows = self.run_helper(
+            {"probe": probe},
+            {
+                "mistral": {"cookie": "secret-session=xyz"},
+                "probe": {"apiKey": "my-key"},
+                "browserCookies": {"enabled": False},
+            },
+        )
+        self.assertEqual(rows["probe"]["state"], "ok")
+        self.assertEqual(rows["probe"]["detail"], "browserCookies")
+        self.assertNotIn("secret-session", json.dumps(rows))
+
+    def test_zero_duration_label_does_not_emit_zero_window_minutes(self):
+        item = _helper().normalize_window({"label": "0h", "used_percentage": 10}, "z", "0h")
+        self.assertNotIn("windowMinutes", item)
+
     def test_list_providers(self):
         completed = subprocess.run([sys.executable, str(HELPER), "--list-providers"], capture_output=True,
                                    text=True, timeout=60, check=True)

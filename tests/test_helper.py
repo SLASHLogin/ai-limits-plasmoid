@@ -41,6 +41,7 @@ def isolated_env(root):
         "XDG_STATE_HOME": str(root / "state"),
         "XDG_CACHE_HOME": str(root / "cache"),
         "LIMIT_WIDGET_PROVIDERS_DIR": str(modules),
+        "LIMIT_WIDGET_CODEXBAR": str(root / "no-codexbar"),
     })
     return env
 

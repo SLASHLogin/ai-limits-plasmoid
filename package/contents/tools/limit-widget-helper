@@ -239,7 +239,8 @@ def window_minutes(raw: dict[str, Any], label: str) -> int | float | None:
         return seconds / 60
     match = DURATION_LABEL.search(label.strip())
     if match:
-        return int(match.group(1)) * DURATION_UNITS[match.group(2).lower()]
+        minutes = int(match.group(1)) * DURATION_UNITS[match.group(2).lower()]
+        return minutes or None
     return None
 
 
@@ -494,7 +495,7 @@ def http_json(url: str, headers: dict[str, str], method: str = "GET", data: byte
         try:
             body = error.read() if error.fp else b""
             parsed = json.loads(body) if body else None
-        except (OSError, ValueError, TypeError):
+        except (OSError, HTTPException, ValueError, TypeError):
             parsed = None
         finally:
             error.close()
@@ -1706,7 +1707,7 @@ def provider_directory() -> Path | None:
         if not candidate:
             continue
         directory = Path(candidate)
-        if (directory / "_sdk.py").is_file():
+        if (directory / "__init__.py").is_file() and (directory / "_sdk.py").is_file():
             return directory
     return None
 
@@ -1721,7 +1722,16 @@ def provider_package(directory: Path) -> ModuleType | None:
         return None
     package = importlib.util.module_from_spec(spec)
     sys.modules[PROVIDER_PACKAGE] = package
-    spec.loader.exec_module(package)
+    try:
+        spec.loader.exec_module(package)
+        # Load the shared support modules upfront so a provider that does not
+        # import ._sdk itself still finds it initialized, and worker threads
+        # never race on first import.
+        importlib.import_module(f"{PROVIDER_PACKAGE}._sdk")
+        importlib.import_module(f"{PROVIDER_PACKAGE}._cookies")
+    except Exception:  # noqa: BLE001
+        sys.modules.pop(PROVIDER_PACKAGE, None)
+        raise
     return package
 
 
@@ -1775,22 +1785,29 @@ def load_provider_modules() -> list[tuple[dict[str, Any], ModuleType]]:
     return [loaded[key] for key in sorted(loaded)]
 
 
+# Top-level keys in providers.json that carry global settings rather than
+# provider entries. Keeping this an explicit allowlist ensures flat-format
+# providers.json files never leak sibling providers' credentials into another
+# module's ctx.settings.
+GLOBAL_SETTINGS = frozenset({"browserCookies"})
+
+
 def provider_settings(preferences: Any) -> dict[str, Any]:
-    """The global part of providers.json: everything but the provider list."""
+    """The global part of providers.json: allowlisted non-provider settings."""
     if not isinstance(preferences, dict):
         return {}
-    return {key: value for key, value in preferences.items() if key != "providers"}
+    return {key: value for key, value in preferences.items() if key in GLOBAL_SETTINGS}
 
 
 def fetch_provider_module(module: ModuleType, spec: dict[str, Any], entry: dict[str, Any], settings: dict[str, Any]) -> Any:
-    sdk = sys.modules[f"{PROVIDER_PACKAGE}._sdk"]
-    cookies = importlib.import_module(f"{PROVIDER_PACKAGE}._cookies")
-
-    def cookie_reader(domains: Any, required: Any) -> str | None:
-        return cookies.read_cookie_header(domains, required, settings)
-
-    context = sdk.Context(spec["id"], entry, settings=settings, cookie_reader=cookie_reader)
     try:
+        sdk = importlib.import_module(f"{PROVIDER_PACKAGE}._sdk")
+        cookies = importlib.import_module(f"{PROVIDER_PACKAGE}._cookies")
+
+        def cookie_reader(domains: Any, required: Any) -> str | None:
+            return cookies.read_cookie_header(domains, required, settings)
+
+        context = sdk.Context(spec["id"], entry, settings=settings, cookie_reader=cookie_reader)
         return module.fetch(context)
     except Exception:  # noqa: BLE001 - one provider's bug is that row's error, not everyone's
         return {"state": "error", "detail": "The collector failed for this provider"}
@@ -1956,8 +1973,15 @@ def codexbar_extra_providers(covered: set[str], program: str | None = None) -> l
 
 def usage_url(value: Any) -> bool:
     """Whether a usage page the user configured may replace the default:
-    the globe button opens it as-is, so it has to be a web address."""
-    return isinstance(value, str) and value.startswith(("https://", "http://"))
+    the globe button opens it as-is, so it has to be a valid web address."""
+    if not isinstance(value, str) or any(ch.isspace() or ord(ch) < 0x20 or ord(ch) == 0x7F for ch in value):
+        return False
+    try:
+        parts = urlsplit(value)
+        parts.port
+    except ValueError:
+        return False
+    return parts.scheme.lower() in {"https", "http"} and bool(parts.hostname)
 
 
 def snapshot() -> dict[str, Any]:
@@ -1972,70 +1996,72 @@ def snapshot() -> dict[str, Any]:
     # and overlap with the native collectors below.
     modules = load_provider_modules()
     executor = ThreadPoolExecutor(max_workers=PROVIDER_WORKERS) if modules else None
-    pending: list[tuple[dict[str, Any], dict[str, Any], Future[Any] | None]] = []
-    for spec, module in modules:
-        entry = configured.get(spec["id"], {})
-        if entry.get("enabled") is False:
-            continue
-        future = None
-        if "command" not in entry and auto and executor is not None:
-            future = executor.submit(fetch_provider_module, module, spec, entry, settings)
-        pending.append((spec, entry, future))
-
     output: list[dict[str, Any]] = []
-    for spec in PROVIDERS:
-        provider_id = spec["id"]
-        raw: Any = None
-        error: str | None = None
-        configured_provider = configured.get(provider_id, {})
-
-        if isinstance(configured_provider, dict) and "command" in configured_provider:
-            raw, error = run_source(configured_provider["command"])
-        else:
-            error = None
-            raw = auto_source(provider_id)
-            if raw is None or (raw.get("state") == "unauthenticated" and provider_id in saved):
-                # A saved snapshot is the credential-free source: it is read
-                # only when no live sign-in exists, never to shadow one with
-                # frozen values.
-                raw = saved.get(provider_id)
-
-        if error:
-            raw = {"state": "error", "detail": error}
-        elif raw is None:
-            raw = {"state": "unsupported", "detail": spec["defaultDetail"]}
-
-        normalized = normalize(raw, spec)
-        if usage_url(configured_provider.get("url")):
-            normalized["url"] = configured_provider["url"]
-        output.append(normalized)
-
     covered = {spec["id"] for spec in PROVIDERS}
-    for spec, entry, future in pending:
-        provider_id = spec["id"]
-        raw = None
-        if "command" in entry:
-            raw, error = run_source(entry["command"])
+    try:
+        pending: list[tuple[dict[str, Any], dict[str, Any], Future[Any] | None]] = []
+        for spec, module in modules:
+            entry = configured.get(spec["id"], {})
+            if entry.get("enabled") is False:
+                continue
+            future = None
+            if "command" not in entry and auto and executor is not None:
+                future = executor.submit(fetch_provider_module, module, spec, entry, settings)
+            pending.append((spec, entry, future))
+
+        for spec in PROVIDERS:
+            provider_id = spec["id"]
+            raw: Any = None
+            error: str | None = None
+            configured_provider = configured.get(provider_id, {})
+
+            if isinstance(configured_provider, dict) and "command" in configured_provider:
+                raw, error = run_source(configured_provider["command"])
+            else:
+                error = None
+                raw = auto_source(provider_id)
+                if raw is None or (raw.get("state") == "unauthenticated" and provider_id in saved):
+                    # A saved snapshot is the credential-free source: it is read
+                    # only when no live sign-in exists, never to shadow one with
+                    # frozen values.
+                    raw = saved.get(provider_id)
+
             if error:
                 raw = {"state": "error", "detail": error}
-        elif future is not None:
-            raw = future.result()
-        if raw is None or (isinstance(raw, dict) and raw.get("state") == "unauthenticated" and provider_id in saved):
-            raw = saved.get(provider_id, raw)
-        if raw is None:
-            # Not set up here. A provider the user did name in providers.json
-            # still gets a row, so a typo'd key reads as "not configured"
-            # rather than as nothing at all.
-            if not any(key != "enabled" for key in entry):
-                continue
-            raw = {"state": "unsupported", "detail": spec["defaultDetail"]}
-        normalized = normalize(raw, spec)
-        if usage_url(entry.get("url")):
-            normalized["url"] = entry["url"]
-        output.append(normalized)
-        covered.add(provider_id)
-    if executor is not None:
-        executor.shutdown(wait=False)
+            elif raw is None:
+                raw = {"state": "unsupported", "detail": spec["defaultDetail"]}
+
+            normalized = normalize(raw, spec)
+            if usage_url(configured_provider.get("url")):
+                normalized["url"] = configured_provider["url"]
+            output.append(normalized)
+
+        for spec, entry, future in pending:
+            provider_id = spec["id"]
+            raw = None
+            if "command" in entry:
+                raw, error = run_source(entry["command"])
+                if error:
+                    raw = {"state": "error", "detail": error}
+            elif future is not None:
+                raw = future.result()
+            if raw is None or (isinstance(raw, dict) and raw.get("state") == "unauthenticated" and provider_id in saved):
+                raw = saved.get(provider_id, raw)
+            if raw is None:
+                # Not set up here. A provider the user did name in providers.json
+                # still gets a row, so a typo'd key reads as "not configured"
+                # rather than as nothing at all.
+                if not any(key != "enabled" for key in entry):
+                    continue
+                raw = {"state": "unsupported", "detail": spec["defaultDetail"]}
+            normalized = normalize(raw, spec)
+            if usage_url(entry.get("url")):
+                normalized["url"] = entry["url"]
+            output.append(normalized)
+            covered.add(provider_id)
+    finally:
+        if executor is not None:
+            executor.shutdown(wait=False)
 
     # Opt out with {"codexbar": {"enabled": false}} in providers.json.
     codexbar_preference = configured.get("codexbar", {})
