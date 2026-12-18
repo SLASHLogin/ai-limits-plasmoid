@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.16)
+<<<<<<< HEAD
 project(limit-widget VERSION 1.5.1 LANGUAGES NONE)
+=======
+project(limit-widget VERSION 1.6.0 LANGUAGES NONE)
+>>>>>>> aa6ac06 (Isolate collector tests and check provider modules in CI)
 
 include(CTest)
 
@@ -19,12 +23,11 @@ install(PROGRAMS
 
 if(BUILD_TESTING)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    # The whole suite, with outbound network access blocked: the collector,
+    # vendor fixtures, and every provider module.
     add_test(
-        NAME helper
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_helper.py"
-    )
-    set_tests_properties(helper PROPERTIES
-        ENVIRONMENT "LIMIT_WIDGET_HELPER=${CMAKE_CURRENT_SOURCE_DIR}/package/contents/tools/limit-widget-helper"
+        NAME offline
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/run-offline.sh"
     )
 endif()
 
