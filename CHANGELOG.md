@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.5.0
+
+- New: Antigravity. The collector asks the running Antigravity app's local
+  language server for the model quota its model picker shows, using the port
+  and request token the app records in `~/.gemini/antigravity/daemon/`.
+  Models are folded into one window per vendor — Gemini and Claude — at the
+  tightest model of each, with the plan tier as the row's detail. The row is
+  blank while the app is closed.
+- Antigravity's windows are independent model pools, so one running out
+  does not stop the other. The panel keeps both values while either pool
+  has quota left, and shows only the time until the closest reset once
+  every pool is exhausted. The popup's `R` hint follows the same rule; the
+  row's reset line already carries each pool's reset.
+- The popup is wider (530 px) so an Antigravity row with both pools
+  exhausted and a long reset hint no longer elides, and its height cap is
+  raised so five rows fit without scrolling.
+
 ## 1.4.1
 
 - Fixed: a Codex login whose refresh token CLIProxyAPI had already rotated

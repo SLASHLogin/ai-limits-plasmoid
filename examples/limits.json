@@ -38,6 +38,29 @@
         }
       ],
       "detail": "Mistral subscription"
+    },
+    "antigravity": {
+      "windows": [
+        {
+          "id": "gemini",
+          "label": "Gemini",
+          "unit": "percent",
+          "remaining": 80,
+          "limit": 100,
+          "used": 20,
+          "resetAt": "2026-11-01T00:00:00Z"
+        },
+        {
+          "id": "claude",
+          "label": "Claude",
+          "unit": "percent",
+          "remaining": 100,
+          "limit": 100,
+          "used": 0,
+          "resetAt": "2026-11-01T05:00:00Z"
+        }
+      ],
+      "detail": "Google AI Pro"
     }
   }
 }

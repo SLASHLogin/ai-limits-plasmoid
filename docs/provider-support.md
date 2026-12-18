@@ -11,6 +11,7 @@ five-hour window plus a seven-day window where available.
 | Claude Code | `~/.claude/.credentials.json` (or `$CLAUDE_CONFIG_DIR`), then `GET https://api.anthropic.com/api/oauth/usage` | 5h and 7d percentage remaining, plus per-model weekly windows and reset times | This is the endpoint behind Claude Code's own `/usage`, not a documented public API. Falls back to the status-line cache, labelled stale. |
 | GitHub Copilot | `gh api copilot_internal/user`, using GitHub CLI's credential store | Premium-interaction remaining / entitlement and monthly reset | `copilot_internal/user` is used by current clients but is not documented as a public REST endpoint. |
 | Mistral Vibe | Opt-in Cookie header in `providers.json`, then `GET https://admin.mistral.ai/subscription`, with the console's `billing.vibeUsage` route as fallback | Both monthly allowances a plan includes — API and Vibe Code — remaining / budget in EUR | The allowances answer a browser session only; the pasted cookie expires. |
+| Antigravity | The running app's `~/.gemini/antigravity/daemon/*.json`, then `POST https://127.0.0.1:<port>/exa.language_server_pb.LanguageServerService/GetUserStatus` | One percent window per model vendor (Gemini, Claude), at its tightest model, with reset times | Readable only while the app runs; an internal RPC of the app's language server. |
 
 Official usage pages remain available from each popup row:
 
@@ -18,6 +19,7 @@ Official usage pages remain available from each popup row:
 - [Claude usage](https://claude.ai/settings/usage)
 - [Copilot usage limits](https://docs.github.com/en/copilot/concepts/usage-limits)
 - [Mistral subscriptions and billing](https://admin.mistral.ai/subscriptions)
+- [Antigravity](https://antigravity.google)
 
 ## Claude Code
 
@@ -117,6 +119,34 @@ expired; paste a fresh cookie" in the row's detail, and the API-key monthly
 window keeps showing unaffected. The page parsing requires exactly one
 distinct budget record; a partial or contradictory page reads as no data
 rather than a wrong number.
+
+## Antigravity
+
+The Antigravity desktop app starts a language server bound to `127.0.0.1` and
+records it in `~/.gemini/antigravity/daemon/<name>.json` as
+`{"pid", "httpsPort", "httpPort", "csrfToken"}`. The helper reads the files
+whose `pid` is still alive, newest first, and posts to the server's
+`GetUserStatus` RPC (Connect protocol, JSON) with the token in
+`X-Codeium-Csrf-Token`. The HTTPS port presents a self-signed loopback
+certificate, so it is not verified; the plain HTTP port is the fallback. Any
+configured proxy is bypassed. No Google sign-in is read: the app answers for
+the account it is signed into.
+
+The answer lists every model and thinking level the picker offers, each with
+`quotaInfo.remainingFraction` (0–1) and `quotaInfo.resetTime`. The response is
+proto3 JSON, which omits a field at its zero value, so a quota with a reset
+time but no fraction is exhausted; a quota without either stays unknown.
+Models draw on a pool per vendor, so they are folded into one percent window
+per model-id prefix — `Gemini`, `Claude` — at the family's lowest remaining
+fraction and, among those, its earliest reset. The row's detail is the plan
+tier's name, such as `Google AI Pro`.
+
+The pools are independent: Gemini running out leaves Claude usable. The panel
+therefore shows both values while either pool has quota left, and only the
+time until the closest reset once every pool is exhausted.
+
+While the app is closed there is no server to ask, and the row reads as not
+signed in.
 
 ## Normalized source contract
 

@@ -10,14 +10,14 @@ issue and ask; a rough patch with a question attached is fine. See
 [`CONTRIBUTING.md`](CONTRIBUTING.md) to get started.
 
 A small Plasma 6 panel widget for keeping ChatGPT, Claude Code, GitHub
-Copilot, and Mistral Vibe limits in one monochrome view. The panel
-representation is a single compact summary (`C  — · A  — · G  — · M  —`);
+Copilot, Mistral Vibe, and Antigravity limits in one monochrome view. The panel
+representation is a single compact summary (`C  — · A  — · G  — · M  — · V  —`);
 clicking it opens a popup with one symbolic row per provider.
 
 The widget uses the local sign-ins already used by the provider CLIs; it does
 not scrape browser dashboards or read browser cookies. Codex, Claude, Copilot,
 and Mistral are all read automatically when their local CLI credentials are
-available. Unknown values stay `—`; they are never shown as zero.
+available, and Antigravity whenever its desktop app is running. Unknown values stay `—`; they are never shown as zero.
 
 ![AI Limits expanded widget](screenshots/widget-popup.png)
 
@@ -83,6 +83,12 @@ After installation, the helper automatically tries:
   holds a session cookie. The widget shows both allowances as counted EUR
   windows as of every refresh. The session expires, so re-paste when the row
   notes it.
+- **Antigravity:** the model quota the running Antigravity app reports, asked
+  of the language server it starts on `127.0.0.1`. The port and the request
+  token come from the app's own `~/.gemini/antigravity/daemon/*.json`; no
+  sign-in is read and nothing leaves the machine for this. Models are folded
+  into one window per vendor — **Gemini** and **Claude** — at the tightest
+  model of each. The row is blank while the app is closed.
 
 If the helper cannot read a Claude login, a status-line bridge can cache the
 same windows instead:
@@ -193,10 +199,10 @@ codexbar config enable --provider cursor
 
 The widget runs `codexbar usage --format json` only if `codexbar` is on `PATH`.
 It contributes providers this widget has no native collector for; Codex,
-Claude, Copilot, and Mistral keep their built-in ones, so nothing breaks if you
-remove the binary. Extra providers appear in the popup and are kept out of the
-panel, which would otherwise grow past the width of the screen. Turn it off
-with:
+Claude, Copilot, Mistral, and Antigravity keep their built-in ones, so nothing
+breaks if you remove the binary. Extra providers appear in the popup and are
+kept out of the panel, which would otherwise grow past the width of the screen.
+Turn it off with:
 
 ```json
 { "providers": { "codexbar": { "enabled": false } } }
@@ -209,7 +215,7 @@ The settings page also lists every provider the widget has seen, so you can
 switch off the ones you do not use, and takes an explicit path to the CodexBar
 CLI if yours is not on `PATH`. Two more toggles live there: hiding providers
 that have no usage yet (no sign-in, or a plan without an allowance), and
-showing the closest reset time when a rolling 5h/weekly window runs out —
+showing the closest reset time when a rolling window or model pool runs out —
 monthly allowances such as Mistral's and Copilot's are excluded, since their
 rows already carry their reset time.
 
@@ -231,6 +237,9 @@ rows already carry their reset time.
   Vibe CLI stores. Those endpoints are not documented as a public API, and the
   key needs billing scope. The Vibe Code monthly-plan window needs a browser
   session, supplied as a pasted Cookie header, and the session expires.
+- **Antigravity:** the quota is only readable while the desktop app runs, and
+  the language server's `GetUserStatus` RPC is an internal interface that a
+  new app version can change.
 
 The popup links to each provider's official usage page. See
 [`docs/provider-support.md`](docs/provider-support.md) for the support matrix
@@ -254,6 +263,10 @@ no server belonging to this project.
   `chatgpt.com` (Codex usage), `api.anthropic.com` and `platform.claude.com`
   (Claude usage and token refresh), and `api.github.com` via the `gh` CLI
   (Copilot quota). Requests carry your existing login and nothing else.
+- Antigravity's quota is asked of the language server the running app starts
+  on `127.0.0.1`, with the port and request token from the app's own
+  `~/.gemini/antigravity/daemon/` files. That request never leaves the
+  machine and carries no Google login.
 - The optional Mistral session cookie is read from
   `~/.config/limit-widget/providers.json` and sent only to `admin.mistral.ai`
   and `console.mistral.ai`, never anywhere else. When the Vibe Code window
@@ -313,10 +326,10 @@ those earlier commits keeps their MIT rights to them; relicensing applies going
 forward, not retroactively.
 
 The provider logos are **not** covered by the GPL grant. They are trademarks of
-OpenAI, Anthropic, GitHub, and Mistral AI, used only to identify which service
-each row refers to, and excluded as an additional term under GPL-3.0 section
-7(e). See [`TRADEMARKS.md`](TRADEMARKS.md) for the notice and
+OpenAI, Anthropic, GitHub, Mistral AI, and Google, used only to identify which
+service each row refers to, and excluded as an additional term under GPL-3.0
+section 7(e). See [`TRADEMARKS.md`](TRADEMARKS.md) for the notice and
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for each file's origin.
 
 This project is not affiliated with, endorsed by, or sponsored by OpenAI,
-Anthropic, GitHub, or Mistral AI.
+Anthropic, GitHub, Mistral AI, or Google.

@@ -98,7 +98,8 @@ PlasmoidItem {
         defaultProvider("codex", "ChatGPT", "C", "codex-symbolic.svg", "https://chatgpt.com/settings/usage"),
         defaultProvider("claude", "Claude Code", "A", "claude-symbolic.svg", "https://claude.ai/settings/usage"),
         defaultProvider("copilot", "GitHub Copilot", "G", "copilot-symbolic.svg", "https://github.com/settings/copilot"),
-        defaultProvider("mistral", "Mistral Vibe", "M", "mistral-symbolic.svg", "https://admin.mistral.ai/subscriptions")
+        defaultProvider("mistral", "Mistral Vibe", "M", "mistral-symbolic.svg", "https://admin.mistral.ai/subscriptions"),
+        defaultProvider("antigravity", "Antigravity", "V", "antigravity-symbolic.svg", "https://antigravity.google")
     ]
 
     // A provider with nothing to show: no live sign-in, a plan without any
@@ -381,10 +382,17 @@ PlasmoidItem {
             if (window.unit !== "percent") {
                 continue;
             }
+            var remaining = root.remainingPercent(window);
+            // Antigravity's windows are separate model pools: Gemini running
+            // out leaves Claude usable, so the reset stands in for the values
+            // only once every pool is exhausted — whether or not the usable
+            // pool reports a reset time of its own.
+            if (provider.id === "antigravity" && remaining !== null && remaining > 0) {
+                return null;
+            }
             if (typeof window.resetAt !== "string" || !window.resetAt) {
                 continue;
             }
-            var remaining = root.remainingPercent(window);
             if (remaining === null || remaining > 0) {
                 continue;
             }
@@ -588,13 +596,15 @@ PlasmoidItem {
 
     fullRepresentation: Item {
         id: popup
-        // Wide enough for the longest value a row carries — Mistral's two
-        // counted windows read "API 25.5 / 25.5 · Vibe Code 197.8 / 255 left",
-        // which already elided from the left at the old width.
-        implicitWidth: 470
-        // Tall enough for the rows the collector reports by default, so the
-        // last row's Usage button is not cut off; further rows scroll.
-        implicitHeight: Math.min(root.popupChromeHeight + root.rowsHeight, 480)
+        // Wide enough for the longest value a row carries — Antigravity with
+        // both pools exhausted and a long reset reads "Gemini 0%  ·  Claude 0%
+        // · R Gemini 1d 16 Dec 03:52", which elided from the left at 470. The
+        // slack past the 520 it needs leaves room for longer month names.
+        implicitWidth: 530
+        // Tall enough for the five rows the collector reports by default, even
+        // with Claude's per-model weekly windows, so the last row's Usage
+        // button is not cut off; further rows scroll.
+        implicitHeight: Math.min(root.popupChromeHeight + root.rowsHeight, 560)
         Layout.minimumWidth: implicitWidth
         Layout.minimumHeight: implicitHeight
 
