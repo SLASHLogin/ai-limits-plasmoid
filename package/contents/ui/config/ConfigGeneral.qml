@@ -16,6 +16,7 @@ KCM.SimpleKCM {
     property alias cfg_hideEmptyProviders: hideEmptyProviders.checked
     property alias cfg_showExhaustedReset: showExhaustedReset.checked
     property alias cfg_resetTextFormat: resetTextFormat.currentValue
+    property alias cfg_showPace: showPace.checked
     // Not aliases: the checkbox list and the order buttons write these as
     // comma-separated strings.
     property string cfg_hiddenProviders: ""
@@ -136,6 +137,12 @@ KCM.SimpleKCM {
             id: showExhaustedReset
             Kirigami.FormData.label: i18n("Display:")
             text: i18n("Show the closest reset when a rolling window is exhausted")
+            checked: true
+        }
+
+        QQC2.CheckBox {
+            id: showPace
+            text: i18n("Mark the even-use pace on each usage bar")
             checked: true
         }
 

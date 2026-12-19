@@ -28,6 +28,7 @@ PlasmoidItem {
     readonly property bool showUnsupported: Plasmoid.configuration.showUnsupported !== false
     readonly property bool hideEmptyProviders: Plasmoid.configuration.hideEmptyProviders === true
     readonly property bool showExhaustedReset: Plasmoid.configuration.showExhaustedReset !== false
+    readonly property bool showPace: Plasmoid.configuration.showPace !== false
     // What the popup's reset hint contains: the short duration until the
     // reset, the absolute date, or both. Anything unknown falls back to the
     // absolute date, which is what the hint has always shown.
@@ -727,6 +728,7 @@ PlasmoidItem {
                         delegate: ProviderRow {
                             required property var modelData
                             provider: modelData
+                            showPace: root.showPace
                             resetHint: root.exhaustedReset(modelData)
                         }
                     }
