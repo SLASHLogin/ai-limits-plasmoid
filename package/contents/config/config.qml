@@ -13,4 +13,9 @@ ConfigModel {
         // The source is resolved against contents/ui, not the package root.
         source: "config/ConfigGeneral.qml"
     }
+    ConfigCategory {
+        name: i18n("Providers")
+        icon: "view-list-details"
+        source: "config/ConfigProviders.qml"
+    }
 }

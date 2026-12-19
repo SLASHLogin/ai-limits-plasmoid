@@ -2,6 +2,9 @@
 
 ## 1.6.0
 
+- New: Providers settings page (`ConfigProviders.qml`) listing every supported
+  provider from `--list-providers --json`, searchable, active providers first,
+  with copyable setup instructions and links to each usage page.
 - New: each usage bar marks the even-use pace — a 2 px notch where the fill
   would end had the allowance been spent evenly since the window opened. Switch
   it off in the settings' Display section.
