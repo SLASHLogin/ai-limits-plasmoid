@@ -2,6 +2,8 @@
 
 ## 1.6.0
 
+- New: `limit-widget-helper --text` prints the snapshot for a terminal: each
+  provider's windows, balances, resets, and incidents.
 - Changed: migrated all five providers (Codex/ChatGPT, Claude Code, GitHub
   Copilot, Mistral Vibe, and Antigravity) into self-contained modules under
   `contents/tools/providers/` and removed the legacy built-in collector
