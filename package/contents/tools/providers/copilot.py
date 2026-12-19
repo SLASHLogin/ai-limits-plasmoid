@@ -78,10 +78,13 @@ def fetch(ctx: Context) -> dict[str, Any]:
     if quota.get("unlimited") is True:
         return ok(detail="Premium interactions unlimited")
 
-    remaining = num(quota.get("remaining"))
+    remaining = num(quota.get("remaining"), allow_negative=True)
     limit = num(quota.get("entitlement"))
     if remaining is None or limit is None or limit <= 0:
         return unknown("GitHub returned no finite premium-request quota")
+    # Spending past the allowance with overage permitted makes GitHub report a
+    # negative balance. That is an exhausted allowance, so it shows as 0 left.
+    remaining = max(0, remaining)
     reset_at = payload.get("quota_reset_date_utc") or payload.get("quota_reset_date")
     item = window(
         "premium-interactions",

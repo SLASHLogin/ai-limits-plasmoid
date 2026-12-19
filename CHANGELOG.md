@@ -2,6 +2,9 @@
 
 ## 1.7.0
 
+- Fixed: Copilot keeps showing its allowance once usage passes the plan limit.
+  GitHub reports spending past the allowance as a negative balance, which the
+  collector rejected as unreadable, so the row went blank. It now shows 0 left.
 - Fixed: Copilot came and went when GitHub CLI held several logins, because
   it followed `gh`'s active account. Pin one with
   `{"providers": {"copilot": {"user": "octocat"}}}` in `providers.json`; its
