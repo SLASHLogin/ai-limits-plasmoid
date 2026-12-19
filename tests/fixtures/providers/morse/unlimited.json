@@ -1,0 +1,9 @@
+{
+  "object": "key",
+  "id": "key_fixture",
+  "name": "example",
+  "prefix": "morse-test",
+  "status": "active",
+  "spend_limit": null,
+  "account": {"balance_micros": 1234567, "balance_credits": 123.4567, "rate_limit_rpm": 600, "concurrency_limit": 10}
+}

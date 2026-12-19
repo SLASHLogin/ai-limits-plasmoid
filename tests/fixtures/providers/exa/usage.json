@@ -1,0 +1,6 @@
+{
+  "api_key_id": "key-fixture-0001",
+  "period": {"start": "2026-12-01T00:00:00Z", "end": "2026-12-01T12:00:00Z"},
+  "total_cost_usd": 3.42,
+  "cost_breakdown": [{"price_type": "search", "quantity": 456, "amount_usd": 3.42}]
+}

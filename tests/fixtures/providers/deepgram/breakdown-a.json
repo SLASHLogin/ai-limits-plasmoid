@@ -1,0 +1,9 @@
+{
+  "start": "2026-11-01",
+  "end": "2026-12-01",
+  "resolution": {"units": "day", "amount": 1},
+  "results": [
+    {"start": "2026-11-01", "end": "2026-11-15", "hours": 2.5, "total_hours": 2.75, "agent_hours": 0, "tokens_in": 0, "tokens_out": 0, "tts_characters": 1200, "requests": 100},
+    {"start": "2026-11-15", "end": "2026-12-01", "hours": 1.0, "total_hours": 1.0, "requests": 20}
+  ]
+}
