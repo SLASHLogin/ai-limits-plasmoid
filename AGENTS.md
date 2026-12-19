@@ -15,7 +15,7 @@ package/contents/
 ├── tools/limit-widget-helper     # Python collector: generic loader, normalizer, CLI
 ├── tools/providers/              # One module per provider (SPEC + fetch)
 │   ├── _sdk.py                   # Context, records, HTTP/loopback/CLI/lock/cookie access
-│   ├── _cookies.py               # Browser cookie lookup hook (stub until opt-in import lands)
+│   ├── _cookies.py               # Opt-in Firefox & Chromium browser cookie import
 │   └── <id>.py                   # codex, claude, copilot, mistral, antigravity, ...
 ├── ui/main.qml                   # PlasmoidItem — panel + popup
 ├── ui/ProviderRow.qml            # One provider row (popup)

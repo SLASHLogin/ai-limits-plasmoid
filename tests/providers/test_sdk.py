@@ -233,6 +233,13 @@ class ContextTest(ProviderTestCase):
     def test_cookie_rejects_newlines(self):
         ctx = self.context(config={"cookie": "session=abc\r\nX: y"})
         self.assertIsNone(ctx.cookie(["x.com"]))
+        ctx = sdk.Context(
+            "test",
+            {},
+            settings={"browserCookies": {"enabled": True}},
+            cookie_reader=lambda domains, required: "session=abc\r\nX: y",
+        )
+        self.assertIsNone(ctx.cookie(["x.com"]))
 
     def test_write_in_place_preserves_inode_and_file_lock_runs(self):
         ctx = self.context(files={".auth.json": '{"token":"old"}'})

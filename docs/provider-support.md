@@ -34,6 +34,68 @@ Official usage pages remain available from each popup row:
 - [Mistral subscriptions and billing](https://admin.mistral.ai/subscriptions)
 - [Antigravity](https://antigravity.google)
 
+## Browser cookies
+
+Providers that only answer a signed-in browser session normally need a
+`Cookie` header pasted into their `providers.json` entry (`"cookie": "…"`).
+Instead, you can let the collector read the session from a browser you are
+already signed in with. This is off by default. To opt in, add a top-level
+`browserCookies` object:
+
+```json
+{
+  "browserCookies": {
+    "enabled": true,
+    "browsers": ["firefox", "chrome"],
+    "profile": "Default"
+  },
+  "providers": { }
+}
+```
+
+- `enabled` must be `true`. Anything else leaves the feature off.
+- `browsers` sets the order in which browsers are tried. The default is
+  `firefox`, `chrome`, `chromium`, `brave`, `edge`, `vivaldi`, `opera`. The
+  first browser and profile holding the provider's session cookie is used.
+- `profile` limits the search to one profile directory, for example
+  `Default` or `Profile 1` for Chromium browsers, or `abcd1234.default-release`
+  (or the profile's name from `profiles.ini`) for Firefox. Without it, Firefox
+  starts with the profile it opens by default and Chromium browsers start with
+  the last used one.
+
+A pasted cookie always wins. A provider can opt out with
+`"cookieSource": "manual"` (pasted cookies only) or `"off"`.
+
+Supported browsers, including their Flatpak and Snap installs:
+
+| Browser | Profiles read from | Values |
+| --- | --- | --- |
+| Firefox | `~/.mozilla/firefox`, `~/.config/mozilla/firefox` | Plain text |
+| Chrome, Chromium, Brave, Edge, Vivaldi, Opera | `~/.config/<browser>/Default` and `Profile N` | Encrypted with the browser's key |
+
+Browsers lock their cookie database while they run, so the collector copies
+it into a private temporary directory, reads the cookies for the provider's
+domains, and deletes the copy. Cookie values never reach the widget, logs, or
+any file other than that temporary copy.
+
+Chromium browsers usually encrypt cookies with a password kept in your
+desktop's secret store. To read it, the collector runs
+`kwallet-query` ("Chrome Safe Storage" in the "Chrome Keys" folder of
+`kdewallet`, and the matching entries for Brave and the others), or
+`secret-tool lookup application chrome` (or `chromium`, `brave`, and so on)
+for GNOME Keyring and other Secret Service stores. On Plasma, KWallet is
+asked first. As a result:
+
+- If the wallet is locked, KWallet or the keyring asks for its password.
+- KWallet may ask whether to allow `kwallet-query` to access the wallet.
+  Choose **Allow always** to avoid being asked again.
+- The password is looked up at most once per browser on each refresh and is
+  never stored. If the wallet stays locked, or you decline, that browser is
+  skipped, the same as a browser with no session.
+
+If the wallet is unlocked when you log in (for example with `pam_kwallet`),
+no prompts appear.
+
 ## Claude Code
 
 The helper reads the same endpoint Claude Code's own `/usage` command reads,
