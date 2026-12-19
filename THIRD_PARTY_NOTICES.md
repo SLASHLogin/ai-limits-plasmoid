@@ -10,13 +10,13 @@ sources below.
 | `claude-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` | MIT |
 | `copilot-symbolic.svg` | [Primer Octicons](https://github.com/primer/octicons), `mark-github-24` | MIT |
 | `mistral-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` | MIT |
-| `antigravity-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` | MIT |
 
 Icons of the providers read through provider modules:
 
 <!-- BEGIN provider-modules -->
 | File | Source | License |
 | --- | --- | --- |
+| `antigravity-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` (`antigravity.svg`) | MIT |
 <!-- END provider-modules -->
 
 The MIT terms are compatible with GPL-3.0-or-later, so those files are

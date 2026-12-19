@@ -27,13 +27,13 @@ because this project does not hold them.
 | `package/contents/icons/claude-symbolic.svg` | Claude mark | Anthropic |
 | `package/contents/icons/copilot-symbolic.svg` | GitHub mark | GitHub, Inc. |
 | `package/contents/icons/mistral-symbolic.svg` | Mistral mark | Mistral AI |
-| `package/contents/icons/antigravity-symbolic.svg` | Antigravity mark | Google LLC |
 
 Marks of the providers read through provider modules:
 
 <!-- BEGIN provider-modules -->
 | File | Mark | Owner |
 | --- | --- | --- |
+| `package/contents/icons/antigravity-symbolic.svg` | Antigravity mark | Google LLC |
 <!-- END provider-modules -->
 
 `codex-generic-symbolic.svg` depicts no one's mark. It is a neutral terminal
