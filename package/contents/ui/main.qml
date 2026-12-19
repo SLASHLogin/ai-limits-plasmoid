@@ -271,10 +271,13 @@ PlasmoidItem {
     // remaining ones across space they no longer need. The base and the gap
     // mirror compactRepresentation's RowLayout: 4 px of margin on each side
     // and 10 px between rows, so the drawing ends as far from the right edge
-    // as it starts from the left.
-    readonly property int compactWidth: 8 + panelProviders.reduce(function (width, provider) {
-        return width + root.compactProviderWidth(provider);
-    }, 0) + Math.max(0, panelProviders.length - 1) * 10;
+    // as it starts from the left. With nothing to list, stay a 28 px square
+    // around the fallback product mark instead of shrinking to an 8 px strip.
+    readonly property int compactWidth: panelProviders.length === 0
+        ? 28
+        : 8 + panelProviders.reduce(function (width, provider) {
+            return width + root.compactProviderWidth(provider);
+        }, 0) + Math.max(0, panelProviders.length - 1) * 10;
     // The popup's fixed chrome around the provider rows: margins, header,
     // spacing, separator and footer. Keep in sync with fullRepresentation.
     readonly property int popupChromeHeight: 123;
@@ -772,7 +775,7 @@ PlasmoidItem {
     compactRepresentation: Item {
         id: compact
         implicitWidth: root.horizontalPanel ? root.compactWidth : 38
-        implicitHeight: root.horizontalPanel ? 28 : 94
+        implicitHeight: root.horizontalPanel ? 28 : (root.panelProviders.length === 0 ? 38 : 94)
         Layout.minimumWidth: implicitWidth
         Layout.preferredWidth: implicitWidth
         Layout.maximumWidth: implicitWidth
@@ -786,8 +789,23 @@ PlasmoidItem {
             opacity: compactMouse.containsMouse ? 0.12 : 0.06
         }
 
+        // When no provider qualifies for the panel (e.g. at startup with
+        // unavailable providers hidden, or with every provider hidden or
+        // untouched), show the product mark so the widget stays clickable
+        // instead of shrinking to an empty 8 px strip.
+        Kirigami.Icon {
+            visible: root.panelProviders.length === 0
+            anchors.centerIn: parent
+            width: 16
+            height: 16
+            source: Qt.resolvedUrl("../icons/ailimits-symbolic.svg")
+            isMask: true
+            color: Kirigami.Theme.textColor
+            Accessible.name: i18n("AI limits")
+        }
+
         RowLayout {
-            visible: root.horizontalPanel
+            visible: root.horizontalPanel && root.panelProviders.length > 0
             anchors.fill: parent
             anchors.leftMargin: 4
             anchors.rightMargin: 4
@@ -873,7 +891,7 @@ PlasmoidItem {
         }
 
         ColumnLayout {
-            visible: !root.horizontalPanel
+            visible: !root.horizontalPanel && root.panelProviders.length > 0
             anchors.fill: parent
             anchors.margins: 4
             spacing: 2
