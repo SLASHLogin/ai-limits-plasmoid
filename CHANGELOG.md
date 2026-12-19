@@ -2,6 +2,9 @@
 
 ## 1.6.0
 
+- New: each usage bar marks the even-use pace — a 2 px notch where the fill
+  would end had the allowance been spent evenly since the window opened. Switch
+  it off in the settings' Display section.
 - New: prepaid balances render as an amount (`$37.8` in the panel, `Credits
   $37.75` in the popup, with overdraft minus signs ahead of currency symbols),
   currency-denominated allowances render with their currency symbol, balance-only
