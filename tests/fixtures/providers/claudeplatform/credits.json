@@ -1,0 +1,13 @@
+{
+  "amount": 32475,
+  "currency": "USD",
+  "balance": {"credits": {"exponent": 2}},
+  "promo_tranches": [
+    {"name": "Claude Max API credit", "program_id": "subscription_api_credit", "granted_amount_minor_units": 20000, "remaining_amount_minor_units": 12475, "expires_at": "2027-01-28T00:00:00Z"},
+    {"name": "Old promo", "program_id": "promo", "granted_amount_minor_units": 5000, "remaining_amount_minor_units": 5000, "expires_at": "2026-11-01T00:00:00Z"}
+  ],
+  "tranches": [
+    {"name": "Purchased credit", "program_id": null, "granted_amount_minor_units": 10000, "remaining_amount_minor_units": 0, "expires_at": "2027-03-01T00:00:00Z"},
+    {"name": "Purchased credit", "program_id": null, "granted_amount_minor_units": 25000, "remaining_amount_minor_units": 20000, "expires_at": "2027-06-01T00:00:00Z"}
+  ]
+}

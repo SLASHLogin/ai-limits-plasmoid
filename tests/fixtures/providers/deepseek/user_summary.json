@@ -1,0 +1,12 @@
+{
+  "code": 0,
+  "msg": "",
+  "data": {
+    "biz_code": 0,
+    "biz_msg": "",
+    "biz_data": {
+      "normal_wallets": [{"balance": "7.25", "currency": "USD"}],
+      "bonus_wallets": [{"balance": 0.75, "currency": "USD"}]
+    }
+  }
+}

@@ -2,6 +2,12 @@
 
 ## 1.6.0
 
+- New: 22 major LLM lab, cloud AI, and assistant provider modules
+  (`azureopenai`, `bedrock`, `claudeplatform`, `deepseek`, `fireworks`,
+  `gemini`, `googleaiultra`, `googledeveloper`, `grok`, `groq`, `huggingface`,
+  `notion`, `nous`, `ollama`, `openai`, `perplexity`, `poe`, `raycast`,
+  `t3chat`, `v0`, `vertexai`, `xai`) with symbolic icons, offline tests, and
+  generated docs.
 - New: 24 IDE, CLI, coding agent, and local provider modules (`amp`, `augment`,
   `clinepass`, `codebuff`, `coderabbit`, `commandcode`, `cursor`, `devin`,
   `devpass`, `factory`, `gitkraken`, `helmcode`, `ibmbob`, `jetbrains`, `kilo`,

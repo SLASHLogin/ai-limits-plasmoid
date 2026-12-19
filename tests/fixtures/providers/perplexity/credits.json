@@ -1,0 +1,12 @@
+{
+  "balance_cents": 1600,
+  "renewal_date_ts": 1798761600,
+  "current_period_purchased_cents": 200,
+  "total_usage_cents": 1100,
+  "credit_grants": [
+    {"type": "recurring", "amount_cents": 1000},
+    {"type": "promotional", "amount_cents": 300, "expires_at_ts": 1893456000},
+    {"type": "promotional", "amount_cents": 500, "expires_at_ts": 1700000000},
+    {"type": "purchased", "amount_cents": 200}
+  ]
+}

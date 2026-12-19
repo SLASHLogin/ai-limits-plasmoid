@@ -1,0 +1,8 @@
+{
+  "MetricDataResults": [
+    {"Id": "inputTokens", "Label": "inputTokens", "StatusCode": "Complete", "Timestamps": [], "Values": [1000000, 200000]},
+    {"Id": "outputTokens", "Label": "outputTokens", "StatusCode": "Complete", "Timestamps": [], "Values": [40000, 60000]},
+    {"Id": "requests", "Label": "requests", "StatusCode": "Complete", "Timestamps": [], "Values": [700, 800]}
+  ],
+  "Messages": []
+}

@@ -1,0 +1,7 @@
+{
+  "accounts": [
+    {"name": "accounts/fixture-team", "displayName": "Fixture Team", "state": "READY"}
+  ],
+  "nextPageToken": "",
+  "totalSize": 1
+}

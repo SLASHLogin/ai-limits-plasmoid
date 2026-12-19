@@ -1,0 +1,3 @@
+{"provider": "google-ai-ultra", "source": "google", "title": "Account limits", "plan": null,
+ "fetched_at": "2026-12-01T11:59:30.123456+00:00", "details": [], "unavailable_reason": null,
+ "windows": [{"label": "Monthly allowance", "used_percent": 37.6, "resets_at": "2027-01-01T08:00:00+00:00", "detail": null}]}
