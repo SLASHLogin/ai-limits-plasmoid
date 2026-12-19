@@ -28,8 +28,8 @@ Before sending a change, please also check it by hand in a real panel:
 horizontal and vertical, light and dark, and with a provider signed out.
 
 If the change affects anything visible (the panel, its tooltip, the popup, or
-the settings page), attach a before and an after screenshot of the same view
-to the pull request, so the two can be compared directly.
+the settings page), attach a before and an after screenshot of the same view to
+the pull request, so the two can be compared directly.
 
 ## What CI checks
 
@@ -51,26 +51,33 @@ None of these post comments or write to the repository.
 
 ## Scope
 
-The collector reads sign-ins that the vendor CLIs already store. It does not
-scrape dashboards, read browser cookies, or ask for credentials of its own, and
-credentials never cross into QML — only normalized numbers do. Changes that
-would break those properties will not be merged.
+The collector reads sign-ins that the vendor CLIs already store, API keys and
+pasted browser sessions the user puts in `providers.json`, and — only when the
+user opts in — session cookies from local browser profiles. It talks only to
+the provider itself, over HTTPS (plain HTTP only for a self-hosted endpoint on
+the user's own machine or network), and credentials never cross into QML —
+only normalized numbers do. Changes that would break those properties will
+not be merged.
 
 An unknown value must stay `—`. Never substitute zero for "we could not read
 it": the whole point of the widget is to be trustworthy at a glance.
 
 ## Adding a provider
 
-1. Add a module `package/contents/tools/providers/<id>.py` exporting `SPEC`
-   and `fetch(ctx)` against `providers/_sdk.py`.
-2. Build windows with `window(...)` and prepaid balances with `balance(...)`
-   (never invent a number when a limit is absent).
-3. Add a symbolic 24px SVG to `package/contents/icons/` (or use
-   `codex-generic-symbolic.svg`) and record its attribution in `SPEC["icon"]`.
-4. Add `tests/providers/test_<id>.py` using `testkit.ProviderTestCase` with
-   recorded fixtures in `tests/fixtures/providers/<id>/`, never a live request.
-5. Run `python3 tools/gen-provider-docs.py` to refresh `docs/provider-support.md`,
-   `THIRD_PARTY_NOTICES.md`, and `TRADEMARKS.md`.
+Every provider is a self-contained module in
+`package/contents/tools/providers/`; `AGENTS.md` has the full checklist.
+
+1. Add `<id>.py` with a `SPEC` and `fetch(ctx)`, written against `_sdk.py`;
+   `openrouter.py` shows the shape. Build windows with `window(...)` and
+   prepaid amounts with `balance(...)`, and return `None` when nothing is set
+   up.
+2. Add a symbolic 24px SVG to `package/contents/icons/` and describe its
+   origin, licence, mark, and owner in `SPEC["icon"]`.
+3. Run `python3 tools/gen-provider-docs.py`. It writes the provider's rows in
+   `docs/provider-support.md`, `THIRD_PARTY_NOTICES.md`, and `TRADEMARKS.md`
+   from its `SPEC`; don't edit those blocks by hand.
+4. Cover the module in `tests/providers/test_<id>.py` with fixtures in
+   `tests/fixtures/providers/<id>/`, not a live request.
 
 ## Sign your work
 

@@ -10,19 +10,23 @@ these projects are.
 | Feature | AI Limits | psi | EF | CB |
 | --- | --- | --- | --- | --- |
 | Works with nothing else installed | **yes** | no | no | yes |
-| Providers without an extra binary | **5** | 0 | 0 | 1 |
-| Providers with CodexBar installed | ~69 | ~69 | 58 | — |
+| Providers without an extra binary | **118** | 0 | 0 | 1 |
+| Providers with CodexBar installed | **118+** | ~69 | 58 | — |
 | Refresh interval | yes | yes | yes | yes |
 | Choose which providers to show | **yes** | yes | yes | — |
+| Catalogue of supported providers with setup | **yes** | — | — | — |
 | CodexBar CLI path override | **yes** | yes | yes | — |
 | Hide unavailable providers | yes | — | — | — |
 | Per-model / per-feature caps | yes | — | yes | — |
 | Stale values labelled with age | **yes** | — | — | — |
-| Cost / spend | no | yes | yes | — |
-| Burn rate / pace | no | — | yes | — |
-| Usage history chart | no | — | yes | — |
-| Provider status incidents | no | yes | — | — |
-| Panel display modes | no | yes | — | — |
+| Credit balances and month-to-date spend | yes | yes | yes | — |
+| Burn rate / pace | **yes** | — | yes | — |
+| Projected exhaustion before reset | **yes** | — | — | — |
+| Usage history chart (burndown) | **yes** | — | yes | — |
+| Provider status incidents | yes | yes | — | — |
+| Threshold / exhausted / restored notifications | **yes** | — | — | — |
+| Panel display modes | yes | yes | — | — |
+| Opt-in browser cookie import | **yes** | — | — | — |
 | Radial gauges | no | — | yes | — |
 | Proxy support | no | — | yes | — |
 | Automated tests | **yes** | — | — | — |
@@ -37,19 +41,28 @@ these projects are.
   exist only through CodexBar can be switched off too.
 - **CodexBar CLI path.** For installs that are not on `PATH`.
 
-## Still missing, in the order worth doing
+## Closed in 1.6.0
 
-1. **Cost and spend.** Both wrappers show it. CodexBar exposes it through a
-   second call, `codexbar cost`, with a `daily` series per provider. Only
-   available when CodexBar is installed, so it cannot reach the native
-   providers without separate work per vendor. Mistral's allowances are
-   already read for the windows, but no daily series is kept.
-2. **Burn rate / pace.** Computable from data already collected — the elapsed
-   fraction of a window against the used fraction — for any window whose length
-   is known. No new data source needed. The most useful of the three.
-3. **Usage history.** Needs persistence the widget does not currently have, and
-   a decision about where to keep it and for how long. Largest of the three.
+- **Providers.** Every CodexBar provider (118 total, all unified under
+  `providers/`) has a native module; see `provider-support.md`.
+- **Pace.** Each usage bar marks where an even pace would be.
+- **History.** The collector keeps eight days of remaining shares; a row
+  opens into a burndown against the even-use guide, and warns when a window
+  will run out before it resets.
+- **Status incidents.** Statuspage.io and Google Workspace, as CodexBar polls
+  them.
+- **Panel modes.** Every provider, only the tightest, or level bars.
+- **Notifications.** Threshold, exhausted, and available again.
+- **Spend.** Balances and money allowances render as amounts; spend without an
+  allowance is a row's detail.
 
-Deliberately not planned: radial gauges and panel display modes are styling
-rather than capability, and proxy support belongs in the collector's HTTP layer
-only if someone asks for it.
+## Still missing
+
+1. **Daily cost series.** CodexBar's spend charts and local Codex/Claude cost
+   scans (token logs priced per model). The modules report the current spend;
+   the series and pricing table are the remaining work.
+2. **Multiple accounts per provider.** CodexBar's token accounts.
+
+Deliberately not planned: radial gauges are styling rather than capability,
+and proxy support belongs in the collector's HTTP layer only if someone asks
+for it.

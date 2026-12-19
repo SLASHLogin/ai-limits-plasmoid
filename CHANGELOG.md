@@ -2,6 +2,11 @@
 
 ## 1.6.0
 
+- Docs: split `README.md` into how-to guides + [`docs/reference.md`](docs/reference.md),
+  refresh [`docs/feature-parity.md`](docs/feature-parity.md),
+  [`docs/alternatives.md`](docs/alternatives.md), and [`CONTRIBUTING.md`](CONTRIBUTING.md)
+  for the unified 118-provider architecture, and update dark & light gallery
+  screenshots.
 - New: 29 media, audio, 3D, search, evaluation, and specialized AI app provider
   modules (`abacus`, `aiand`, `aixy`, `cosmic`, `deepgram`, `elevenlabs`,
   `exa`, `fal`, `flora`, `futureagi`, `higgsfield`, `langdock`, `linkup`,
