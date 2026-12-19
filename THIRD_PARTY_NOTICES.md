@@ -1,23 +1,21 @@
 # Third-party notices
 
 The widget itself is GPL-3.0-or-later. The bundled provider icons come from the
-sources below.
-
-| File | Source | License |
-| --- | --- | --- |
-| `codex-symbolic.svg` | OpenAI Blossom, from OpenAI's brand asset archive | OpenAI brand guidelines (not an open-source license) |
-| `codex-generic-symbolic.svg` | Original to this project | GPL-3.0-or-later |
-| `claude-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` | MIT |
-| `copilot-symbolic.svg` | [Primer Octicons](https://github.com/primer/octicons), `mark-github-24` | MIT |
-| `mistral-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` | MIT |
-
-Icons of the providers read through provider modules:
+sources below (generated from each provider module's `SPEC`):
 
 <!-- BEGIN provider-modules -->
 | File | Source | License |
 | --- | --- | --- |
 | `antigravity-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` (`antigravity.svg`) | MIT |
+| `codex-symbolic.svg` | OpenAI Blossom, from OpenAI's brand asset archive | OpenAI brand guidelines (not an open-source license) |
+| `claude-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` | MIT |
+| `copilot-symbolic.svg` | [Primer Octicons](https://github.com/primer/octicons), `mark-github-24` | MIT |
+| `mistral-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` | MIT |
 <!-- END provider-modules -->
+
+| Fallback icon | Source | License |
+| --- | --- | --- |
+| `codex-generic-symbolic.svg` | Original to this project | GPL-3.0-or-later |
 
 The MIT terms are compatible with GPL-3.0-or-later, so those files are
 redistributed as part of this GPL work with their copyright notices intact.

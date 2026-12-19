@@ -2,10 +2,12 @@
 
 ## 1.6.0
 
-- Changed: Antigravity is now implemented as a provider module
-  (`providers/antigravity.py`) using the generic SDK, leaving no empty row on
-  machines without Antigravity, and QML checks `independentPools` metadata
-  instead of hardcoding the provider id.
+- Changed: migrated all five providers (Codex/ChatGPT, Claude Code, GitHub
+  Copilot, Mistral Vibe, and Antigravity) into self-contained modules under
+  `contents/tools/providers/` and removed the legacy built-in collector
+  scaffolding and duplicate HTTP transport from `limit-widget-helper`.
+  Antigravity leaves no empty row on machines without it, and QML checks
+  `independentPools` metadata instead of hardcoding the provider id.
 - New: generic provider module abstraction under `contents/tools/providers/`,
   one file per provider sharing a stdlib toolkit (`_sdk.py`) for credentials,
   requests, loopback RPC, file locks, subprocesses, and normalized records.
