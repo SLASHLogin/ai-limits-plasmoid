@@ -191,11 +191,12 @@ Right-click the widget → **Configure AI Limits…**.
 | Show unavailable providers | on/off | on | Off hides rows that are neither `ok` nor `stale`. |
 | Hide providers with no usage yet in the panel | on/off | off | Panel only: hides providers with no sign-in, no allowance, or an untouched (100%) allowance. Error rows stay. |
 | Show the closest reset when a rolling window is exhausted | on/off | on | The panel shows the time until reset in place of an exhausted rolling window. Monthly allowances, such as Mistral's and Copilot's, are excluded: their rows already carry their reset time. |
+| Keep showing the remaining percentage in the panel | on/off | off | With the option above on, keeps an exhausted window's `0%` in the panel and tooltip instead of the time until reset. The reset stays in the popup's `R` hint. |
 | Panel shows | Every provider's values / Only the provider closest to running out / Icons with level bars / Icons with segment meters | Every provider's values | See [panel modes](../README.md#panel-modes). |
 | Mark the even-use pace on each usage bar | on/off | on | The [pace notch](../README.md#the-pace-notch). |
 | Notify below | Off, 5–50% | 10% | Notify when a window falls to this share. |
 | Notify when a window runs out and when it is usable again | on/off | on | |
-| Popup reset text | Short duration (`30min`) / Long date (`14 Oct 12:25`) / Both | Long date | The popup's reset hint. The panel always uses the short duration. |
+| Popup reset text | Short duration (`30min`) / Long date (`14 Oct 12:25`) / Both | Long date | The popup's reset hint. The panel uses the short duration unless the option above keeps it on the percentage. |
 | Show | one checkbox per provider, with up/down buttons | all shown | Hide providers and set their order in the panel, popup, and tooltip. A new provider appears at the end. |
 | CodexBar CLI | a path | empty | Path to the CodexBar CLI. Not yet passed to the collector: set `path` under `codexbar` in `providers.json`, or `LIMIT_WIDGET_CODEXBAR`, instead. |
 

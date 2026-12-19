@@ -15,6 +15,7 @@ KCM.SimpleKCM {
     property alias cfg_showUnsupported: showUnsupported.checked
     property alias cfg_hideEmptyProviders: hideEmptyProviders.checked
     property alias cfg_showExhaustedReset: showExhaustedReset.checked
+    property alias cfg_exhaustedShowsPercent: exhaustedShowsPercent.checked
     property alias cfg_showPace: showPace.checked
     // Strings, not aliases: ComboBox.currentValue is read-only, so the
     // saved value is applied to each box on creation and on Defaults/Reset.
@@ -145,6 +146,12 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: i18n("Display:")
             text: i18n("Show the closest reset when a rolling window is exhausted")
             checked: true
+        }
+
+        QQC2.CheckBox {
+            id: exhaustedShowsPercent
+            text: i18n("Keep showing the remaining percentage in the panel")
+            enabled: showExhaustedReset.checked
         }
 
         QQC2.CheckBox {

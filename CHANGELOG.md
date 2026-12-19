@@ -2,6 +2,9 @@
 
 ## 1.7.0
 
+- New: a setting, "Keep showing the remaining percentage in the panel", keeps
+  an exhausted window's `0%` in the panel and tooltip instead of the time
+  until its reset. The reset stays in the popup's R hint. Off by default.
 - New: a fourth panel display mode, "Icons with segment meters" (`segments`),
   draws each provider's percentages as monochrome, LCD-style segment columns
   (one column per percentage the text would show, so Claude and ChatGPT get

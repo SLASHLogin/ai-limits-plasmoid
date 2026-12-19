@@ -30,6 +30,7 @@ PlasmoidItem {
     readonly property bool showUnsupported: Plasmoid.configuration.showUnsupported !== false
     readonly property bool hideEmptyProviders: Plasmoid.configuration.hideEmptyProviders === true
     readonly property bool showExhaustedReset: Plasmoid.configuration.showExhaustedReset !== false
+    readonly property bool exhaustedShowsPercent: Plasmoid.configuration.exhaustedShowsPercent === true
     readonly property bool showPace: Plasmoid.configuration.showPace !== false
     // What the panel draws: every provider's values ("all"), only the
     // provider closest to running out ("tightest"), each provider's icon
@@ -225,7 +226,8 @@ PlasmoidItem {
     }
     readonly property string compactSummary: orderedProviders.map(function (provider) {
         // As in the panel: an exhausted window makes the percentages
-        // unusable, so the tooltip shows the time until the reset alone.
+        // unusable, so the tooltip shows the time until the reset alone —
+        // unless exhaustedShowsPercent keeps the percentages (panelReset).
         var reset = root.panelReset(provider);
         var body;
         if (reset) {
@@ -459,8 +461,8 @@ PlasmoidItem {
 
     // The value the panel draws for one provider: the compact share, or —
     // when a rolling window is exhausted and the allowance cannot be used
-    // at all — the time until the closest reset alone. The percentages then
-    // carry no information.
+    // at all — the time until the closest reset alone, unless
+    // exhaustedShowsPercent keeps the percentages (see panelReset).
     function panelValue(provider) {
         var reset = root.panelReset(provider);
         return reset ? reset : root.compactValue(provider);
@@ -477,8 +479,12 @@ PlasmoidItem {
     // the biggest unit that expresses it: "30min", "3d". An exhausted window
     // blocks the provider outright — with Claude and ChatGPT, either period
     // at 0% stops all usage — so naming the window adds nothing, and the
-    // panel has no room for a word besides.
+    // panel has no room for a word besides. With exhaustedShowsPercent the
+    // panel keeps the percentages instead, and the reset stays in the popup.
     function panelReset(provider) {
+        if (root.exhaustedShowsPercent) {
+            return "";
+        }
         var found = root.closestExhaustedReset(provider);
         if (!found) {
             return "";
@@ -559,7 +565,8 @@ PlasmoidItem {
 
     // The popup's hint for an exhausted rolling window, e.g. "R 5H 14:30".
     // Whether it carries the short duration, the absolute date, or both is
-    // the resetTextFormat setting; the taskbar always shows the duration.
+    // the resetTextFormat setting; the taskbar shows the duration alone,
+    // unless exhaustedShowsPercent keeps it on the percentage.
     function exhaustedReset(provider) {
         var found = root.closestExhaustedReset(provider);
         if (!found) {
