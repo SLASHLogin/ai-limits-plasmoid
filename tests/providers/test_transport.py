@@ -10,7 +10,7 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import Request
 
-from testkit import _helper, sdk
+from testkit import sdk
 
 SECRET_HEADERS = {"Authorization": "Bearer secret", "Cookie": "session=secret", "X-Api-Key": "secret",
                   "User-Agent": "limit-widget", "Accept": "application/json"}
@@ -144,37 +144,6 @@ class SdkTransportTest(unittest.TestCase):
             response = sdk.loopback_transport("POST", "https://127.0.0.1:1/rpc", {}, b"{}", 1)
         self.assertEqual((response.status, response.error), (0, "network request failed"))
         self.assertEqual(len([h for h in handlers if isinstance(h, sdk.NoRedirect)]), 1)
-
-
-class HelperTransportTest(unittest.TestCase):
-    def setUp(self):
-        self.handler = _helper().GuardedRedirectHandler()
-
-    def test_cross_origin_redirect_drops_the_session(self):
-        moved = redirect(self.handler, "https://admin.mistral.ai/subscription", "https://auth.mistral.ai/login")
-        self.assertIsNone(moved.get_header("Cookie"))
-        self.assertEqual(moved.get_header("User-agent"), "limit-widget")
-
-    def test_malformed_redirect_is_refused_not_raised(self):
-        with refused(self):
-            redirect(self.handler, "https://chatgpt.com/a", "https://chatgpt.com:99999/")
-        moved = redirect(self.handler, "https://chatgpt.com/a", "https://chatgpt.com:443/b")
-        self.assertEqual(moved.get_header("Authorization"), "Bearer secret")
-
-    def test_malformed_url_is_a_failed_request(self):
-        helper = _helper()
-        # Each is refused before any connection is made: bad IPv6, a
-        # non-numeric or out-of-range port, a space in the path.
-        for url in ("https://[::1", "https://example.com:abc/", "https://127.0.0.1:99999/",
-                    "https://example.com/a b"):
-            self.assertEqual(helper.http_json(url, {})[2:], (0, "Network request failed"), url)
-            self.assertEqual(helper.http_text(url, {})[1:], (0, "Network request failed"), url)
-
-    def test_same_origin_keeps_and_http_is_refused(self):
-        moved = redirect(self.handler, "https://chatgpt.com/a", "https://chatgpt.com/b")
-        self.assertEqual(moved.get_header("Authorization"), "Bearer secret")
-        with refused(self):
-            redirect(self.handler, "https://chatgpt.com/a", "http://chatgpt.com/a")
 
 
 if __name__ == "__main__":

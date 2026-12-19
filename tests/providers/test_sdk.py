@@ -317,7 +317,7 @@ class LoaderTest(unittest.TestCase):
     def test_unconfigured_module_has_no_row(self):
         rows = self.run_helper({"demo": self.MODULE % "demo"})
         self.assertNotIn("demo", rows)
-        self.assertIn("codex", rows)
+        self.assertEqual(rows, {})
 
     def test_configured_module_reports(self):
         rows = self.run_helper({"demo": self.MODULE % "demo"}, {"providers": {"demo": {"apiKey": "k"}}})
@@ -332,10 +332,11 @@ class LoaderTest(unittest.TestCase):
 
     def test_configured_usage_url_must_be_a_web_address(self):
         rows = self.run_helper({"demo": self.MODULE % "demo"},
-                               {"providers": {"demo": {"apiKey": "k", "url": "file:///etc/passwd"},
-                                              "codex": {"url": "javascript:alert(1)"}}})
+                               {"providers": {"demo": {"apiKey": "k", "url": "file:///etc/passwd"}}})
         self.assertEqual(rows["demo"]["url"], "https://example.com")
-        self.assertTrue(rows["codex"]["url"].startswith("https://"))
+        rows = self.run_helper({"demo": self.MODULE % "demo"},
+                               {"providers": {"demo": {"apiKey": "k", "url": "javascript:alert(1)"}}})
+        self.assertEqual(rows["demo"]["url"], "https://example.com")
         rows = self.run_helper({"demo": self.MODULE % "demo"},
                                {"providers": {"demo": {"apiKey": "k", "url": "https://dash.example.org/usage"}}})
         self.assertEqual(rows["demo"]["url"], "https://dash.example.org/usage")
@@ -347,13 +348,12 @@ class LoaderTest(unittest.TestCase):
     def test_crashing_and_broken_modules_are_contained(self):
         crashing = self.MODULE.replace("return ok(", "raise RuntimeError('boom'); return ok(") % "crash"
         rows = self.run_helper(
-            {"crash": crashing, "broken": "this is not python", "native": self.MODULE % "codex"},
-            {"providers": {"crash": {"apiKey": "k"}}},
+            {"crash": crashing, "broken": "this is not python", "okmod": self.MODULE % "okmod"},
+            {"providers": {"crash": {"apiKey": "k"}, "okmod": {"apiKey": "k"}}},
         )
         self.assertEqual(rows["crash"]["state"], "error")
         self.assertNotIn("broken", rows)
-        # A module may not take over a native collector's id.
-        self.assertEqual(rows["codex"]["name"], "ChatGPT")
+        self.assertEqual(rows["okmod"]["state"], "ok")
 
     def test_disable_auto_skips_module_fetches(self):
         rows = self.run_helper({"demo": self.MODULE % "demo"}, {"providers": {"demo": {"apiKey": "k"}}},
@@ -430,8 +430,10 @@ class LoaderTest(unittest.TestCase):
         completed = subprocess.run([sys.executable, str(HELPER), "--list-providers", "--json"], capture_output=True,
                                    text=True, timeout=60, check=True)
         catalog = {item["id"]: item for item in json.loads(completed.stdout)["providers"]}
-        self.assertTrue(catalog["claude"]["builtin"])
-        self.assertEqual(set(catalog["codex"]), {"id", "name", "symbol", "url", "auth", "setup", "values", "builtin"})
+        self.assertEqual(set(catalog), {"codex", "claude", "copilot", "mistral", "antigravity"})
+        self.assertTrue(catalog["claude"]["alwaysShow"])
+        self.assertFalse(catalog["antigravity"]["alwaysShow"])
+        self.assertEqual(set(catalog["codex"]), {"id", "name", "symbol", "url", "auth", "setup", "values", "alwaysShow"})
 
 
 if __name__ == "__main__":

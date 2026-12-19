@@ -22,17 +22,13 @@ INHERITED = ("PATH", "PYTHONPATH", "LANG", "LC_ALL", "LC_CTYPE", "TZ")
 
 def isolated_env(root):
     """An environment for one collector run that can reach no real account or
-    module provider, and writes only under root.
+    host CLI, and writes only under root.
 
-    root becomes HOME, with the XDG directories beneath it. The module
-    directory holds the SDK alone, so no provider module loads: these tests
-    cover the native collectors, and tests/providers/ covers the modules.
+    root becomes HOME, with the XDG directories beneath it. Provider modules
+    load from the repo's providers/ directory against that empty HOME, so core
+    alwaysShow modules keep their rows while optional modules return None.
     """
     root = Path(root)
-    modules = root / "modules"
-    modules.mkdir(exist_ok=True)
-    for support in PROVIDER_MODULES.glob("_*.py"):  # __init__, _sdk, _cookies
-        (modules / support.name).symlink_to(support)
     env = {key: os.environ[key] for key in INHERITED if key in os.environ}
     env.update({
         "HOME": str(root),
@@ -40,7 +36,7 @@ def isolated_env(root):
         "XDG_DATA_HOME": str(root / "data"),
         "XDG_STATE_HOME": str(root / "state"),
         "XDG_CACHE_HOME": str(root / "cache"),
-        "LIMIT_WIDGET_PROVIDERS_DIR": str(modules),
+        "LIMIT_WIDGET_PROVIDERS_DIR": str(PROVIDER_MODULES),
         "LIMIT_WIDGET_CODEXBAR": str(root / "no-codexbar"),
     })
     return env
