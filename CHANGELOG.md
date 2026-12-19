@@ -2,6 +2,11 @@
 
 ## 1.6.0
 
+- New: usage history & burndown charts. The collector records remaining-share
+  history (8 days, mode `0600` under `$XDG_STATE_HOME/limit-widget/history.json`),
+  projects `Out ~HH:MM` when spending outpaces the reset, and clicking a popup
+  row opens per-window burndown charts against an even-use guide with a
+  dedicated scrollbar gutter.
 - New: desktop notifications via KNotification when a window falls to the
   configured threshold (10% by default, or Off), runs out, or becomes usable
   again, with the reset time. Hidden providers stay quiet, startup records a
