@@ -43,14 +43,15 @@ kpackagetool6 --type Plasma/Applet --upgrade package    # install/update the wid
 plasmawindowed dev.slashlogin.ailimits                  # run standalone for testing
 ```
 
-After changing QML files, the installed widget needs a reload to pick them up.
-plasmashell caches compiled QML aggressively — use `plasmashell --replace`
-(not a systemd restart) to bust the cache:
+After changing widget files (`package/`), **always upgrade and reload the
+installed widget locally** so the user sees the latest version right away
+without having to ask. `plasmashell` caches compiled QML aggressively — clear
+the cache and use `plasmashell --replace` (not a systemd restart):
 
 ```sh
-cp package/contents/ui/*.qml ~/.local/share/plasma/plasmoids/dev.slashlogin.ailimits/contents/ui/
+kpackagetool6 --type Plasma/Applet --upgrade package
 rm -rf ~/.cache/plasmashell/qmlcache
-nohup plasmashell --replace > /tmp/plasmashell-replace.log 2>&1 &
+setsid -f plasmashell --replace > /tmp/plasmashell-replace.log 2>&1 < /dev/null
 ```
 
 ## Commit conventions
@@ -205,10 +206,11 @@ When the user asks to release:
   them without asking for confirmation.
 - The user frequently says **"Continue"** when an agent pauses — just keep
   going.
-- The user **reviews visually** — they install and look at the widget after
-  changes. Expect follow-up adjustments ("the margins are off", "too close",
-  "make them the same size").
-- When the user says **"reload my installed widget"**, sync changed files to
-  the installed plasmoid and restart plasmashell with `--replace`.
+- The user **reviews visually** and always wants the latest version running
+  locally — after landing or finishing widget changes, automatically upgrade
+  the installed plasmoid (`kpackagetool6 --type Plasma/Applet --upgrade package`),
+  clear `~/.cache/plasmashell/qmlcache`, and restart plasmashell with
+  `--replace` (do not wait to be asked). Expect follow-up adjustments ("the
+  margins are off", "too close", "make them the same size").
 - The user expects **minimal, focused changes** — do not refactor unrelated
   code.
