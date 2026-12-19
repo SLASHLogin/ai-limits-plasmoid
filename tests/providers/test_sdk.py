@@ -306,6 +306,7 @@ class LoaderTest(unittest.TestCase):
                 "XDG_CACHE_HOME": str(base / "cache"),
                 "LIMIT_WIDGET_PROVIDERS_DIR": str(directory),
                 "LIMIT_WIDGET_CODEXBAR": str(base / "no-codexbar"),
+                "LIMIT_WIDGET_NO_STATUS": "1",
             })
             env.update(extra_env or {})
             return subprocess.run([sys.executable, str(HELPER), *args], env=env, capture_output=True,
