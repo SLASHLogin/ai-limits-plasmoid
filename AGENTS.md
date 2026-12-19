@@ -16,6 +16,9 @@ package/contents/
 ├── tools/providers/              # One module per provider (SPEC + fetch)
 │   ├── _sdk.py                   # Context, records, HTTP/loopback/CLI/lock/cookie access
 │   ├── _cookies.py               # Opt-in Firefox & Chromium browser cookie import
+│   ├── _web.py                   # Shared web-session/cURL cookie & failure helpers
+│   ├── _aliyun.py                # Shared Alibaba Cloud console gateway & token-plan helpers
+│   ├── _opencode.py              # Read-only API key reuse from OpenCode's credential store
 │   └── <id>.py                   # codex, claude, copilot, mistral, antigravity, ...
 ├── ui/main.qml                   # PlasmoidItem — panel + popup
 ├── ui/ProviderRow.qml            # One provider row (popup)

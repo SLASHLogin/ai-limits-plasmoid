@@ -2,6 +2,9 @@
 
 ## 1.6.0
 
+- New: shared provider helper modules (`_web.py` for web-session/cURL cookie
+  parsing, `_aliyun.py` for Alibaba Cloud console gateways, and `_opencode.py`
+  for read-only reuse of API keys stored by OpenCode).
 - New: opt-in browser cookie import for web-session providers, supporting
   Firefox and Chromium-family browsers (Chrome, Chromium, Brave, Edge,
   Vivaldi, Opera) via KWallet or Secret Service (`browserCookies.enabled: true`
