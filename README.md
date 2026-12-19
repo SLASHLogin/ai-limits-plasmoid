@@ -98,7 +98,11 @@ The helper tries these automatically after installation:
 - **GitHub Copilot:** run `gh auth login`. The helper calls
   `gh api copilot_internal/user`, reusing GitHub CLI's keychain-backed login.
   This is the endpoint current Copilot clients use, but GitHub does not
-  document it as a public third-party API, so it may change.
+  document it as a public third-party API, so it may change. `gh` answers for
+  its active account; if you are logged in to several, pin the one with Copilot
+  in `~/.config/limit-widget/providers.json` with
+  `{"providers": {"copilot": {"user": "octocat"}}}` so `gh auth switch` does
+  not move the row.
 - **Claude Code:** sign in with the Claude Code CLI. The OAuth login in
   `~/.claude/.credentials.json` (or `$CLAUDE_CONFIG_DIR`) is read through the
   same usage endpoint Claude Code's own `/usage` command uses. Nothing needs to
