@@ -2,6 +2,9 @@
 
 ## 1.7.0
 
+- Fixed: when no provider qualifies for the panel (for example with every
+  provider hidden or untouched), the widget now shows its icon in a square
+  clickable button instead of shrinking to an empty 8 px strip.
 - Fixed: "Show unavailable providers" now applies to the panel too. Providers
   with a failed read stay visible in both the panel and the popup, where their
   error is explained.
