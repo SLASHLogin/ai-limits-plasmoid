@@ -159,7 +159,8 @@ KCM.SimpleKCM {
             model: [
                 { value: "all", text: i18n("Every provider's values") },
                 { value: "tightest", text: i18n("Only the provider closest to running out") },
-                { value: "bars", text: i18n("Icons with level bars") }
+                { value: "bars", text: i18n("Icons with level bars") },
+                { value: "segments", text: i18n("Icons with segment meters") }
             ]
             textRole: "text"
             valueRole: "value"
