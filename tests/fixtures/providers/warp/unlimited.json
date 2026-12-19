@@ -1,0 +1,4 @@
+{"data": {"user": {"__typename": "UserOutput", "user": {
+  "requestLimitInfo": {"isUnlimited": "YES", "requestLimit": 0, "requestsUsedSinceLastRefresh": 0},
+  "bonusGrants": [], "workspaces": []
+}}}}

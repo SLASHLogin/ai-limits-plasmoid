@@ -1,0 +1,9 @@
+{
+  "usage": {
+    "startDate": 1793491200000,
+    "endDate": 1796083200000,
+    "standard": { "userTokens": 100, "orgTotalTokensUsed": 250, "totalAllowance": 1000, "usedRatio": 0.10 },
+    "premium": { "userTokens": 30, "orgTotalTokensUsed": 40, "totalAllowance": 100, "usedRatio": 0 }
+  },
+  "userId": "user-1"
+}

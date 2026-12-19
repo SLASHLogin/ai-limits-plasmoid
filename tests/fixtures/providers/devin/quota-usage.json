@@ -1,0 +1,11 @@
+{
+  "is_quota_plan": true,
+  "has_quota_allocation": true,
+  "plan_name": "core_plus",
+  "daily_percentage": 0.12,
+  "weekly_percentage": 42,
+  "daily_reset_at": "2026-12-02T00:00:00-08:00",
+  "weekly_reset_at": "2026-12-06T00:00:00-08:00",
+  "hide_daily_quota": false,
+  "overage_balance_cents": 1250
+}
