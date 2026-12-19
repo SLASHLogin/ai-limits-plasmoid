@@ -1,0 +1,5 @@
+{
+  "memory": 40000000000,
+  "loaded": {"fixture-small:3b": 2500000000, "fixture-large:14b": 7500000000},
+  "stored": {"fixture-small:3b": 2500000000, "fixture-large:14b": 7500000000, "fixture-embed": 300000000}
+}

@@ -1,0 +1,13 @@
+{
+  "user": { "id": 4242, "github_login": "example-login", "name": "Example User" },
+  "feature_flags": [],
+  "plan": {
+    "plan_v3": "zed_pro_trial",
+    "subscription_period": {
+      "started_at": "2026-11-13T00:00:00.000Z",
+      "ended_at": "2026-12-13T00:00:00.000Z"
+    },
+    "usage": { "edit_predictions": { "used": 10, "limit": { "limited": 20 } } },
+    "has_overdue_invoices": true
+  }
+}

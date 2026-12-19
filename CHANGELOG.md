@@ -2,6 +2,11 @@
 
 ## 1.6.0
 
+- New: 24 IDE, CLI, coding agent, and local provider modules (`amp`, `augment`,
+  `clinepass`, `codebuff`, `coderabbit`, `commandcode`, `cursor`, `devin`,
+  `devpass`, `factory`, `gitkraken`, `helmcode`, `ibmbob`, `jetbrains`, `kilo`,
+  `kiro`, `llmman`, `muse`, `opencode`, `opencodego`, `warp`, `wayfinder`,
+  `windsurf`, `zed`) with symbolic icons, offline tests, and generated docs.
 - New: usage history & burndown charts. The collector records remaining-share
   history (8 days, mode `0600` under `$XDG_STATE_HOME/limit-widget/history.json`),
   projects `Out ~HH:MM` when spending outpaces the reset, and clicking a popup

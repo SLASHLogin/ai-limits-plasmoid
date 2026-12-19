@@ -1,0 +1,5 @@
+Signed in as someone@example.invalid
+Amp Megawatt Tier: agent usage $18.57 of $20 remaining (93%), orb usage 732.8h of 750h a1.small orb hours remaining (98%) - period 2026-11-13 to 2026-12-13, resets upon renewal in 12 days
+Amp Free: 61% remaining today (resets daily) - https://ampcode.com/settings#amp-free
+Individual credits: $20 remaining (replenishes automatically) - https://ampcode.com/settings
+Workspace example: $5.33 remaining (set up automatic top-up to avoid running out)

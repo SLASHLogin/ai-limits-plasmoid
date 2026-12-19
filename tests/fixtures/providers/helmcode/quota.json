@@ -1,0 +1,9 @@
+{
+  "periodStart": "2026-11-01",
+  "models": [
+    {"model": "helm-monthly", "cap": 2000000000, "tokensUsed": 500000000, "remaining": 1500000000, "periodEnd": "2026-12-01T00:00:00Z"},
+    {"model": "helm-rolling", "cap": 3000000000, "tokensUsed": 300000000, "remaining": 2700000000, "periodEnd": "2026-12-01T16:00:00Z", "windowHours": 4},
+    {"model": "helm-monthly-b", "cap": 1000000000, "tokensUsed": 0, "remaining": 1000000000},
+    {"model": "helm-unlimited", "cap": 0, "tokensUsed": 12345}
+  ]
+}

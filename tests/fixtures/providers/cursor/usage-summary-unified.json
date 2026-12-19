@@ -1,0 +1,10 @@
+{
+  "billingCycleStart": "2026-11-25T00:00:00.000Z",
+  "billingCycleEnd": "2026-12-25T00:00:00.000Z",
+  "membershipType": "unified_ultra",
+  "limitType": "user",
+  "individualUsage": {
+    "plan": {"enabled": true, "used": 0, "limit": 0, "totalPercentUsed": 0},
+    "onDemand": {"enabled": true, "used": 0, "limit": null}
+  }
+}

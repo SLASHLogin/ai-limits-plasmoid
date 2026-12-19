@@ -24,11 +24,24 @@ because this project does not hold them.
 <!-- BEGIN provider-modules -->
 | File | Mark | Owner |
 | --- | --- | --- |
+| `package/contents/icons/amp-symbolic.svg` | Amp logo | Amp Inc. |
 | `package/contents/icons/antigravity-symbolic.svg` | Antigravity mark | Google LLC |
 | `package/contents/icons/codex-symbolic.svg` | OpenAI Blossom | OpenAI |
 | `package/contents/icons/claude-symbolic.svg` | Claude mark | Anthropic |
+| `package/contents/icons/clinepass-symbolic.svg` | Cline logo | Cline Bot Inc. |
+| `package/contents/icons/commandcode-symbolic.svg` | Command Code logo | Command Code |
+| `package/contents/icons/devin-symbolic.svg` | Devin logo | Cognition AI, Inc. |
+| `package/contents/icons/devpass-symbolic.svg` | LLM Gateway logo | LLM Gateway |
 | `package/contents/icons/copilot-symbolic.svg` | GitHub mark | GitHub, Inc. |
+| `package/contents/icons/cursor-symbolic.svg` | Cursor logo | Anysphere, Inc. |
+| `package/contents/icons/ibmbob-symbolic.svg` | IBM logo | International Business Machines Corporation |
+| `package/contents/icons/kilo-symbolic.svg` | Kilo Code logo | Kilo Code, Inc. |
+| `package/contents/icons/kiro-symbolic.svg` | Kiro logo | Amazon.com, Inc. |
 | `package/contents/icons/mistral-symbolic.svg` | Mistral mark | Mistral AI |
+| `package/contents/icons/muse-symbolic.svg` | Muse logo | Meta Platforms, Inc. |
+| `package/contents/icons/opencode-symbolic.svg` | OpenCode logo | Anomaly Innovations, Inc. |
+| `package/contents/icons/opencodego-symbolic.svg` | OpenCode logo | Anomaly Innovations, Inc. |
+| `package/contents/icons/windsurf-symbolic.svg` | Windsurf logo | Cognition AI, Inc. |
 <!-- END provider-modules -->
 
 `codex-generic-symbolic.svg` depicts no one's mark. It is a neutral terminal

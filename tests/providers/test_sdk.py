@@ -554,9 +554,10 @@ class LoaderTest(unittest.TestCase):
         completed = subprocess.run([sys.executable, str(HELPER), "--list-providers", "--json"], capture_output=True,
                                    text=True, timeout=60, check=True)
         catalog = {item["id"]: item for item in json.loads(completed.stdout)["providers"]}
-        self.assertEqual(set(catalog), {"codex", "claude", "copilot", "mistral", "antigravity"})
+        self.assertTrue({"codex", "claude", "copilot", "mistral", "antigravity"}.issubset(catalog))
         self.assertTrue(catalog["claude"]["alwaysShow"])
         self.assertFalse(catalog["antigravity"]["alwaysShow"])
+        self.assertFalse(catalog["cursor"]["alwaysShow"])
         self.assertEqual(set(catalog["codex"]), {"id", "name", "symbol", "url", "auth", "setup", "values", "alwaysShow"})
 
 
