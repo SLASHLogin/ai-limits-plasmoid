@@ -1,0 +1,43 @@
+{
+  "code": "200",
+  "data": {
+    "DataV2": {
+      "data": {
+        "data": {
+          "codingPlanInstanceInfos": [
+            {
+              "planName": "Coding Plan Lite",
+              "status": "EXPIRED",
+              "endTime": "2026-10-02 12:00",
+              "codingPlanQuotaInfo": {
+                "per5HourUsedQuota": 7,
+                "per5HourTotalQuota": 100,
+                "per5HourQuotaNextRefreshTime": 1796133600000
+              }
+            },
+            {
+              "planName": "Coding Plan Pro",
+              "status": "VALID",
+              "endTime": "2027-06-19 12:00",
+              "codingPlanQuotaInfo": {
+                "per5HourUsedQuota": 52,
+                "per5HourTotalQuota": 1000,
+                "per5HourQuotaNextRefreshTime": 1796133600000,
+                "perWeekUsedQuota": 800,
+                "perWeekTotalQuota": 5000,
+                "perWeekQuotaNextRefreshTime": 1796385600000,
+                "perBillMonthUsedQuota": 1200,
+                "perBillMonthTotalQuota": 20000,
+                "perBillMonthQuotaNextRefreshTime": 1798718400000
+              }
+            }
+          ]
+        },
+        "success": true
+      },
+      "success": true,
+      "httpStatus": 200
+    }
+  },
+  "successResponse": true
+}

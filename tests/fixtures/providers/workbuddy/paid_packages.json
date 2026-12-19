@@ -1,0 +1,5 @@
+{"code": 0, "msg": "OK", "data": {"TotalCount": 2, "Accounts": [
+  {"CapacityUnit": "credits", "CycleEndTime": "2026-12-24 12:44:13"},
+  {"CapacityUnit": "credits", "CycleEndTime": "2026-11-20 23:59:59"},
+  {"CapacityUnit": "requests", "CycleEndTime": "2026-12-05 23:59:59"}
+]}}

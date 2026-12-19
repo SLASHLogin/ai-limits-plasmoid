@@ -2,6 +2,11 @@
 
 ## 1.6.0
 
+- New: 17 regional AI cloud and coding plan provider modules (`alibaba`,
+  `alibabatokenplan`, `doubao`, `kimi`, `longcat`, `manus`, `mimo`, `minimax`,
+  `moonshot`, `qoder`, `qwencloud`, `sakana`, `siliconflow`, `stepfun`,
+  `traecn`, `workbuddy`, `zai`) with symbolic icons, offline tests, and
+  generated docs.
 - New: 21 router, gateway, proxy, and inference aggregator provider modules
   (`abliteration`, `aerostack`, `atlascloud`, `bifrost`, `chatbox`, `chutes`,
   `clawrouter`, `deepinfra`, `hyper`, `litellm`, `llmproxy`, `openrouter`,

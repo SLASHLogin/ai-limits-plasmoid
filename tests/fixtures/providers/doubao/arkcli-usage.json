@@ -1,0 +1,24 @@
+{
+  "viewer": {"auth_method": "sso", "profile": "coding-plan_cn-beijing_personal"},
+  "items": [
+    {
+      "product": "agent-plan",
+      "subscribed": true,
+      "periods": [
+        {"label": "5h", "total": 2000, "percent": 0},
+        {"label": "weekly", "used": 2009.33, "total": 7000, "percent": 28.7, "reset_at": "2026-12-07T00:00:00+08:00"}
+      ]
+    },
+    {
+      "product": "coding-plan",
+      "subscribed": true,
+      "periods": [
+        {"label": "session", "percent": 7.48, "reset_at": "2026-12-01T23:12:07+08:00"},
+        {"label": "weekly", "percent": 2.71, "reset_at": "2026-12-07T00:00:00+08:00"},
+        {"label": "monthly", "percent": 1.36, "reset_at": 1798761599000}
+      ],
+      "updated_at": 1796126000000
+    },
+    {"product": "coding-plan-team", "subscribed": false, "error": "not subscribed"}
+  ]
+}

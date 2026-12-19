@@ -1,0 +1,13 @@
+{
+  "displayMode": "qoder",
+  "qoderUsage": {
+    "userType": "teams",
+    "usageType": "credits",
+    "isQuotaExceeded": false,
+    "expiresAt": 1799000000000,
+    "refreshAt": 1798000000000,
+    "userQuota": {"total": 0, "used": 0, "remaining": 0, "percentage": 0, "unit": "credits"},
+    "orgResourcePackage": {"used": 1200, "remaining": 3800, "percentage": 0.24, "unit": "credits", "cap": 5000, "available": true},
+    "isPlanQuotaProrated": false
+  }
+}

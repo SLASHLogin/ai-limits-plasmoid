@@ -1,0 +1,6 @@
+{"code": 200, "msg": "success", "success": true, "data": {"planName": "Pro", "limits": [
+  {"type": "TOKENS_LIMIT", "unit": 6, "number": 1, "percentage": 9, "nextResetTime": 1796558400000},
+  {"type": "TOKENS_LIMIT", "unit": 3, "number": 5, "percentage": 25, "nextResetTime": 1796137200000},
+  {"type": "TIME_LIMIT", "unit": 5, "number": 1, "usage": 1000, "currentValue": 224, "remaining": 776,
+   "percentage": 22, "usageDetails": [{"modelCode": "search-prime", "usage": 210}, {"modelCode": "web-reader", "usage": 14}]}
+]}}

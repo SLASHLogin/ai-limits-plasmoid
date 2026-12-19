@@ -1,0 +1,9 @@
+{
+  "ResponseMetadata": {"Action": "GetAFPUsage", "Version": "2024-01-01"},
+  "Result": {
+    "AFPFiveHour": {"Quota": 2000, "Used": 500, "ResetTime": 1796140800000},
+    "AFPDaily": {"Quota": 4000, "Used": 500, "ResetTime": 1796169600000},
+    "AFPWeekly": {"Quota": 7000, "Used": 700, "ResetTime": 1796558400000},
+    "AFPMonthly": {"Quota": 20000, "Used": 1000, "ResetTime": 1798761599000}
+  }
+}

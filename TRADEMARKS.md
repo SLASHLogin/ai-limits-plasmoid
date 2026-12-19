@@ -24,6 +24,8 @@ because this project does not hold them.
 <!-- BEGIN provider-modules -->
 | File | Mark | Owner |
 | --- | --- | --- |
+| `package/contents/icons/alibaba-symbolic.svg` | Alibaba Cloud Model Studio (Bailian) logo | Alibaba Cloud |
+| `package/contents/icons/alibabatokenplan-symbolic.svg` | Alibaba Cloud Model Studio (Bailian) logo | Alibaba Cloud |
 | `package/contents/icons/amp-symbolic.svg` | Amp logo | Amp Inc. |
 | `package/contents/icons/antigravity-symbolic.svg` | Antigravity mark | Google LLC |
 | `package/contents/icons/atlascloud-symbolic.svg` | Atlas Cloud logo | Atlas Cloud |
@@ -40,6 +42,7 @@ because this project does not hold them.
 | `package/contents/icons/deepseek-symbolic.svg` | DeepSeek logo | DeepSeek |
 | `package/contents/icons/devin-symbolic.svg` | Devin logo | Cognition AI, Inc. |
 | `package/contents/icons/devpass-symbolic.svg` | LLM Gateway logo | LLM Gateway |
+| `package/contents/icons/doubao-symbolic.svg` | Doubao logo | ByteDance |
 | `package/contents/icons/fireworks-symbolic.svg` | Fireworks AI logo | Fireworks AI, Inc. |
 | `package/contents/icons/gemini-symbolic.svg` | Gemini logo | Google LLC |
 | `package/contents/icons/copilot-symbolic.svg` | GitHub mark | GitHub, Inc. |
@@ -51,8 +54,13 @@ because this project does not hold them.
 | `package/contents/icons/huggingface-symbolic.svg` | Hugging Face logo | Hugging Face, Inc. |
 | `package/contents/icons/ibmbob-symbolic.svg` | IBM logo | International Business Machines Corporation |
 | `package/contents/icons/kilo-symbolic.svg` | Kilo Code logo | Kilo Code, Inc. |
+| `package/contents/icons/kimi-symbolic.svg` | Kimi logo | Moonshot AI |
 | `package/contents/icons/kiro-symbolic.svg` | Kiro logo | Amazon.com, Inc. |
+| `package/contents/icons/longcat-symbolic.svg` | LongCat logo | Meituan |
+| `package/contents/icons/manus-symbolic.svg` | Manus logo | Butterfly Effect Pte. Ltd. |
+| `package/contents/icons/minimax-symbolic.svg` | MiniMax logo | MiniMax |
 | `package/contents/icons/mistral-symbolic.svg` | Mistral mark | Mistral AI |
+| `package/contents/icons/moonshot-symbolic.svg` | Moonshot AI logo | Moonshot AI |
 | `package/contents/icons/muse-symbolic.svg` | Muse logo | Meta Platforms, Inc. |
 | `package/contents/icons/notion-symbolic.svg` | Notion logo | Notion Labs, Inc. |
 | `package/contents/icons/nous-symbolic.svg` | Nous Research logo | Nous Research |
@@ -63,13 +71,22 @@ because this project does not hold them.
 | `package/contents/icons/openrouter-symbolic.svg` | OpenRouter logo | OpenRouter, Inc. |
 | `package/contents/icons/perplexity-symbolic.svg` | Perplexity logo | Perplexity AI, Inc. |
 | `package/contents/icons/poe-symbolic.svg` | Poe logo | Quora, Inc. |
+| `package/contents/icons/qoder-symbolic.svg` | Qoder logo | Alibaba Group |
+| `package/contents/icons/qwencloud-symbolic.svg` | Qwen logo | Alibaba Cloud |
+| `package/contents/icons/sakana-symbolic.svg` | Sakana AI logo | Sakana AI Co., Ltd. |
+| `package/contents/icons/siliconflow-symbolic.svg` | SiliconFlow logo | SiliconFlow |
+| `package/contents/icons/stepfun-symbolic.svg` | StepFun logo | StepFun |
 | `package/contents/icons/sub2api-symbolic.svg` | Sub2API logo | Sub2API project |
+| `package/contents/icons/traecn-symbolic.svg` | Trae logo | ByteDance |
 | `package/contents/icons/v0-symbolic.svg` | v0 logo | Vercel Inc. |
 | `package/contents/icons/venice-symbolic.svg` | Venice logo | Venice.ai |
 | `package/contents/icons/vercel-symbolic.svg` | Vercel logo | Vercel Inc. |
 | `package/contents/icons/vertexai-symbolic.svg` | Vertex AI logo | Google LLC |
 | `package/contents/icons/windsurf-symbolic.svg` | Windsurf logo | Cognition AI, Inc. |
+| `package/contents/icons/workbuddy-symbolic.svg` | WorkBuddy logo | Tencent |
 | `package/contents/icons/xai-symbolic.svg` | xAI logo | X.AI Corp. |
+| `package/contents/icons/mimo-symbolic.svg` | Xiaomi MiMo logo | Xiaomi |
+| `package/contents/icons/zai-symbolic.svg` | Z.ai logo | Zhipu AI |
 | `package/contents/icons/zenmux-symbolic.svg` | ZenMux logo | ZenMux |
 <!-- END provider-modules -->
 

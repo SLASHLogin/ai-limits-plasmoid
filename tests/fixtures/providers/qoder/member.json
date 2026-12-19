@@ -1,0 +1,7 @@
+{
+  "quota_key": "big_model_credits",
+  "status": "active",
+  "total_quota": {"quota_summary": {"used_value": 250, "limit_value": 1000, "remaining_value": 750, "usage_percentage": 25, "unit": "credits"}, "quota_detail": []},
+  "shared_quota": {"quota_summary": {"used_value": 50, "limit_value": 200, "remaining_value": 150}},
+  "nextResetAt": 1798761600000
+}
