@@ -47,6 +47,18 @@ class ClaudeTest(ProviderTestCase):
         self.assertEqual(record["state"], "unauthenticated")
         self.assertNotIn("windows", record)
 
+    def test_out_of_range_utilization_is_rejected_not_clamped(self):
+        ctx = self.context(
+            env={"CLAUDE_CODE_OAUTH_TOKEN": "not-a-real-token"},
+            routes={f"GET {self.module.USAGE_URL}": {
+                "five_hour": {"utilization": -5, "resets_at": "2026-12-01T17:00:00Z"},
+                "seven_day": {"utilization": 150, "resets_at": "2026-12-08T00:00:00Z"},
+            }},
+        )
+        record = self.fetch(ctx)
+        self.assertEqual(record["state"], "unknown")
+        self.assertNotIn("windows", record)
+
     def test_expired_stored_token_refreshes_under_lock_and_persists_privately(self):
         creds_rel = ".claude/.credentials.json"
         creds = {
