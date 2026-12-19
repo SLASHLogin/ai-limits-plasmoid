@@ -94,6 +94,7 @@
         { "label": "Gemini", "remaining": 80, "limit": 100, "used": 20, "usedPercentage": 20, "unit": "percent", "resetAt": "2026-12-19T01:30:00Z" },
         { "label": "Claude", "remaining": 100, "limit": 100, "used": 0, "usedPercentage": 0, "unit": "percent", "resetAt": "2026-12-19T06:00:00Z" }
       ],
+      "independentPools": true,
       "detail": "Google AI Pro"
     }
   ]
