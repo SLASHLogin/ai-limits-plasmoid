@@ -138,7 +138,7 @@ KCM.SimpleKCM {
 
         QQC2.CheckBox {
             id: hideEmptyProviders
-            text: i18n("Hide providers with no usage yet in the panel")
+            text: i18n("Hide providers with no usage yet in the panel and tooltip")
         }
 
         QQC2.CheckBox {
