@@ -287,6 +287,7 @@ def vibe_usage_fallback(ctx: Context, pairs: dict[str, str]) -> dict[str, Any] |
         "Vibe Code",
         used_percent=percentage,
         reset_at=mistral_timestamp(inner.get("reset_at")),
+        period="month",
     )
 
 
@@ -326,6 +327,7 @@ def fetch(ctx: Context) -> dict[str, Any]:
             used=api["used"],
             reset_at=api["resetAt"],
             unit="count",
+            period="month",
         )
         if item:
             windows.append(item)
@@ -342,6 +344,7 @@ def fetch(ctx: Context) -> dict[str, Any]:
             used=vibe["used"],
             reset_at=vibe["resetAt"],
             unit="count",
+            period="month",
         )
     if vibe_win is not None:
         windows.append(vibe_win)

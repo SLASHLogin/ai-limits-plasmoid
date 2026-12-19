@@ -421,6 +421,12 @@ class LoaderTest(unittest.TestCase):
         item = _helper().normalize_window({"label": "0h", "used_percentage": 10}, "z", "0h")
         self.assertNotIn("windowMinutes", item)
 
+    def test_window_period_month_propagates_through_normalize(self):
+        raw = sdk.window("vibe", "Vibe Code", used_percent=100, period="month")
+        self.assertEqual(raw["period"], "month")
+        normalized = _helper().normalize_window(raw, "vibe", "Vibe Code")
+        self.assertEqual(normalized["period"], "month")
+
     def test_nonexistent_providers_dir_override_disables_module_loading(self):
         from unittest import mock
 

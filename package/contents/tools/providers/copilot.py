@@ -62,6 +62,7 @@ def fetch(ctx: Context) -> dict[str, Any]:
         limit=limit,
         reset_at=reset_at,
         unit="count",
+        period="month",
     )
     if item is None:
         return unknown("GitHub returned no finite premium-request quota")
