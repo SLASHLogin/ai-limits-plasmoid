@@ -3,7 +3,8 @@
 ## 1.7.0
 
 - Fixed: "Show unavailable providers" now applies to the panel too. Providers
-  with a failed read stay visible there.
+  with a failed read stay visible in both the panel and the popup, where their
+  error is explained.
 - New: a "Show usage as used instead of remaining" setting. It applies to the
   panel (text, level bars, and segment meters), tooltip, notifications, and
   popup text, bars, pace notches, and charts. Where the panel picks one of
