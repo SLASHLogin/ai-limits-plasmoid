@@ -1,0 +1,5 @@
+{"data": [
+  {"organization_name": "Example Org", "model": "llama-3.3-70b-versatile", "timestamp": 1796083200, "num_requests": 120, "n_context_tokens_total": 50000, "n_non_cached_context_tokens_total": 40000, "n_generated_tokens_total": 9000, "cost": 4.25},
+  {"organization_name": "Example Org", "model": "openai/gpt-oss-120b", "timestamp": 1796169600, "num_requests": 30, "n_context_tokens_total": 8000, "n_non_cached_context_tokens_total": 8000, "n_generated_tokens_total": 2000, "cost": 1.5},
+  {"organization_name": "Example Org", "model": "whisper-large-v3", "timestamp": 1796169600, "num_requests": 4, "cost": 0.05}
+]}

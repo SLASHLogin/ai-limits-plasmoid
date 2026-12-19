@@ -1,0 +1,5 @@
+{
+  "currentTier": { "id": "standard-tier", "name": "Gemini Code Assist Standard" },
+  "allowedTiers": [ { "id": "standard-tier", "isDefault": true } ],
+  "cloudaicompanionProject": "example-project-123"
+}

@@ -8,22 +8,42 @@ sources below (generated from each provider module's `SPEC`):
 | --- | --- | --- |
 | `amp-symbolic.svg` | Lobe Icons amp.svg | MIT |
 | `antigravity-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` (`antigravity.svg`) | MIT |
+| `azureopenai-symbolic.svg` | Lobe Icons azure.svg | MIT |
+| `bedrock-symbolic.svg` | Lobe Icons bedrock.svg | MIT |
 | `codex-symbolic.svg` | OpenAI Blossom, from OpenAI's brand asset archive | OpenAI brand guidelines (not an open-source license) |
 | `claude-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` | MIT |
+| `claudeplatform-symbolic.svg` | Lobe Icons anthropic.svg | MIT |
 | `clinepass-symbolic.svg` | Lobe Icons cline.svg | MIT |
 | `commandcode-symbolic.svg` | Lobe Icons commandcode.svg | MIT |
+| `deepseek-symbolic.svg` | Lobe Icons deepseek.svg | MIT |
 | `devin-symbolic.svg` | Lobe Icons devin.svg | MIT |
 | `devpass-symbolic.svg` | Lobe Icons llmgateway.svg | MIT |
+| `fireworks-symbolic.svg` | Lobe Icons fireworks.svg | MIT |
+| `gemini-symbolic.svg` | Lobe Icons gemini.svg | MIT |
 | `copilot-symbolic.svg` | [Primer Octicons](https://github.com/primer/octicons), `mark-github-24` | MIT |
+| `googleaiultra-symbolic.svg` | Lobe Icons google.svg | MIT |
+| `googledeveloper-symbolic.svg` | Lobe Icons google.svg | MIT |
+| `grok-symbolic.svg` | Lobe Icons grok.svg | MIT |
 | `cursor-symbolic.svg` | Lobe Icons cursor.svg | MIT |
+| `groq-symbolic.svg` | Lobe Icons groq.svg | MIT |
+| `huggingface-symbolic.svg` | Lobe Icons huggingface.svg | MIT |
 | `ibmbob-symbolic.svg` | Lobe Icons ibm.svg | MIT |
 | `kilo-symbolic.svg` | Lobe Icons kilocode.svg | MIT |
 | `kiro-symbolic.svg` | Lobe Icons kiro.svg | MIT |
 | `mistral-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` | MIT |
 | `muse-symbolic.svg` | Lobe Icons muse.svg | MIT |
+| `notion-symbolic.svg` | Lobe Icons notion.svg | MIT |
+| `nous-symbolic.svg` | Lobe Icons nousresearch.svg | MIT |
+| `ollama-symbolic.svg` | Lobe Icons ollama.svg | MIT |
+| `openai-symbolic.svg` | Lobe Icons openai.svg | MIT |
 | `opencode-symbolic.svg` | Lobe Icons opencode.svg | MIT |
 | `opencodego-symbolic.svg` | Lobe Icons opencode.svg | MIT |
+| `perplexity-symbolic.svg` | Lobe Icons perplexity.svg | MIT |
+| `poe-symbolic.svg` | Lobe Icons poe.svg | MIT |
+| `v0-symbolic.svg` | Lobe Icons v0.svg | MIT |
+| `vertexai-symbolic.svg` | Lobe Icons vertexai.svg | MIT |
 | `windsurf-symbolic.svg` | Lobe Icons windsurf.svg | MIT |
+| `xai-symbolic.svg` | Lobe Icons xai.svg | MIT |
 <!-- END provider-modules -->
 
 | Fallback icon | Source | License |

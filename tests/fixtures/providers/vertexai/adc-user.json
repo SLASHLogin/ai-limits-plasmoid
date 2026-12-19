@@ -1,0 +1,6 @@
+{
+  "client_id": "example-client.apps.googleusercontent.com",
+  "client_secret": "example-client-secret",
+  "refresh_token": "example-refresh-token",
+  "type": "authorized_user"
+}

@@ -1,0 +1,9 @@
+[[
+  [3,1,null,null,null,null,null,null,[2]],
+  [19,2,null,null,null,null,null,null,[1],[null,[1825588800,0],0,2,"",null,
+    [["USD",100],["USD",87,500000000],"billingAccounts/000000-AAAAAA-BBBBBB",5,1],
+    "00000000-0000-0000-0000-000000000000","00000000-0000-0000-0000-000000000000",
+    null,null,null,null,null,null,22,[1794052800,0]],false,null,
+    ["$100.00 monthly Gen AI & Cloud credits","Start building.",null,"Manage credits","Apply"],
+    [13,21,22,26],null,true,"Remaining balance: $87.50","Expiring on: Nov 7, 2027"]
+]]

@@ -1,0 +1,22 @@
+{
+  "object": "page",
+  "data": [
+    {
+      "object": "bucket",
+      "start_time": 1796083200,
+      "end_time": 1796169600,
+      "results": [
+        {"object": "organization.costs.result", "amount": {"value": 4.125, "currency": "usd"}, "line_item": "gpt-5, input", "project_id": null},
+        {"object": "organization.costs.result", "amount": {"value": 1.5, "currency": "usd"}, "line_item": "gpt-5, output", "project_id": null}
+      ]
+    },
+    {
+      "object": "bucket",
+      "start_time": 1796169600,
+      "end_time": 1796256000,
+      "results": []
+    }
+  ],
+  "has_more": true,
+  "next_page": "page_AAAA"
+}

@@ -1,0 +1,6 @@
+{
+  "included": {
+    "session": {"remaining_percent": 72, "resets_at": "2026-12-01T15:00:00Z"},
+    "weekly": {"remaining_percent": 40.5, "resets_at": "2026-12-07T00:00:00Z"}
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "status": "not_applicable",
+  "allowances": [
+    {"bucketId": "standard", "cadence": "billing_period", "state": "not_exposed"},
+    {"bucketId": "auto", "cadence": "billing_period", "state": "resolved", "used": 8.98, "limit": 100, "periodStartMs": 1796083200000, "periodEndMs": 1798761600000, "enforcement": "enforced", "credits": {"used": 134.5, "limit": 1500}},
+    {"bucketId": "flex", "cadence": "billing_period", "state": "resolved", "used": 12, "limit": 100, "periodStartMs": 1796083200000, "periodEndMs": 1798761600000, "enforcement": "enforced"},
+    {"bucketId": "standard", "cadence": "rolling", "state": "not_exposed"}
+  ],
+  "memberCreditLimitGrantsOverage": true
+}

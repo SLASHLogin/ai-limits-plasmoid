@@ -1,0 +1,12 @@
+{
+  "config": {
+    "currentPeriod": {
+      "start": "2026-11-15T00:00:00Z",
+      "end": "2026-12-15T00:00:00Z"
+    },
+    "onDemandCap": {"val": 2000},
+    "onDemandUsed": {"val": 500},
+    "prepaidBalance": {}
+  },
+  "subscriptionTier": "SUPERGROK_HEAVY"
+}
