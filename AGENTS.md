@@ -23,6 +23,7 @@ package/contents/
 ├── ui/main.qml                   # PlasmoidItem — panel + popup
 ├── ui/ProviderRow.qml            # One provider row (popup)
 ├── ui/config/ConfigGeneral.qml   # Settings page (KCM.SimpleKCM)
+├── ui/config/ConfigProviders.qml # Searchable supported-providers settings page
 ├── config/config.qml             # Config category definition
 ├── config/main.xml               # Config schema (settings keys)
 └── icons/                        # Symbolic SVGs per provider
