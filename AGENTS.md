@@ -12,7 +12,7 @@ package; the UI is QML.
 
 ```
 package/contents/
-├── tools/limit-widget-helper     # Python collector: entry point + 5 native providers
+├── tools/limit-widget-helper     # Python collector: entry point + 4 native providers
 ├── tools/providers/              # One module per further provider (SPEC + fetch)
 │   ├── _sdk.py                   # Context, records, HTTP/CLI/cookie access
 │   └── _cookies.py               # Browser cookie lookup hook (stub until opt-in import lands)
@@ -140,8 +140,9 @@ These are hard-won preferences from iterative visual review. Respect them.
 ## Helper / collector conventions
 
 - The entry point is `package/contents/tools/limit-widget-helper`. Codex,
-  Claude, Copilot, Mistral, and Antigravity live in it; every other provider is
-  one module in `package/contents/tools/providers/`, written against `_sdk.py`.
+  Claude, Copilot, and Mistral live in it; every other provider (including
+  Antigravity) is one module in `package/contents/tools/providers/`, written
+  against `_sdk.py`.
 - A provider module returns `None` when nothing is set up on the machine, and
   then gets no row at all. Only providers the user configured appear.
 - Module ids are **CodexBar's provider ids**, so the optional CodexBar rows
