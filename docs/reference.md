@@ -188,7 +188,7 @@ Right-click the widget → **Configure AI Limits…**.
 | Setting | Values | Default | Effect |
 | --- | --- | --- | --- |
 | Refresh interval | 1–60 minutes | 5 minutes | How often the collector runs. **Refresh** in the popup runs it at once. |
-| Show unavailable providers | on/off | on | Off hides rows that are neither `ok` nor `stale`. |
+| Show unavailable providers | on/off | on | Off hides unavailable rows (neither `ok`, `stale`, `error`, nor `rateLimited`) from the popup and panel. |
 | Hide providers with no usage yet in the panel and tooltip | on/off | off | Panel and tooltip only: hides providers with no sign-in, no allowance, or an untouched (100% left / 0% used) allowance. Error rows stay. |
 | Show usage as used instead of remaining | on/off | off | Switches the panel (text, level bars, and segment meters), tooltip, notifications, and popup text, bars, pace notches, and charts from remaining allowance to consumption. |
 | Show the closest reset when a rolling window is exhausted | on/off | on | The panel shows the time until reset in place of an exhausted rolling window. Monthly allowances, such as Mistral's and Copilot's, are excluded: their rows already carry their reset time. |
