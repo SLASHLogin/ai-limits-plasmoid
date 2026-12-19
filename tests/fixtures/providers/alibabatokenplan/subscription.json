@@ -1,0 +1,5 @@
+{
+  "code": "200",
+  "data": {"DataV2": {"data": {"success": true, "data": {"specCode": "pro", "status": "VALID"}}}},
+  "successResponse": true
+}

@@ -1,0 +1,8 @@
+{
+  "data": {
+    "services": [
+      {"service_type": "Text Generation", "window_type": "5 hours", "time_range": "18:00-23:00(UTC+8)", "usage": 300, "limit": 1500, "percent": 20},
+      {"service_type": "Text to Speech", "window_type": "Today", "time_range": "2026/12/01 00:00-2026/12/02 00:00", "usage": 0, "limit": 10000}
+    ]
+  }
+}

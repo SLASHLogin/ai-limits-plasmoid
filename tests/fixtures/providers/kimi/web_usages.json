@@ -1,0 +1,10 @@
+{
+  "usages": [{
+    "scope": "FEATURE_CODING",
+    "detail": {"limit": "1024", "used": "100", "remaining": "924", "resetTime": "2026-12-06T08:00:00Z"},
+    "limits": [{
+      "window": {"duration": 300, "timeUnit": "TIME_UNIT_MINUTE"},
+      "detail": {"limit": "200", "used": "139", "remaining": "61", "resetTime": "2026-12-01T13:30:00Z"}
+    }]
+  }]
+}

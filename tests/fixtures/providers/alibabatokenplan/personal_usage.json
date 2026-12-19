@@ -1,0 +1,21 @@
+{
+  "code": "200",
+  "data": {
+    "DataV2": {
+      "data": {
+        "success": true,
+        "data": {
+          "per5HourPercentage": 0.125,
+          "per5HourResetTime": 1796133600000,
+          "per1WeekPercentage": 0.4,
+          "per1WeekResetTime": 1796385600000,
+          "per1MonthPercentage": 0.05,
+          "per1MonthResetTime": 1798718400000
+        }
+      },
+      "success": true,
+      "httpStatus": 200
+    }
+  },
+  "successResponse": true
+}

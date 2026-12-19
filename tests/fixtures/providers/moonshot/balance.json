@@ -1,0 +1,10 @@
+{
+  "code": 0,
+  "data": {
+    "available_balance": 42.5,
+    "voucher_balance": 10.0,
+    "cash_balance": 32.5
+  },
+  "scode": "0x0",
+  "status": true
+}

@@ -288,7 +288,7 @@ def gateway_params(api: str, data: dict[str, Any]) -> str:
 
 
 def gateway_url(base: str, action: str, product: str, api: str) -> str:
-    query = urlencode({"action": action, "product": product, "api": api, "_v": "undefined"})
+    query = urlencode({"action": action, "product": product, "api": api, "_v": "undefined"}, safe="/")
     return f"{base.rstrip('/')}/data/api.json?{query}"
 
 

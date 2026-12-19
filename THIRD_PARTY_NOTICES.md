@@ -6,6 +6,8 @@ sources below (generated from each provider module's `SPEC`):
 <!-- BEGIN provider-modules -->
 | File | Source | License |
 | --- | --- | --- |
+| `alibaba-symbolic.svg` | Lobe Icons bailian.svg | MIT |
+| `alibabatokenplan-symbolic.svg` | Lobe Icons bailian.svg | MIT |
 | `amp-symbolic.svg` | Lobe Icons amp.svg | MIT |
 | `antigravity-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` (`antigravity.svg`) | MIT |
 | `atlascloud-symbolic.svg` | Lobe Icons atlascloud.svg | MIT |
@@ -22,6 +24,7 @@ sources below (generated from each provider module's `SPEC`):
 | `deepseek-symbolic.svg` | Lobe Icons deepseek.svg | MIT |
 | `devin-symbolic.svg` | Lobe Icons devin.svg | MIT |
 | `devpass-symbolic.svg` | Lobe Icons llmgateway.svg | MIT |
+| `doubao-symbolic.svg` | Lobe Icons doubao.svg | MIT |
 | `fireworks-symbolic.svg` | Lobe Icons fireworks.svg | MIT |
 | `gemini-symbolic.svg` | Lobe Icons gemini.svg | MIT |
 | `copilot-symbolic.svg` | [Primer Octicons](https://github.com/primer/octicons), `mark-github-24` | MIT |
@@ -33,8 +36,13 @@ sources below (generated from each provider module's `SPEC`):
 | `huggingface-symbolic.svg` | Lobe Icons huggingface.svg | MIT |
 | `ibmbob-symbolic.svg` | Lobe Icons ibm.svg | MIT |
 | `kilo-symbolic.svg` | Lobe Icons kilocode.svg | MIT |
+| `kimi-symbolic.svg` | Lobe Icons kimi.svg | MIT |
 | `kiro-symbolic.svg` | Lobe Icons kiro.svg | MIT |
+| `longcat-symbolic.svg` | Lobe Icons longcat.svg | MIT |
+| `manus-symbolic.svg` | Lobe Icons manus.svg | MIT |
+| `minimax-symbolic.svg` | Lobe Icons minimax.svg | MIT |
 | `mistral-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` | MIT |
+| `moonshot-symbolic.svg` | Lobe Icons moonshot.svg | MIT |
 | `muse-symbolic.svg` | Lobe Icons muse.svg | MIT |
 | `notion-symbolic.svg` | Lobe Icons notion.svg | MIT |
 | `nous-symbolic.svg` | Lobe Icons nousresearch.svg | MIT |
@@ -45,13 +53,22 @@ sources below (generated from each provider module's `SPEC`):
 | `openrouter-symbolic.svg` | Lobe Icons openrouter.svg | MIT |
 | `perplexity-symbolic.svg` | Lobe Icons perplexity.svg | MIT |
 | `poe-symbolic.svg` | Lobe Icons poe.svg | MIT |
+| `qoder-symbolic.svg` | Lobe Icons qoder.svg | MIT |
+| `qwencloud-symbolic.svg` | Lobe Icons qwen.svg | MIT |
+| `sakana-symbolic.svg` | Lobe Icons sakana.svg | MIT |
+| `siliconflow-symbolic.svg` | Lobe Icons siliconcloud.svg | MIT |
+| `stepfun-symbolic.svg` | Lobe Icons stepfun.svg | MIT |
 | `sub2api-symbolic.svg` | Lobe Icons sub2api.svg | MIT |
+| `traecn-symbolic.svg` | Lobe Icons trae.svg | MIT |
 | `v0-symbolic.svg` | Lobe Icons v0.svg | MIT |
 | `venice-symbolic.svg` | Lobe Icons venice.svg | MIT |
 | `vercel-symbolic.svg` | Lobe Icons vercel.svg | MIT |
 | `vertexai-symbolic.svg` | Lobe Icons vertexai.svg | MIT |
 | `windsurf-symbolic.svg` | Lobe Icons windsurf.svg | MIT |
+| `workbuddy-symbolic.svg` | Lobe Icons workbuddy.svg | MIT |
 | `xai-symbolic.svg` | Lobe Icons xai.svg | MIT |
+| `mimo-symbolic.svg` | Lobe Icons xiaomimimo.svg | MIT |
+| `zai-symbolic.svg` | Lobe Icons zai.svg | MIT |
 | `zenmux-symbolic.svg` | Lobe Icons zenmux.svg | MIT |
 <!-- END provider-modules -->
 

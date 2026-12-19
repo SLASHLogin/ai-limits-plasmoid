@@ -1,0 +1,12 @@
+{
+  "totalCredits": 4300,
+  "freeCredits": 300,
+  "periodicCredits": 3200,
+  "addonCredits": 0,
+  "proMonthlyCredits": 4000,
+  "eventCredits": 0,
+  "refreshCredits": 150,
+  "maxRefreshCredits": 300,
+  "nextRefreshTime": "2026-12-02T00:00:00Z",
+  "refreshInterval": "DAILY"
+}
