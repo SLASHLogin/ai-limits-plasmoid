@@ -18,6 +18,8 @@ as an explicit state instead of becoming a fake zero.
 from __future__ import annotations
 
 from concurrent.futures import Future, ThreadPoolExecutor
+import calendar
+import fcntl
 import importlib
 import importlib.util
 import json
@@ -872,6 +874,168 @@ def attach_status(providers: list[dict[str, Any]], now: float | None = None, *, 
             }
 
 
+# --- Usage history -----------------------------------------------------------
+#
+# Each run records the remaining share of every window, so the popup can draw
+# how a window was spent and estimate when it runs out at the current rate.
+# Only those shares and timestamps are kept — no credential, account, or
+# detail text — under $XDG_STATE_HOME/limit-widget/history.json.
+
+HISTORY_KEEP_SECONDS = 8 * 24 * 60 * 60
+HISTORY_MIN_GAP_SECONDS = 240
+HISTORY_MAX_SAMPLES = 2500
+HISTORY_POINTS = 48
+
+
+def history_path() -> Path:
+    state = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+    return Path(state) / "limit-widget" / "history.json"
+
+
+def window_start(window: dict[str, Any], reset: float | None) -> float | None:
+    if reset is None:
+        return None
+    minutes = finite_number(window.get("windowMinutes"))
+    if minutes is not None and minutes > 0:
+        return reset - minutes * 60
+    if window.get("period") == "month":
+        try:
+            moment = datetime.fromtimestamp(reset, timezone.utc)
+            year, month = (moment.year, moment.month - 1) if moment.month > 1 else (moment.year - 1, 12)
+            day = min(moment.day, calendar.monthrange(year, month)[1])
+            return moment.replace(year=year, month=month, day=day).timestamp()
+        except (OverflowError, OSError, ValueError):
+            return None
+    return None
+
+
+def downsample(samples: list[list[float]], count: int) -> list[list[float]]:
+    if len(samples) <= count or count < 2:
+        return samples
+    step = (len(samples) - 1) / (count - 1)
+    return [samples[round(index * step)] for index in range(count)]
+
+
+def current_run(samples: list[list[float]]) -> list[list[float]]:
+    """The samples since the window last refilled: a rise in the remaining
+    share is a reset, and spending before it says nothing about the rate now."""
+    start = 0
+    for index in range(1, len(samples)):
+        if samples[index][1] > samples[index - 1][1] + 0.5:
+            start = index
+    return samples[start:]
+
+
+def runs_out_at(samples: list[list[float]], reset: float | None, now: float) -> str | None:
+    """When the window empties at the rate since it last refilled, if before
+    its reset. Needs at least half an hour of spending to say anything."""
+    run = current_run(samples)
+    if len(run) < 3:
+        return None
+    first, last = run[0], run[-1]
+    elapsed, spent = last[0] - first[0], first[1] - last[1]
+    if elapsed < 1800 or spent <= 0 or last[1] <= 0:
+        return None
+    rate = spent / elapsed
+    if not math.isfinite(rate) or rate <= 0:
+        return None
+    moment = now + last[1] / rate
+    if not math.isfinite(moment) or (reset is not None and moment >= reset):
+        return None
+    try:
+        return datetime.fromtimestamp(moment, timezone.utc).isoformat()
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def _valid_sample(item: Any, now: float) -> bool:
+    if not isinstance(item, list) or len(item) != 2:
+        return False
+    ts, share = item
+    if isinstance(ts, bool) or isinstance(share, bool):
+        return False
+    if not isinstance(ts, (int, float)) or not isinstance(share, (int, float)):
+        return False
+    if not math.isfinite(ts) or not math.isfinite(share):
+        return False
+    return 0 <= now - ts <= HISTORY_KEEP_SECONDS and 0 <= share <= 100
+
+
+def record_history(providers: list[dict[str, Any]], now: float | None = None) -> None:
+    """Add this run's shares to the history file and attach each window's
+    recent history (and projected exhaustion) to the output."""
+    now = time.time() if now is None else now
+    path = history_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        lock_fd = os.open(path.with_suffix(".lock"), os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+        lock = os.fdopen(lock_fd, "a")
+    except OSError:
+        return
+    with lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        except OSError:
+            return
+        stored = load_json(path)
+        if not isinstance(stored, dict):
+            stored = {}
+        for provider in providers:
+            provider_id = provider.get("id")
+            if not isinstance(provider_id, str) or not provider_id:
+                continue
+            if provider.get("state") not in {"ok", "rateLimited"}:
+                continue
+            series = stored.get(provider_id)
+            if not isinstance(series, dict):
+                series = stored[provider_id] = {}
+            for window in provider.get("windows") or []:
+                window_id = window.get("id") if isinstance(window, dict) else None
+                if not isinstance(window_id, str) or not window_id:
+                    continue
+                share = remaining_share(window)
+                if share is None:
+                    continue
+                raw_samples = series.get(window_id)
+                samples = [item for item in raw_samples if _valid_sample(item, now)] if isinstance(raw_samples, list) else []
+                samples.sort(key=lambda item: item[0])
+                if not samples or now - samples[-1][0] >= HISTORY_MIN_GAP_SECONDS or samples[-1][1] != share:
+                    samples.append([math.floor(now), share])
+                samples = samples[-HISTORY_MAX_SAMPLES:]
+                series[window_id] = samples
+
+                reset = parse_time(window.get("resetAt"))
+                start = window_start(window, reset)
+                visible = [item for item in samples if start is None or item[0] >= start]
+                if len(visible) >= 2:
+                    window["history"] = downsample(visible, HISTORY_POINTS)
+                projected = runs_out_at(visible, reset, now)
+                if projected:
+                    window["runsOutAt"] = projected
+        # Providers that stopped reporting age out with their samples.
+        for provider_id in list(stored):
+            series = stored[provider_id]
+            if not isinstance(series, dict):
+                del stored[provider_id]
+                continue
+            for window_id in list(series):
+                raw_samples = series[window_id]
+                if not isinstance(raw_samples, list):
+                    del series[window_id]
+                    continue
+                kept = [item for item in raw_samples if _valid_sample(item, now)]
+                if not kept:
+                    del series[window_id]
+                else:
+                    series[window_id] = kept
+            if not series:
+                del stored[provider_id]
+        try:
+            write_json_atomic(path, stored)
+        except OSError:
+            pass
+
+
 def usage_url(value: Any) -> bool:
     """Whether a usage page the user configured may replace the default:
     the globe button opens it as-is, so it has to be a valid web address."""
@@ -957,6 +1121,8 @@ def snapshot() -> dict[str, Any]:
         and not (isinstance(status_preference, dict) and status_preference.get("enabled") is False)
     ):
         attach_status(output)
+
+    record_history(output)
 
     return {
         "version": VERSION,

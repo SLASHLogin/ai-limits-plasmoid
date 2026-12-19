@@ -9,6 +9,7 @@ import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
 import org.kde.notification
+import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.plasma.plasmoid
@@ -115,6 +116,8 @@ PlasmoidItem {
     }
 
     property bool loading: false
+    // Rows whose burndown charts are open, by provider id.
+    property var expandedRows: Object.create(null)
     property string lastUpdated: ""
     property string errorText: ""
     property var providers: [
@@ -246,25 +249,6 @@ PlasmoidItem {
     // The popup's fixed chrome around the provider rows: margins, header,
     // spacing, separator and footer. Keep in sync with fullRepresentation.
     readonly property int popupChromeHeight: 123;
-    // The height the popup's rows need, so the popup can size itself to fit
-    // them instead of cutting the last row's Usage button off.
-    readonly property int rowsHeight: {
-        var total = 0;
-        for (var index = 0; index < displayedProviders.length; index++) {
-            var provider = displayedProviders[index];
-            var gauges = 0;
-            var windows = provider.windows || [];
-            for (var position = 0; position < windows.length; position++) {
-                var window = windows[position];
-                if (typeof window.remaining === "number" && typeof window.limit === "number" && window.limit > 0) {
-                    gauges++;
-                }
-            }
-            // Keep in sync with ProviderRow's implicitHeight.
-            total += 54 + Math.max(1, gauges) * 7;
-        }
-        return total + Math.max(0, displayedProviders.length - 1) * 5;
-    }
 
     // Used in the widget picker and Plasma's generic applet UI. The custom
     // compact panel representation below intentionally does not render it.
@@ -860,18 +844,42 @@ PlasmoidItem {
         // Wide enough for the longest value a row carries — Antigravity with
         // both pools exhausted and a long reset reads "Gemini 0%  ·  Claude 0%
         // · R Gemini 1d 16 Dec 03:52", which elided from the left at 470. The
-        // slack past the 520 it needs leaves room for longer month names.
-        implicitWidth: 530
+        // scrollbar has a gutter of its own on the right, so its handle keeps
+        // clear of the Usage buttons.
+        implicitWidth: 530 + popup.barGutter
+        // The gutter is always reserved, scrolling or not: a gutter that came
+        // and went with the bar reflowed every row narrower or wider whenever
+        // a row opened or closed.
+        readonly property int barGutter: 12
         // Tall enough for five rows (the built-in four plus Antigravity, even
         // with Claude's per-model weekly windows), so the last row's Usage
-        // button is not cut off; further rows scroll.
-        implicitHeight: Math.min(root.popupChromeHeight + root.rowsHeight, 560)
+        // button is not cut off; opening a row scrolls within the popup rather
+        // than growing it.
+        implicitHeight: Math.min(root.popupChromeHeight + popup.closedRowsHeight, 560)
+        // Bumped whenever a row is added, removed, or changes its summary
+        // height, so the sum re-evaluates; Repeater.itemAt() is not itself
+        // a binding.
+        property int rowsRevision: 0
+        readonly property real closedRowsHeight: {
+            popup.rowsRevision;
+            var total = 0;
+            var count = 0;
+            for (var index = 0; index < rowsRepeater.count; index++) {
+                var item = rowsRepeater.itemAt(index);
+                if (item) {
+                    total += item.summaryHeight;
+                    count++;
+                }
+            }
+            return total + Math.max(0, count - 1) * rowsColumn.spacing;
+        }
         Layout.minimumWidth: implicitWidth
         Layout.minimumHeight: implicitHeight
 
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 16
+            anchors.rightMargin: 16 + popup.barGutter
             spacing: 12
 
             RowLayout {
@@ -924,6 +932,7 @@ PlasmoidItem {
             }
 
             QQC2.ScrollView {
+                id: rowsView
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -931,17 +940,41 @@ PlasmoidItem {
                 // scrolling is never meaningful; keeping the bar off also
                 // reclaims the height it would otherwise take from the rows.
                 QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
+                // The vertical bar lives in the popup's reserved right gutter
+                // rather than over the rows: the rows' Usage buttons keep the
+                // Refresh button's right edge, and the handle sits as far from
+                // them as from the popup's edge.
+                rightPadding: 0
+                leftPadding: 0
+                QQC2.ScrollBar.vertical: PlasmaComponents3.ScrollBar {
+                    parent: popup
+                    x: popup.width - Math.round((16 + popup.barGutter - 4 + width) / 2)
+                    y: 16 + rowsView.y
+                    height: rowsView.height
+                }
 
                 ColumnLayout {
-                    width: popup.width - 32
+                    id: rowsColumn
+                    width: popup.width - 32 - popup.barGutter
                     spacing: 5
 
                     Repeater {
+                        id: rowsRepeater
                         model: root.displayedProviders
+                        onItemAdded: popup.rowsRevision++
+                        onItemRemoved: popup.rowsRevision++
                         delegate: ProviderRow {
                             required property var modelData
                             provider: modelData
                             showPace: root.showPace
+                            onSummaryHeightChanged: popup.rowsRevision++
+                            expanded: root.expandedRows[String(modelData.id || "")] === true
+                            onToggled: {
+                                var next = Object.assign(Object.create(null), root.expandedRows);
+                                var id = String(modelData.id || "");
+                                next[id] = !next[id];
+                                root.expandedRows = next;
+                            }
                             resetHint: root.exhaustedReset(modelData)
                         }
                     }
