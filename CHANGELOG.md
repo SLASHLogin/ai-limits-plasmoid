@@ -2,6 +2,12 @@
 
 ## 1.6.0
 
+- New: 21 router, gateway, proxy, and inference aggregator provider modules
+  (`abliteration`, `aerostack`, `atlascloud`, `bifrost`, `chatbox`, `chutes`,
+  `clawrouter`, `deepinfra`, `hyper`, `litellm`, `llmproxy`, `openrouter`,
+  `sub2api`, `synthetic`, `tinyapi`, `trustedrouter`, `venice`, `vercel`,
+  `xapi`, `xkiro`, `zenmux`) with symbolic icons, offline tests, and generated
+  docs.
 - New: 22 major LLM lab, cloud AI, and assistant provider modules
   (`azureopenai`, `bedrock`, `claudeplatform`, `deepseek`, `fireworks`,
   `gemini`, `googleaiultra`, `googledeveloper`, `grok`, `groq`, `huggingface`,

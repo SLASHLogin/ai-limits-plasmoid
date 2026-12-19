@@ -1,0 +1,14 @@
+{
+  "team_id": "team-2",
+  "team_info": {
+    "team_id": "team-2",
+    "team_alias": "Platform",
+    "spend": 250.0,
+    "max_budget": 1000.0,
+    "budget_duration": "7d",
+    "budget_reset_at": "2026-12-07T00:00:00Z",
+    "team_memberships": [
+      {"user_id": "user-1", "team_id": "team-2", "spend": 12.5, "litellm_budget_table": {"max_budget": 50.0, "budget_duration": "1mo"}}
+    ]
+  }
+}

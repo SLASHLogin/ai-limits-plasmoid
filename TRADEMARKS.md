@@ -26,13 +26,17 @@ because this project does not hold them.
 | --- | --- | --- |
 | `package/contents/icons/amp-symbolic.svg` | Amp logo | Amp Inc. |
 | `package/contents/icons/antigravity-symbolic.svg` | Antigravity mark | Google LLC |
+| `package/contents/icons/atlascloud-symbolic.svg` | Atlas Cloud logo | Atlas Cloud |
 | `package/contents/icons/azureopenai-symbolic.svg` | Azure logo | Microsoft Corporation |
 | `package/contents/icons/bedrock-symbolic.svg` | Amazon Bedrock logo | Amazon.com, Inc. |
 | `package/contents/icons/codex-symbolic.svg` | OpenAI Blossom | OpenAI |
+| `package/contents/icons/chutes-symbolic.svg` | Chutes logo | Chutes |
 | `package/contents/icons/claude-symbolic.svg` | Claude mark | Anthropic |
 | `package/contents/icons/claudeplatform-symbolic.svg` | Anthropic logo | Anthropic, PBC |
+| `package/contents/icons/clawrouter-symbolic.svg` | OpenClaw logo | OpenClaw |
 | `package/contents/icons/clinepass-symbolic.svg` | Cline logo | Cline Bot Inc. |
 | `package/contents/icons/commandcode-symbolic.svg` | Command Code logo | Command Code |
+| `package/contents/icons/deepinfra-symbolic.svg` | DeepInfra logo | DeepInfra |
 | `package/contents/icons/deepseek-symbolic.svg` | DeepSeek logo | DeepSeek |
 | `package/contents/icons/devin-symbolic.svg` | Devin logo | Cognition AI, Inc. |
 | `package/contents/icons/devpass-symbolic.svg` | LLM Gateway logo | LLM Gateway |
@@ -56,12 +60,17 @@ because this project does not hold them.
 | `package/contents/icons/openai-symbolic.svg` | OpenAI logo | OpenAI |
 | `package/contents/icons/opencode-symbolic.svg` | OpenCode logo | Anomaly Innovations, Inc. |
 | `package/contents/icons/opencodego-symbolic.svg` | OpenCode logo | Anomaly Innovations, Inc. |
+| `package/contents/icons/openrouter-symbolic.svg` | OpenRouter logo | OpenRouter, Inc. |
 | `package/contents/icons/perplexity-symbolic.svg` | Perplexity logo | Perplexity AI, Inc. |
 | `package/contents/icons/poe-symbolic.svg` | Poe logo | Quora, Inc. |
+| `package/contents/icons/sub2api-symbolic.svg` | Sub2API logo | Sub2API project |
 | `package/contents/icons/v0-symbolic.svg` | v0 logo | Vercel Inc. |
+| `package/contents/icons/venice-symbolic.svg` | Venice logo | Venice.ai |
+| `package/contents/icons/vercel-symbolic.svg` | Vercel logo | Vercel Inc. |
 | `package/contents/icons/vertexai-symbolic.svg` | Vertex AI logo | Google LLC |
 | `package/contents/icons/windsurf-symbolic.svg` | Windsurf logo | Cognition AI, Inc. |
 | `package/contents/icons/xai-symbolic.svg` | xAI logo | X.AI Corp. |
+| `package/contents/icons/zenmux-symbolic.svg` | ZenMux logo | ZenMux |
 <!-- END provider-modules -->
 
 `codex-generic-symbolic.svg` depicts no one's mark. It is a neutral terminal

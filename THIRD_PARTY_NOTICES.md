@@ -8,13 +8,17 @@ sources below (generated from each provider module's `SPEC`):
 | --- | --- | --- |
 | `amp-symbolic.svg` | Lobe Icons amp.svg | MIT |
 | `antigravity-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` (`antigravity.svg`) | MIT |
+| `atlascloud-symbolic.svg` | Lobe Icons atlascloud.svg | MIT |
 | `azureopenai-symbolic.svg` | Lobe Icons azure.svg | MIT |
 | `bedrock-symbolic.svg` | Lobe Icons bedrock.svg | MIT |
 | `codex-symbolic.svg` | OpenAI Blossom, from OpenAI's brand asset archive | OpenAI brand guidelines (not an open-source license) |
+| `chutes-symbolic.svg` | Lobe Icons chutes.svg | MIT |
 | `claude-symbolic.svg` | [Lobe Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` | MIT |
 | `claudeplatform-symbolic.svg` | Lobe Icons anthropic.svg | MIT |
+| `clawrouter-symbolic.svg` | Lobe Icons openclaw.svg | MIT |
 | `clinepass-symbolic.svg` | Lobe Icons cline.svg | MIT |
 | `commandcode-symbolic.svg` | Lobe Icons commandcode.svg | MIT |
+| `deepinfra-symbolic.svg` | Lobe Icons deepinfra.svg | MIT |
 | `deepseek-symbolic.svg` | Lobe Icons deepseek.svg | MIT |
 | `devin-symbolic.svg` | Lobe Icons devin.svg | MIT |
 | `devpass-symbolic.svg` | Lobe Icons llmgateway.svg | MIT |
@@ -38,12 +42,17 @@ sources below (generated from each provider module's `SPEC`):
 | `openai-symbolic.svg` | Lobe Icons openai.svg | MIT |
 | `opencode-symbolic.svg` | Lobe Icons opencode.svg | MIT |
 | `opencodego-symbolic.svg` | Lobe Icons opencode.svg | MIT |
+| `openrouter-symbolic.svg` | Lobe Icons openrouter.svg | MIT |
 | `perplexity-symbolic.svg` | Lobe Icons perplexity.svg | MIT |
 | `poe-symbolic.svg` | Lobe Icons poe.svg | MIT |
+| `sub2api-symbolic.svg` | Lobe Icons sub2api.svg | MIT |
 | `v0-symbolic.svg` | Lobe Icons v0.svg | MIT |
+| `venice-symbolic.svg` | Lobe Icons venice.svg | MIT |
+| `vercel-symbolic.svg` | Lobe Icons vercel.svg | MIT |
 | `vertexai-symbolic.svg` | Lobe Icons vertexai.svg | MIT |
 | `windsurf-symbolic.svg` | Lobe Icons windsurf.svg | MIT |
 | `xai-symbolic.svg` | Lobe Icons xai.svg | MIT |
+| `zenmux-symbolic.svg` | Lobe Icons zenmux.svg | MIT |
 <!-- END provider-modules -->
 
 | Fallback icon | Source | License |

@@ -1,0 +1,14 @@
+{
+  "data": {
+    "label": "sk-or-v1-abc...xyz",
+    "limit": 100,
+    "limit_remaining": 74.5,
+    "limit_reset": "monthly",
+    "usage": 140.25,
+    "usage_daily": 1.2,
+    "usage_weekly": 8.0,
+    "usage_monthly": 25.5,
+    "is_free_tier": false,
+    "is_management_key": false
+  }
+}
