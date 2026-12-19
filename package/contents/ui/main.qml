@@ -154,8 +154,16 @@ PlasmoidItem {
         return !root.hideEmptyProviders || !root.providerIsEmpty(provider);
     })
     readonly property string statusLine: {
+        // "Available" means the provider reported a number to show: a share
+        // of an allowance, or a prepaid balance when it has no allowance.
         var known = providers.filter(function (provider) {
-            return typeof provider.remaining === "number" && typeof provider.limit === "number";
+            if (typeof provider.remaining === "number" && typeof provider.limit === "number") {
+                return true;
+            }
+            var balances = provider.balances && typeof provider.balances.length === "number" ? provider.balances : [];
+            return (provider.state === "ok" || provider.state === "stale") && balances.some(function (item) {
+                return item && typeof item.amount === "number" && isFinite(item.amount);
+            });
         }).length;
         if (root.loading) {
             return i18n("Updating limits…");
@@ -174,8 +182,9 @@ PlasmoidItem {
         }
         var value = root.compactValue(provider);
         // The panel itself has no room for a word, so spell the direction out
-        // wherever there is: an unlabelled "99%" reads as consumption.
-        var body = value === "—" ? value : value + " " + i18n("left");
+        // for allowance shares: an unlabelled "99%" reads as consumption, while
+        // a prepaid balance (or overdraft like "-$5.00") stands on its own.
+        var body = value.indexOf("%") !== -1 ? value + " " + i18n("left") : value;
         return provider.name + ": " + body;
     }).join("  ·  ")
     // The width of what the panel actually draws — panelProviders, not every
@@ -300,10 +309,52 @@ PlasmoidItem {
             }
             return String(Math.round(entries[0].percent)) + "%";
         }
+        // A prepaid balance has no allowance to take a share of, so the
+        // panel shows the amount itself: "$37.8".
+        var balances = provider && provider.balances && typeof provider.balances.length === "number" ? provider.balances : [];
+        for (var bIndex = 0; bIndex < balances.length; bIndex++) {
+            var formattedBalance = root.formatAmount(balances[bIndex]);
+            if (formattedBalance !== "—") {
+                return formattedBalance;
+            }
+        }
         if (provider && typeof provider.detail === "string" && provider.detail.toLowerCase().indexOf("unlimited") !== -1) {
             return "100%";
         }
         return "—";
+    }
+
+    // A compact amount with its currency symbol, or with its unit when it
+    // counts credits rather than money: "$37.8", "$1.2k", "-$5.00", "5 credits".
+    function formatAmount(item) {
+        if (!item || typeof item.amount !== "number" || !isFinite(item.amount)) {
+            return "—";
+        }
+        var amount = Number(item.amount);
+        var magnitude = Math.abs(amount);
+        var text;
+        if (magnitude >= 1000) {
+            text = (amount / 1000).toFixed(1) + "k";
+        } else if (magnitude >= 100) {
+            text = amount.toFixed(0);
+        } else if (item.currency) {
+            text = magnitude >= 10 ? amount.toFixed(1) : amount.toFixed(2);
+        } else {
+            text = String(Math.round(amount * 100) / 100);
+        }
+        // Normalize rounded negative zero ("-0", "-0.0", "-0.00") to positive zero.
+        if (/^-0(?:\.0+)?$/.test(text)) {
+            text = text.slice(1);
+        }
+        var symbols = { "USD": "$", "EUR": "€", "GBP": "£", "CNY": "¥", "JPY": "¥", "INR": "₹" };
+        if (item.currency) {
+            if (symbols[item.currency] === undefined) {
+                return text + " " + item.currency;
+            }
+            // An overdraft reads "-$5.00", with the sign ahead of the symbol.
+            return text.charAt(0) === "-" ? "-" + symbols[item.currency] + text.slice(1) : symbols[item.currency] + text;
+        }
+        return item.unit ? text + " " + item.unit : text;
     }
 
     // Exactly what the panel draws per provider: the icon, the RowLayout's
@@ -362,14 +413,11 @@ PlasmoidItem {
     // The closest upcoming reset among a provider's exhausted session/weekly
     // windows: { reset: timestamp, label: window label }, or null when no
     // rolling window is exhausted. The reset display only makes sense for
-    // rolling 5h/7d-style limits: monthly allowances — Mistral's EUR windows
-    // and Copilot's premium interactions — already carry their reset in the
-    // row's reset line, so those providers are excluded.
+    // rolling 5h/7d-style limits: monthly allowances (the collector marks
+    // them period "month") already carry their reset in the row's reset
+    // line, so an exhausted one keeps showing 0%.
     function closestExhaustedReset(provider) {
         if (!root.showExhaustedReset) {
-            return null;
-        }
-        if (provider.id === "mistral" || provider.id === "copilot") {
             return null;
         }
         var windows = provider.windows || [];
@@ -378,7 +426,7 @@ PlasmoidItem {
         var closestLabel = "";
         for (var index = 0; index < windows.length; index++) {
             var window = windows[index];
-            if (window.unit !== "percent") {
+            if (window.unit !== "percent" || window.period === "month") {
                 continue;
             }
             var remaining = root.remainingPercent(window);

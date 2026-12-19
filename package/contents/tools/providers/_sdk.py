@@ -247,6 +247,7 @@ def window(
     unit: str | None = None,
     currency: str | None = None,
     minutes: Any = None,
+    period: str | None = None,
 ) -> dict[str, Any] | None:
     """One usage window, or None when the numbers do not define one.
 
@@ -259,6 +260,8 @@ def window(
     reset = iso(reset_at)
     span = num(minutes)
     extra: dict[str, Any] = {"windowMinutes": span} if span else {}
+    if period in {"month"}:
+        extra["period"] = period
     if used_percent is not None or remaining_percent is not None:
         if used_percent is not None:
             used_value = clamp_percent(used_percent)

@@ -2,6 +2,12 @@
 
 ## 1.6.0
 
+- New: prepaid balances render as an amount (`$37.8` in the panel, `Credits
+  $37.75` in the popup, with overdraft minus signs ahead of currency symbols),
+  currency-denominated allowances render with their currency symbol, balance-only
+  providers count as available in the popup header, and exhausted monthly
+  windows stay at `0%` via collector `period: "month"` metadata instead of
+  hardcoded provider ids.
 - New: shared provider helper modules (`_web.py` for web-session/cURL cookie
   parsing, `_aliyun.py` for Alibaba Cloud console gateways, and `_opencode.py`
   for read-only reuse of API keys stored by OpenCode).

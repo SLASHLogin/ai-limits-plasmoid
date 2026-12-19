@@ -25,6 +25,7 @@ class CopilotTest(ProviderTestCase):
         self.assertEqual(win["limit"], 300)
         self.assertEqual(win["unit"], "count")
         self.assertEqual(win["label"], "Premium")
+        self.assertEqual(win["period"], "month")
 
     def test_unlimited_is_not_converted_to_a_total(self):
         payload = fixture("copilot/user.json")
