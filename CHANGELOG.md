@@ -2,6 +2,10 @@
 
 ## 1.6.0
 
+- New: desktop notifications via KNotification when a window falls to the
+  configured threshold (10% by default, or Off), runs out, or becomes usable
+  again, with the reset time. Hidden providers stay quiet, startup records a
+  baseline without firing, and failed or unmeasured reads are not announced.
 - New: panel display modes (`all`, `tightest` provider only, or icons with
   vertical level `bars`) in General settings, and reactive ComboBox binding for
   both panel mode and popup reset text format across Defaults/Reset.
