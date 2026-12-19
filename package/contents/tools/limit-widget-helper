@@ -5,11 +5,10 @@
 
 The helper uses the same local sign-ins as the vendor CLIs: Codex's OAuth file,
 GitHub CLI's credential store, and Claude Code's OAuth login, which is read
-through the usage endpoint behind Claude Code's own /usage. Antigravity's
-model quota is asked of the language server the running app starts on the
-loopback interface. Mistral exposes a
+through the usage endpoint behind Claude Code's own /usage. Mistral exposes a
 plan's allowances only to a browser session, so they are read from an opt-in
-Cookie header pasted into the widget's own configuration. The status-line
+Cookie header pasted into the widget's own configuration. Further providers
+(such as Antigravity) live as modules in providers/. The status-line
 bridge is only a fallback for Claude logins this helper cannot read, and its
 cached values are reported as stale rather than refreshed.
 
@@ -33,7 +32,6 @@ import math
 import os
 from pathlib import Path
 import re
-import ssl
 import subprocess
 import sys
 import tempfile
@@ -43,9 +41,7 @@ from types import ModuleType
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
-from urllib.request import (
-    HTTPRedirectHandler, HTTPSHandler, ProxyHandler, Request, build_opener,
-)
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 # The provider modules sit inside the installed widget package; compiled
 # caches would be left behind there by every upgrade.
@@ -54,7 +50,6 @@ sys.dont_write_bytecode = True
 
 VERSION = 2
 COMMAND_TIMEOUT_SECONDS = 8
-LOOPBACK_TIMEOUT_SECONDS = 2
 CODEX_CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
 CODEX_USAGE_URL = "https://chatgpt.com/backend-api/wham/usage"
 CODEX_REFRESH_URL = "https://auth.openai.com/oauth/token"
@@ -80,13 +75,6 @@ MISTRAL_VIBE_USAGE_URL = (
     "?batch=1&input=%7B%220%22%3A%7B%22json%22%3Anull%2C%22meta%22%3A"
     "%7B%22values%22%3A%5B%22undefined%22%5D%2C%22v%22%3A1%7D%7D%7D"
 )
-# Antigravity's desktop app runs a language server on the loopback interface
-# and records its ports and CSRF token in a daemon file; GetUserStatus answers
-# the per-model quota its own model picker shows.
-ANTIGRAVITY_STATUS_RPC = "/exa.language_server_pb.LanguageServerService/GetUserStatus"
-# Models share a quota pool per vendor, named by the model id's prefix. A
-# family missing here is still shown, titled from the prefix.
-ANTIGRAVITY_FAMILIES = {"gemini": "Gemini", "claude": "Claude", "gpt": "GPT"}
 # React Flight rows: JSON rows start with "[", text/binary rows with one of
 # these length-delimited tags and carry a byte-counted payload that may hold
 # fake rows and newlines.
@@ -128,14 +116,6 @@ PROVIDERS = (
         "symbol": "mistral-symbolic.svg",
         "url": "https://admin.mistral.ai/subscriptions",
         "defaultDetail": "Add a Mistral cookie in providers.json to read usage",
-    },
-    {
-        "id": "antigravity",
-        "name": "Antigravity",
-        "shortName": "V",
-        "symbol": "antigravity-symbolic.svg",
-        "url": "https://antigravity.google",
-        "defaultDetail": "Open Antigravity to read model quota",
     },
 )
 
@@ -1149,292 +1129,6 @@ def mistral_source() -> dict[str, Any]:
     return {"state": "unknown", "detail": "Mistral returned no allowance"}
 
 
-def antigravity_daemon_dir() -> Path:
-    return Path.home() / ".gemini" / "antigravity" / "daemon"
-
-
-def process_alive(pid: int) -> bool:
-    """Whether pid is a live process of this user.
-
-    Antigravity runs as the user, so a pid this user may not signal belongs
-    to someone else: the daemon file outlived its server and the pid was
-    reused.
-    """
-    if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
-        return False
-    try:
-        os.kill(pid, 0)
-    except (OSError, OverflowError):
-        # OverflowError: a corrupt file's pid does not fit a pid_t.
-        return False
-    return True
-
-
-def process_cmdline(pid: int) -> bytes | None:
-    """Raw /proc/<pid>/cmdline bytes, or None when procfs cannot be read."""
-    try:
-        return Path(f"/proc/{pid}/cmdline").read_bytes()
-    except FileNotFoundError:
-        # On Linux with procfs mounted, a missing entry means the process
-        # exited between os.kill and open.
-        return b"" if Path("/proc").is_dir() else None
-    except OSError:
-        return None
-
-
-def antigravity_process_alive(pid: int) -> bool:
-    """Whether pid is still an Antigravity language server of this user."""
-    if not process_alive(pid):
-        return False
-    cmdline = process_cmdline(pid)
-    if cmdline is None:
-        return True
-    if not cmdline:
-        return False
-    lower = cmdline.lower()
-    return b"language_server" in lower or b"antigravity" in lower
-
-
-def valid_port(value: Any) -> int | None:
-    if isinstance(value, bool) or not isinstance(value, int) or not 0 < value < 65536:
-        return None
-    return value
-
-
-def antigravity_servers() -> list[dict[str, Any]]:
-    """The running app's language servers, the most recently started first.
-
-    Antigravity writes {"pid", "httpsPort", "httpPort", "csrfToken"} per
-    server to ~/.gemini/antigravity/daemon/. A file whose process has exited
-    is left behind, so only servers whose pid is still alive are returned.
-    """
-    try:
-        candidates = list(antigravity_daemon_dir().glob("*.json"))
-    except OSError:
-        return []
-
-    def written(path: Path) -> float:
-        try:
-            return path.stat().st_mtime
-        except OSError:
-            return 0.0
-
-    servers: list[dict[str, Any]] = []
-    for path in sorted(candidates, key=written, reverse=True):
-        record = load_json(path)
-        if not isinstance(record, dict):
-            continue
-        pid = record.get("pid")
-        token = record.get("csrfToken")
-        if isinstance(pid, bool) or not isinstance(pid, int) or not antigravity_process_alive(pid):
-            continue
-        # The token travels as a header, which must be printable ASCII.
-        if not isinstance(token, str) or not token or not all(" " < c < "\x7f" for c in token):
-            continue
-        https_port = valid_port(record.get("httpsPort"))
-        http_port = valid_port(record.get("httpPort"))
-        if https_port is None and http_port is None:
-            continue
-        servers.append({"httpsPort": https_port, "httpPort": http_port, "csrfToken": token})
-    return servers
-
-
-class NoRedirect(HTTPRedirectHandler):
-    """Refuse redirects, so a loopback request cannot be sent elsewhere."""
-
-    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
-        return None
-
-
-def loopback_json(url: str, headers: dict[str, str], data: bytes) -> tuple[Any | None, int, str | None]:
-    """POST to a server on 127.0.0.1, bypassing any configured proxy.
-
-    The language server's HTTPS port presents a self-signed certificate for
-    the loopback address, so it is not verified; the request never leaves the
-    machine, and the port and token come from the app's own daemon file.
-    Redirects are refused: with verification off, following one would carry
-    the token to whatever host it names.
-    """
-    context = ssl.create_default_context()
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
-    opener = build_opener(ProxyHandler({}), NoRedirect(), HTTPSHandler(context=context))
-    request = Request(url, headers=headers, method="POST", data=data)
-    try:
-        with opener.open(request, timeout=LOOPBACK_TIMEOUT_SECONDS) as response:
-            try:
-                return json.loads(response.read()), response.status, None
-            except (ValueError, TypeError):
-                return None, response.status, "Invalid JSON response"
-    except HTTPError as error:
-        error.close()
-        return None, error.code, None
-    except (OSError, URLError, TimeoutError, HTTPException):
-        # A port a stale daemon file names may now belong to anything; a
-        # reply that is not HTTP must fail this request, not the collector.
-        return None, 0, "Network request failed"
-
-
-def antigravity_status(server: dict[str, Any]) -> tuple[Any | None, int, str | None]:
-    body = json.dumps({
-        "metadata": {"ideName": "antigravity", "extensionName": "antigravity", "locale": "en"},
-    }).encode("utf-8")
-    headers = {
-        "Content-Type": "application/json",
-        "Connect-Protocol-Version": "1",
-        "X-Codeium-Csrf-Token": server["csrfToken"],
-        "User-Agent": USER_AGENT,
-    }
-    result: tuple[Any | None, int, str | None] = (None, 0, "No language server port")
-    for scheme, port in (("https", server.get("httpsPort")), ("http", server.get("httpPort"))):
-        if port is None:
-            continue
-        result = loopback_json(f"{scheme}://127.0.0.1:{port}{ANTIGRAVITY_STATUS_RPC}", headers, body)
-        if result[2] is None:
-            return result
-    return result
-
-
-def antigravity_family(config: dict[str, Any]) -> tuple[str, str]:
-    """The quota pool a model belongs to: (id, label), e.g. ("gemini", "Gemini")."""
-    name = config.get("modelId")
-    if not isinstance(name, str) or not name.strip():
-        name = config.get("label")
-    key = ""
-    if isinstance(name, str) and name.strip():
-        key = re.split(r"[-_\s]", name.strip().lower(), maxsplit=1)[0]
-    if not key:
-        return "model", "Model"
-    return key, ANTIGRAVITY_FAMILIES.get(key, key.capitalize())
-
-
-def antigravity_reset(value: Any) -> datetime | None:
-    """resetTime as an aware UTC datetime, or None when it does not parse."""
-    if not isinstance(value, str) or not value.strip():
-        return None
-    text = re.sub(r"(\.\d{6})\d+", r"\1", value.strip().replace("Z", "+00:00"))
-    try:
-        moment = datetime.fromisoformat(text)
-    except ValueError:
-        return None
-    if moment.tzinfo is None:
-        return None
-    return moment.astimezone(timezone.utc)
-
-
-def antigravity_windows(status: dict[str, Any]) -> list[dict[str, Any]]:
-    """One percent window per model family, at its tightest model.
-
-    Each model reports quotaInfo {remainingFraction, resetTime}. Models of one
-    vendor draw on one pool, and Antigravity lists every thinking level of
-    every model, so they are folded into a window per family. The family
-    shows its lowest remaining fraction, so a tighter model cap cannot hide
-    behind a looser one.
-    """
-    data = status.get("cascadeModelConfigData")
-    configs = data.get("clientModelConfigs") if isinstance(data, dict) else None
-    if not isinstance(configs, list):
-        return []
-    pools: dict[str, dict[str, Any]] = {}
-    for config in configs:
-        if not isinstance(config, dict):
-            continue
-        quota = config.get("quotaInfo")
-        if not isinstance(quota, dict):
-            continue
-        reset_at = antigravity_reset(quota.get("resetTime"))
-        raw_fraction = quota.get("remainingFraction")
-        if raw_fraction is None:
-            # The response is proto3 JSON, which omits a field at its zero
-            # value: a quota with a reset time and no fraction is exhausted.
-            # Without a readable reset time nothing is known about it.
-            if reset_at is None:
-                continue
-            raw_fraction = 0
-        fraction = finite_number(raw_fraction)
-        if fraction is None or not math.isfinite(fraction):
-            continue
-        fraction = min(1.0, float(fraction))
-        key, label = antigravity_family(config)
-        pool = pools.get(key)
-        if (
-            pool is None
-            or fraction < pool["fraction"]
-            or (
-                fraction == pool["fraction"]
-                and reset_at is not None
-                and (pool["resetAt"] is None or reset_at < pool["resetAt"])
-            )
-        ):
-            pools[key] = {"label": label, "fraction": fraction, "resetAt": reset_at}
-
-    windows: list[dict[str, Any]] = []
-    for key, pool in pools.items():
-        window = normalize_window({
-            "id": key,
-            "label": pool["label"],
-            "unit": "percent",
-            "used_percentage": round((1 - pool["fraction"]) * 100, 2),
-            "resetAt": pool["resetAt"].isoformat() if pool["resetAt"] else None,
-        }, key, pool["label"])
-        if window:
-            windows.append(window)
-    return windows
-
-
-def antigravity_source() -> dict[str, Any]:
-    """The model quota the running Antigravity app reports for its sign-in."""
-    servers = antigravity_servers()
-    if not servers:
-        return {"state": "unauthenticated", "detail": "Open Antigravity to read model quota"}
-
-    # The newest server is the one the app is most likely running, so when
-    # none answers with model quota, its failure is the one reported.
-    first_failure: tuple[Any | None, int, str | None] | None = None
-    user: dict[str, Any] | None = None
-    windows: list[dict[str, Any]] = []
-    for server in servers:
-        payload, status, error = antigravity_status(server)
-        # A reused port can answer 200 with something that is not the app,
-        # and a signed-out or still-starting server answers without quota;
-        # either way the next server may still have it.
-        if not error and 200 <= status < 300 and isinstance(payload, dict):
-            candidate = payload.get("userStatus")
-            if isinstance(candidate, dict):
-                candidate_windows = antigravity_windows(candidate)
-                if candidate_windows:
-                    user = candidate
-                    windows = candidate_windows
-                    break
-        first_failure = first_failure or (payload, status, error)
-    else:
-        assert first_failure is not None
-        payload, status, error = first_failure
-        if error:
-            return {"state": "error", "detail": "Antigravity quota request failed"}
-        if status in {401, 403}:
-            return {"state": "error", "detail": "Antigravity refused the quota request"}
-        if not 200 <= status < 300 or not isinstance(payload, dict):
-            return {"state": "error", "detail": f"Antigravity quota request failed ({status})"}
-        if not isinstance(payload.get("userStatus"), dict):
-            return {"state": "unauthenticated", "detail": "Sign in to Antigravity to read model quota"}
-        return {"state": "unknown", "detail": "Antigravity returned no model quota"}
-
-    assert user is not None
-
-    detail = None
-    tier = user.get("userTier")
-    if isinstance(tier, dict) and isinstance(tier.get("name"), str) and tier["name"].strip():
-        detail = tier["name"].strip()
-    else:
-        plan = user.get("planStatus")
-        info = plan.get("planInfo") if isinstance(plan, dict) else None
-        name = info.get("planName") if isinstance(info, dict) else None
-        if isinstance(name, str) and name.strip():
-            detail = f"Antigravity {name.strip()}"
-    return {"state": "ok", "windows": windows, "detail": detail or "Antigravity model quota"}
-
-
 def shutil_which(command: str) -> str | None:
     for directory in os.environ.get("PATH", os.defpath).split(os.pathsep):
         candidate = Path(directory) / command
@@ -1664,8 +1358,6 @@ def auto_source(provider_id: str) -> dict[str, Any] | None:
         return copilot_source()
     if provider_id == "mistral":
         return mistral_source()
-    if provider_id == "antigravity":
-        return antigravity_source()
     # Claude's own /usage endpoint is authoritative and does not need Claude
     # Code to be running; the status-line cache is only a labelled fallback.
     if provider_id == "claude":
@@ -1678,7 +1370,7 @@ def auto_source(provider_id: str) -> dict[str, Any] | None:
 
 # --- Provider modules ---------------------------------------------------------
 #
-# Every provider beyond the five above is one module in providers/, next to
+# Every provider beyond the four above is one module in providers/, next to
 # this file, written against providers/_sdk.py. A module that finds nothing
 # set up on this machine returns None and gets no row at all, so supporting a
 # provider costs a user who does not use it nothing — not even a line in the
@@ -2100,7 +1792,6 @@ BUILTIN_SETUP = {
     "claude": ("oauth", "Sign in with Claude Code (~/.claude/.credentials.json)"),
     "copilot": ("cli", "Sign in with the GitHub CLI (gh auth login)"),
     "mistral": ("web", "cookie in providers.json, from admin.mistral.ai/subscription"),
-    "antigravity": ("local", "Open Antigravity (~/.gemini/antigravity/daemon/*.json)"),
 }
 
 
