@@ -21,19 +21,14 @@ because this project does not hold them.
 
 ## Files this applies to
 
-| File | Mark | Owner |
-| --- | --- | --- |
-| `package/contents/icons/codex-symbolic.svg` | OpenAI Blossom | OpenAI |
-| `package/contents/icons/claude-symbolic.svg` | Claude mark | Anthropic |
-| `package/contents/icons/copilot-symbolic.svg` | GitHub mark | GitHub, Inc. |
-| `package/contents/icons/mistral-symbolic.svg` | Mistral mark | Mistral AI |
-
-Marks of the providers read through provider modules:
-
 <!-- BEGIN provider-modules -->
 | File | Mark | Owner |
 | --- | --- | --- |
 | `package/contents/icons/antigravity-symbolic.svg` | Antigravity mark | Google LLC |
+| `package/contents/icons/codex-symbolic.svg` | OpenAI Blossom | OpenAI |
+| `package/contents/icons/claude-symbolic.svg` | Claude mark | Anthropic |
+| `package/contents/icons/copilot-symbolic.svg` | GitHub mark | GitHub, Inc. |
+| `package/contents/icons/mistral-symbolic.svg` | Mistral mark | Mistral AI |
 <!-- END provider-modules -->
 
 `codex-generic-symbolic.svg` depicts no one's mark. It is a neutral terminal
