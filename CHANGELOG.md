@@ -2,6 +2,8 @@
 
 ## 1.7.0
 
+- Changed: "Hide providers with no usage yet" also hides them from the taskbar
+  tooltip.
 - New: a setting, "Keep showing the remaining percentage in the panel", keeps
   an exhausted window's `0%` in the panel and tooltip instead of the time
   until its reset. The reset stays in the popup's R hint. Off by default.

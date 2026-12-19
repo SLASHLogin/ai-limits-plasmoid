@@ -189,7 +189,7 @@ Right-click the widget → **Configure AI Limits…**.
 | --- | --- | --- | --- |
 | Refresh interval | 1–60 minutes | 5 minutes | How often the collector runs. **Refresh** in the popup runs it at once. |
 | Show unavailable providers | on/off | on | Off hides rows that are neither `ok` nor `stale`. |
-| Hide providers with no usage yet in the panel | on/off | off | Panel only: hides providers with no sign-in, no allowance, or an untouched (100%) allowance. Error rows stay. |
+| Hide providers with no usage yet in the panel and tooltip | on/off | off | Panel and tooltip only: hides providers with no sign-in, no allowance, or an untouched (100%) allowance. Error rows stay. |
 | Show the closest reset when a rolling window is exhausted | on/off | on | The panel shows the time until reset in place of an exhausted rolling window. Monthly allowances, such as Mistral's and Copilot's, are excluded: their rows already carry their reset time. |
 | Keep showing the remaining percentage in the panel | on/off | off | With the option above on, keeps an exhausted window's `0%` in the panel and tooltip instead of the time until reset. The reset stays in the popup's `R` hint. |
 | Panel shows | Every provider's values / Only the provider closest to running out / Icons with level bars / Icons with segment meters | Every provider's values | See [panel modes](../README.md#panel-modes). |
