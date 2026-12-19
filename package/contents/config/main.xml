@@ -36,7 +36,8 @@
             <default>true</default>
         </entry>
         <!-- What the panel draws: "all" providers' values, only the
-             "tightest" one, or icons with level "bars". -->
+             "tightest" one, icons with level "bars", or icons with monochrome
+             LCD-style "segments" columns (one column per percentage). -->
         <entry name="panelMode" type="String">
             <default>all</default>
         </entry>

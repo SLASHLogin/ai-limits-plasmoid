@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.0
+
+- New: a fourth panel display mode, "Icons with segment meters" (`segments`),
+  draws each provider's percentages as monochrome, LCD-style segment columns
+  (one column per percentage the text would show, so Claude and ChatGPT get
+  two and Copilot gets one). Segments fill from the bottom with unlit segments
+  ghosted; exhausted rolling-window resets and prepaid balances stay text.
+
 ## 1.6.0
 
 - Docs: split `README.md` into how-to guides + [`docs/reference.md`](docs/reference.md),

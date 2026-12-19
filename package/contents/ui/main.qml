@@ -32,12 +32,21 @@ PlasmoidItem {
     readonly property bool showExhaustedReset: Plasmoid.configuration.showExhaustedReset !== false
     readonly property bool showPace: Plasmoid.configuration.showPace !== false
     // What the panel draws: every provider's values ("all"), only the
-    // provider closest to running out ("tightest"), or each provider's icon
-    // with a level bar instead of text ("bars").
+    // provider closest to running out ("tightest"), each provider's icon
+    // with a single level bar ("bars"), or each provider's icon with
+    // LCD-style segment meter columns ("segments").
     readonly property string panelMode: {
         var mode = String(Plasmoid.configuration.panelMode || "");
-        return mode === "tightest" || mode === "bars" ? mode : "all";
+        return mode === "tightest" || mode === "bars" || mode === "segments" ? mode : "all";
     }
+    // Segment meter geometry. The horizontal panel has the height for five
+    // segments; the vertical one is 38 px wide, so its columns are narrower
+    // and shorter. compactProviderWidth sums these, so they must match the
+    // widths SegmentMeters lays out.
+    readonly property int meterSegments: root.horizontalPanel ? 5 : 4
+    readonly property int meterSegmentHeight: root.horizontalPanel ? 3 : 2
+    readonly property int meterColumnWidth: root.horizontalPanel ? 6 : 5
+    readonly property int meterColumnGap: 2
     readonly property int notifyThreshold: {
         var configured = Plasmoid.configuration.notifyThreshold;
         if (configured === undefined || configured === null) {
@@ -300,7 +309,13 @@ PlasmoidItem {
         return Math.max(0, Math.min(100, item.remaining / item.limit * 100));
     }
 
-    function compactValue(provider) {
+    // The percentages the panel shows for a provider, in the order it shows
+    // them: the session window first, then the tightest weekly one, or the
+    // second window of a provider with no weekly one. An empty list means no
+    // percentage value (e.g. a prepaid balance or an unmeasured row).
+    // compactValue's text and the segment meters both read this list, so the
+    // two display modes can never disagree about a provider's numbers.
+    function compactPercents(provider) {
         var entries = [];
         if (provider && provider.windows && typeof provider.windows.length === "number") {
             for (var index = 0; index < provider.windows.length; index++) {
@@ -328,7 +343,7 @@ PlasmoidItem {
                 }
             }
             if (weekly.length > 0) {
-                return String(Math.round(entries[0].percent)) + "%/" + String(Math.round(Math.min.apply(null, weekly))) + "%";
+                return [entries[0].percent, Math.min.apply(null, weekly)];
             }
             // With no weekly window, a second window is a separate budget of
             // the same length — Mistral's Vibe Code allowance next to its API
@@ -336,9 +351,30 @@ PlasmoidItem {
             // rather than only the tighter one.
             if (entries.length > 1) {
                 var rest = entries.slice(1).map(function (entry) { return entry.percent; });
-                return String(Math.round(entries[0].percent)) + "%/" + String(Math.round(Math.min.apply(null, rest))) + "%";
+                return [entries[0].percent, Math.min.apply(null, rest)];
             }
-            return String(Math.round(entries[0].percent)) + "%";
+            return [entries[0].percent];
+        }
+        // A prepaid balance has no allowance to take a share of, so leave it
+        // to compactValue's text formatting rather than turning it into a meter.
+        var balances = provider && provider.balances && typeof provider.balances.length === "number" ? provider.balances : [];
+        for (var bIndex = 0; bIndex < balances.length; bIndex++) {
+            if (root.formatAmount(balances[bIndex]) !== "—") {
+                return [];
+            }
+        }
+        if (provider && typeof provider.detail === "string" && provider.detail.toLowerCase().indexOf("unlimited") !== -1) {
+            return [100];
+        }
+        return [];
+    }
+
+    function compactValue(provider) {
+        var percents = root.compactPercents(provider);
+        if (percents.length > 0) {
+            return percents.map(function (percent) {
+                return String(Math.round(percent)) + "%";
+            }).join("/");
         }
         // A prepaid balance has no allowance to take a share of, so the
         // panel shows the amount itself: "$37.8".
@@ -349,10 +385,14 @@ PlasmoidItem {
                 return formattedBalance;
             }
         }
-        if (provider && typeof provider.detail === "string" && provider.detail.toLowerCase().indexOf("unlimited") !== -1) {
-            return "100%";
-        }
         return "—";
+    }
+
+    // Whether the panel draws a provider's segment meters rather than its
+    // text: only in "segments" mode and with a percentage to draw. An
+    // exhausted window's reset or a prepaid balance stays text.
+    function showsSegmentMeters(provider) {
+        return root.panelMode === "segments" && root.panelReset(provider) === "" && root.compactPercents(provider).length > 0;
     }
 
     // A compact amount with its currency symbol, or with its unit when it
@@ -389,12 +429,16 @@ PlasmoidItem {
     }
 
     // Exactly what the panel draws per provider: the icon, the RowLayout's
-    // 3 px spacing, and the text. No padding beyond that — any slack inside
-    // a cell would land on the widget's right edge and unbalance its
-    // margins.
+    // 3 px spacing, and the text, level bar, or segment columns. No padding
+    // beyond that — any slack inside a cell would land on the widget's right
+    // edge and unbalance its margins.
     function compactProviderWidth(provider) {
         if (root.panelMode === "bars") {
             return 16 + 3 + 4;
+        }
+        var columns = root.showsSegmentMeters(provider) ? root.compactPercents(provider).length : 0;
+        if (columns > 0) {
+            return 16 + 3 + columns * root.meterColumnWidth + (columns - 1) * root.meterColumnGap;
         }
         return 16 + 3 + Math.ceil(compactFontMetrics.advanceWidth(root.panelValue(provider)));
     }
@@ -709,6 +753,10 @@ PlasmoidItem {
                 delegate: RowLayout {
                     id: horizontalProvider
                     required property var modelData
+                    readonly property var percents: root.compactPercents(horizontalProvider.modelData)
+                    // Read once, so the label and the meter can never both
+                    // show, or both hide, for the same provider.
+                    readonly property bool useMeters: root.showsSegmentMeters(horizontalProvider.modelData)
                     Layout.preferredWidth: root.compactProviderWidth(horizontalProvider.modelData)
                     Layout.fillHeight: true
                     spacing: 3
@@ -738,10 +786,24 @@ PlasmoidItem {
                     }
 
                     QQC2.Label {
-                        visible: root.panelMode !== "bars"
+                        // In "segments" mode a meter stands in for percentages,
+                        // except where there is no percentage or an exhausted
+                        // window's reset.
+                        visible: root.panelMode !== "bars" && !horizontalProvider.useMeters
                         text: root.panelValue(horizontalProvider.modelData)
                         font.pixelSize: 10
                         color: Kirigami.Theme.textColor
+                    }
+
+                    SegmentMeters {
+                        visible: horizontalProvider.useMeters
+                        Layout.alignment: Qt.AlignVCenter
+                        // No columns are built while the meter is hidden or in the unused orientation.
+                        percents: horizontalProvider.useMeters && root.horizontalPanel ? horizontalProvider.percents : []
+                        segments: root.meterSegments
+                        segmentHeight: root.meterSegmentHeight
+                        columnWidth: root.meterColumnWidth
+                        columnGap: root.meterColumnGap
                     }
 
                     // "bars": the tightest window's remaining share as a
@@ -776,6 +838,10 @@ PlasmoidItem {
                 delegate: RowLayout {
                     id: verticalProvider
                     required property var modelData
+                    readonly property var percents: root.compactPercents(verticalProvider.modelData)
+                    // Read once, so the label and the meter can never both
+                    // show, or both hide, for the same provider.
+                    readonly property bool useMeters: root.showsSegmentMeters(verticalProvider.modelData)
                     Layout.alignment: Qt.AlignHCenter
                     spacing: 3
 
@@ -804,10 +870,24 @@ PlasmoidItem {
                     }
 
                     QQC2.Label {
-                        visible: root.panelMode !== "bars"
+                        // In "segments" mode a meter stands in for percentages,
+                        // except where there is no percentage or an exhausted
+                        // window's reset.
+                        visible: root.panelMode !== "bars" && !verticalProvider.useMeters
                         text: root.panelValue(verticalProvider.modelData)
                         font.pixelSize: 9
                         color: Kirigami.Theme.textColor
+                    }
+
+                    SegmentMeters {
+                        visible: verticalProvider.useMeters
+                        Layout.alignment: Qt.AlignVCenter
+                        // No columns are built while the meter is hidden or in the unused orientation.
+                        percents: verticalProvider.useMeters && !root.horizontalPanel ? verticalProvider.percents : []
+                        segments: root.meterSegments
+                        segmentHeight: root.meterSegmentHeight
+                        columnWidth: root.meterColumnWidth
+                        columnGap: root.meterColumnGap
                     }
 
                     // "bars": the tightest window's remaining share as a

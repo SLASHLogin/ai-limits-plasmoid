@@ -304,9 +304,10 @@ would last to its reset.
 ### Panel modes
 
 The panel can show every provider's values (the default), only the provider
-closest to running out — the one window with the lowest share left — or each
-provider's icon with a level bar instead of text. The popup is not
-affected.
+closest to running out — the one window with the lowest share left — each
+provider's icon with a single level bar, or each provider's icon with
+monochrome, LCD-style segment meters (one column per percentage, keeping reset
+countdowns and prepaid balances as text). The popup is not affected.
 
 ### Notifications
 
