@@ -133,7 +133,7 @@ def parse_window(raw: Any, slot: str, default_label: str, headers: dict[str, str
     item = dict(raw) if isinstance(raw, dict) else {}
     used_pct = _used_percent(item)
     if used_pct is None:
-        header_name = "x-codex-primary-used-percent" if slot == "primary" else "x-codex-secondary-used-percent"
+        header_name = "x-codex-primary-used-percent" if slot.startswith("primary") else "x-codex-secondary-used-percent"
         lowered = {k.lower(): v for k, v in headers.items()}
         header_value = num(lowered.get(header_name))
         if header_value is not None and header_value <= 100:
@@ -200,7 +200,7 @@ def fetch_at(ctx: Context, path: Path) -> dict[str, Any]:
 
     windows: list[dict[str, Any]] = []
     for slot, fallback_label in (("primary_window", "5h"), ("secondary_window", "7d")):
-        item = parse_window(rate_limit.get(slot), slot, fallback_label.removesuffix("_window"), response.headers)
+        item = parse_window(rate_limit.get(slot), slot, fallback_label, response.headers)
         if item:
             windows.append(item)
 

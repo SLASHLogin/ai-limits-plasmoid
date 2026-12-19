@@ -345,6 +345,23 @@ class LoaderTest(unittest.TestCase):
         rows = self.run_helper({"demo": self.MODULE % "demo"}, {"providers": {"demo": {"apiKey": "k", "enabled": False}}})
         self.assertNotIn("demo", rows)
 
+    def test_disabled_module_is_not_resurrected_by_codexbar(self):
+        with tempfile.TemporaryDirectory() as temp:
+            fake_cli = Path(temp) / "fake-codexbar"
+            fake_cli.write_text(
+                "#!/bin/sh\n"
+                "printf '%s' '{\"providers\":[{\"provider\":\"demo\",\"usage\":{\"primary\":{\"usedPercent\":20,\"windowMinutes\":300}}}]}'\n",
+                encoding="utf-8",
+            )
+            fake_cli.chmod(0o755)
+            rows = self.run_helper(
+                {"demo": self.MODULE % "demo"},
+                {"providers": {"demo": {"apiKey": "k", "enabled": False}}},
+                {"LIMIT_WIDGET_CODEXBAR": str(fake_cli)},
+            )
+            self.assertNotIn("demo", rows)
+            self.assertNotIn("codexbar:demo", rows)
+
     def test_crashing_and_broken_modules_are_contained(self):
         crashing = self.MODULE.replace("return ok(", "raise RuntimeError('boom'); return ok(") % "crash"
         rows = self.run_helper(
