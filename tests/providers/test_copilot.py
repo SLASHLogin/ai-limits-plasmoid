@@ -117,6 +117,24 @@ class CopilotTest(ProviderTestCase):
         self.assertEqual(record["state"], "unknown")
         self.assertEqual(record["detail"], "This GitHub account has no Copilot access")
 
+    def test_overage_shows_as_exhausted_not_unknown(self):
+        payload = fixture("copilot/user.json")
+        payload["quota_snapshots"]["premium_interactions"]["remaining"] = -12
+        ctx = self.context(commands={"gh api copilot_internal/user": (0, payload)})
+        record = self.normalized(ctx)
+        self.assertEqual(record["state"], "ok")
+        self.assertEqual(record["windows"][0]["remaining"], 0)
+        self.assertEqual(record["windows"][0]["limit"], 300)
+
+    def test_non_finite_remaining_is_unknown(self):
+        for value in (float("nan"), float("inf"), float("-inf"), True):
+            payload = fixture("copilot/user.json")
+            payload["quota_snapshots"]["premium_interactions"]["remaining"] = value
+            ctx = self.context(commands={"gh api copilot_internal/user": (0, payload)})
+            record = self.fetch(ctx)
+            self.assertEqual(record["state"], "unknown", value)
+            self.assertNotIn("windows", record)
+
 
 if __name__ == "__main__":
     unittest.main()
