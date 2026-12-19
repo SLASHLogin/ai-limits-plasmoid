@@ -61,13 +61,16 @@ it": the whole point of the widget is to be trustworthy at a glance.
 
 ## Adding a provider
 
-1. Add a spec to `PROVIDERS` in `package/contents/tools/limit-widget-helper`.
-2. Return windows through `normalize_window`, with `unit` set to `percent` or
-   `count` so the applet knows how to render them.
-3. Add a symbolic 24px SVG to `package/contents/icons/` and record its source
-   and license in `THIRD_PARTY_NOTICES.md`.
-4. Cover the new source in `tests/test_helper.py` with a fixture, not a live
-   request.
+1. Add a module `package/contents/tools/providers/<id>.py` exporting `SPEC`
+   and `fetch(ctx)` against `providers/_sdk.py`.
+2. Build windows with `window(...)` and prepaid balances with `balance(...)`
+   (never invent a number when a limit is absent).
+3. Add a symbolic 24px SVG to `package/contents/icons/` (or use
+   `codex-generic-symbolic.svg`) and record its attribution in `SPEC["icon"]`.
+4. Add `tests/providers/test_<id>.py` using `testkit.ProviderTestCase` with
+   recorded fixtures in `tests/fixtures/providers/<id>/`, never a live request.
+5. Run `python3 tools/gen-provider-docs.py` to refresh `docs/provider-support.md`,
+   `THIRD_PARTY_NOTICES.md`, and `TRADEMARKS.md`.
 
 ## Sign your work
 

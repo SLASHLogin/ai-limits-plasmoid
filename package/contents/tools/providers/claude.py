@@ -175,11 +175,14 @@ def usage_request(ctx: Context, token: str) -> Response:
 def parse_window(raw: Any, key: str, label: str) -> dict[str, Any] | None:
     if not isinstance(raw, dict):
         return None
+    used = num(raw.get("utilization"))
+    if used is None or used > 100:
+        return None
     reset_at = raw.get("resets_at")
     return window(
         key,
         label,
-        used_percent=raw.get("utilization"),
+        used_percent=used,
         reset_at=reset_at if isinstance(reset_at, str) else None,
     )
 
@@ -240,7 +243,11 @@ def cache_source(ctx: Context) -> dict[str, Any] | None:
     if not isinstance(payload, dict):
         return None
     providers = payload.get("providers", payload)
-    record = providers.get("claude") if isinstance(providers, dict) else None
+    record: Any = None
+    if isinstance(providers, dict):
+        record = providers.get("claude")
+    elif isinstance(providers, list):
+        record = next((item for item in providers if isinstance(item, dict) and item.get("id") == "claude"), None)
     if not isinstance(record, dict) or not record.get("windows"):
         return None
     result = dict(record)

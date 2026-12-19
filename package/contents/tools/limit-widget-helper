@@ -663,6 +663,9 @@ def snapshot() -> dict[str, Any]:
         for spec, module in modules:
             entry = configured.get(spec["id"], {})
             if entry.get("enabled") is False:
+                # Explicitly disabled providers stay covered so CodexBar cannot
+                # resurrect them as codexbar:<id>.
+                covered.add(spec["id"])
                 continue
             future = None
             if "command" not in entry and auto and executor is not None:
