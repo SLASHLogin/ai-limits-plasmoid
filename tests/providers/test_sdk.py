@@ -274,7 +274,7 @@ class ContextTest(ProviderTestCase):
 class LoaderTest(unittest.TestCase):
     """The helper's side: discovery, parallel fetch, and absent rows."""
 
-    def run_helper(self, modules, providers_json=None, extra_env=None):
+    def run_helper_raw(self, modules, providers_json=None, extra_env=None, args=("--json",)):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
             directory = base / "providers"
@@ -301,9 +301,12 @@ class LoaderTest(unittest.TestCase):
                 "LIMIT_WIDGET_CODEXBAR": str(base / "no-codexbar"),
             })
             env.update(extra_env or {})
-            completed = subprocess.run([sys.executable, str(HELPER), "--json"], env=env, capture_output=True,
-                                       text=True, timeout=60, check=True)
-            return {p["id"]: p for p in json.loads(completed.stdout)["providers"]}
+            return subprocess.run([sys.executable, str(HELPER), *args], env=env, capture_output=True,
+                                  text=True, timeout=60, check=True).stdout
+
+    def run_helper(self, modules, providers_json=None, extra_env=None):
+        stdout = self.run_helper_raw(modules, providers_json, extra_env, args=("--json",))
+        return {p["id"]: p for p in json.loads(stdout)["providers"]}
 
     MODULE = (
         "from ._sdk import ok, window\n"
@@ -439,6 +442,96 @@ class LoaderTest(unittest.TestCase):
         self.assertEqual(rows["zeta"]["state"], "unsupported")
         self.assertTrue(rows["zeta"].get("independentPools"))
         self.assertNotIn("independentPools", rows["alpha"])
+
+    def test_text_report(self):
+        from datetime import datetime, timezone
+
+        helper = _helper()
+        now = datetime(2026, 6, 1, 12, 0, tzinfo=timezone.utc)
+        soon = datetime(2026, 6, 1, 13, 30, tzinfo=timezone.utc)
+        later = datetime(2026, 6, 3, 15, 0, tzinfo=timezone.utc)
+        soon_local = datetime.fromtimestamp(soon.timestamp()).strftime("%H:%M")
+        later_local = datetime.fromtimestamp(later.timestamp()).strftime("%d %b %H:%M")
+        report = helper.text_report({"providers": [{
+            "name": "Demo", "state": "ok", "detail": "Pro plan",
+            "status": {"indicator": "minor", "description": "Degraded"},
+            "windows": [
+                {"label": "5h", "unit": "percent", "remaining": 40, "limit": 100,
+                 "resetAt": "2026-06-01T14:00:00Z", "runsOutAt": soon.isoformat()},
+                {"label": "7d", "unit": "percent", "remaining": 20, "limit": 100,
+                 "resetAt": "2026-06-04T12:00:00Z", "runsOutAt": later.isoformat()},
+                {"label": "Month", "unit": "count", "remaining": 4.25, "limit": 10, "currency": "USD",
+                 "resetAt": "2026-06-01T12:25:00Z"},
+                {"label": "Unlimited", "unit": "count", "remaining": None, "limit": None},
+                {"label": "ZeroLimit", "unit": "count", "remaining": 0, "limit": 0},
+            ],
+            "balances": [
+                {"label": "Credits", "amount": 3, "unit": "credits"},
+                {"label": "Tokens", "amount": 1_000_000, "unit": "tokens"},
+                {"label": "Fractional", "amount": 123456.78, "unit": "tokens"},
+                {"label": "Bad", "amount": float("nan"), "currency": "USD"},
+                {"label": "Bool", "amount": True, "unit": "credits"},
+                {"amount": None},
+            ],
+        }, {
+            "name": "Edge", "state": None, "status": {"indicator": ""},
+            "windows": None, "balances": None,
+        }, {
+            "name": "IncidentNoDesc", "state": "ok", "status": {"indicator": "major"},
+            "windows": [{"label": None, "unit": "percent", "remaining": 10, "limit": 100,
+                         "resetAt": "2026-05-01T00:00:00Z", "runsOutAt": "2026-05-01T00:00:00Z"}],
+            "balances": [],
+        }, {
+            "name": "Healthy", "state": "unauthenticated", "status": {"indicator": "none"},
+            "windows": [], "balances": [],
+        }]}, now=now)
+        self.assertEqual(report.splitlines(), [
+            "Demo  [minor: Degraded]",
+            f"  5h             40% left  (runs out {soon_local}, resets in 2h)",
+            f"  7d             20% left  (runs out {later_local}, resets in 3d)",
+            "  Month          $4.25 / $10.00 left  (resets in 25min)",
+            "  Unlimited      —",
+            "  ZeroLimit      —",
+            "  Credits        3 credits",
+            "  Tokens         1000000 tokens",
+            "  Fractional     123456.78 tokens",
+            "  Bad            —",
+            "  Bool           —",
+            "  Balance        —",
+            "  Pro plan",
+            "Edge",
+            "  unknown",
+            "IncidentNoDesc  [major: incident]",
+            "  Window         10% left",
+            "Healthy",
+            "  unauthenticated",
+        ])
+
+    def test_text_report_puts_an_overdraft_sign_before_the_symbol(self):
+        helper = _helper()
+        report = helper.text_report({"providers": [{
+            "name": "Demo", "state": "ok",
+            "windows": [],
+            "balances": [{"label": "Credits", "amount": -5, "currency": "USD"},
+                         {"label": "Top-up", "amount": -1234.5, "currency": "EUR"},
+                         {"label": "Other", "amount": -2, "currency": "CHF"},
+                         {"label": "TinyNeg", "amount": -0.001, "currency": "USD"},
+                         {"label": "TinyUnit", "amount": -0.001, "unit": "credits"}],
+        }]})
+        self.assertEqual(report.splitlines(), [
+            "Demo",
+            "  Credits        -$5.00",
+            "  Top-up         -€1,234.50",
+            "  Other          -2.00 CHF",
+            "  TinyNeg        $0.00",
+            "  TinyUnit       0 credits",
+        ])
+
+    def test_cli_text_flag(self):
+        stdout = self.run_helper_raw({"demo": self.MODULE % "demo"},
+                                     {"providers": {"demo": {"apiKey": "k"}}},
+                                     args=("--text",))
+        self.assertEqual(stdout.splitlines(), ["Demo", "  Month          3 / 4 left"])
 
     def test_list_providers(self):
         completed = subprocess.run([sys.executable, str(HELPER), "--list-providers"], capture_output=True,

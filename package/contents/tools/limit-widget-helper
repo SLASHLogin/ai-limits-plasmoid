@@ -77,12 +77,12 @@ def provider_records(payload: Any) -> dict[str, dict[str, Any]]:
     return {}
 
 
-def finite_number(value: Any) -> int | float | None:
+def finite_number(value: Any, *, allow_negative: bool = False) -> int | float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     # NaN and the infinities would reach the applet as invalid JSON and blank
     # the whole widget, not just this value.
-    if not math.isfinite(value) or value < 0:
+    if not math.isfinite(value) or (not allow_negative and value < 0):
         return None
     return value
 
@@ -190,8 +190,8 @@ def normalize_balance(raw: Any, index: int) -> dict[str, Any] | None:
     """A prepaid balance: an amount with no allowance to divide it by."""
     if not isinstance(raw, dict):
         return None
-    amount = raw.get("amount")
-    if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount):
+    amount = finite_number(raw.get("amount"), allow_negative=True)
+    if amount is None:
         return None
     label = raw.get("label")
     balance = {
@@ -739,6 +739,120 @@ def list_providers() -> str:
     return "\n".join(f"{item['id']:<18} {item['name']:<24} {item['setup']}" for item in provider_catalog())
 
 
+CURRENCY_SYMBOLS = {"USD": "$", "EUR": "€", "GBP": "£", "CNY": "¥", "JPY": "¥", "INR": "₹"}
+
+
+def remaining_share(window: dict[str, Any]) -> float | None:
+    remaining = finite_number(window.get("remaining"))
+    limit = finite_number(window.get("limit"))
+    if remaining is None or limit is None or limit <= 0:
+        return None
+    return round(max(0.0, min(100.0, remaining / limit * 100)), 2)
+
+
+def parse_time(value: Any) -> float | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.timestamp()
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def format_amount(value: Any, currency: str | None = None, unit: str | None = None) -> str:
+    # Adding 0.0 normalizes -0.0 to 0.0 so tiny negative values never render as "-$0.00" or "-0".
+    rounded = round(float(value), 2) + 0.0
+    if currency:
+        code = currency.upper()
+        text = f"{rounded:,.2f}"
+        if code not in CURRENCY_SYMBOLS:
+            return f"{text} {code}"
+        # An overdraft reads "-$5.00", with the sign ahead of the symbol.
+        return f"-{CURRENCY_SYMBOLS[code]}{text[1:]}" if text.startswith("-") else CURRENCY_SYMBOLS[code] + text
+    text = f"{rounded:.2f}".rstrip("0").rstrip(".")
+    return f"{text} {unit}" if unit else text
+
+
+def format_reset(value: Any, now: datetime) -> str:
+    moment = parse_time(value)
+    if moment is None:
+        return ""
+    seconds = moment - now.timestamp()
+    if seconds <= 0:
+        return ""
+    if seconds >= 86400:
+        return f"resets in {round(seconds / 86400)}d"
+    if seconds >= 3600:
+        return f"resets in {round(seconds / 3600)}h"
+    return f"resets in {max(1, round(seconds / 60))}min"
+
+
+def format_runs_out(value: Any, now: datetime) -> str:
+    moment = parse_time(value)
+    if moment is None:
+        return ""
+    seconds = moment - now.timestamp()
+    if seconds <= 0:
+        return ""
+    try:
+        local_time = datetime.fromtimestamp(moment)
+    except (OverflowError, OSError, ValueError):
+        return ""
+    stamp = local_time.strftime("%d %b %H:%M") if seconds >= 86400 else local_time.strftime("%H:%M")
+    return f"runs out {stamp}"
+
+
+def text_report(payload: dict[str, Any], *, now: datetime | None = None) -> str:
+    """The snapshot as terminal text: one block per provider, values left."""
+    current = now if now is not None else datetime.now(timezone.utc)
+    lines: list[str] = []
+    for row in payload.get("providers") or []:
+        state = row.get("state") or "unknown"
+        header = str(row.get("name") or row.get("id") or "Provider")
+        status = row.get("status")
+        if isinstance(status, dict):
+            indicator = status.get("indicator")
+            if isinstance(indicator, str) and indicator and indicator not in ("none", "unknown"):
+                header += f"  [{indicator}: {status.get('description') or 'incident'}]"
+        lines.append(header)
+        shown = False
+        for window in row.get("windows") or []:
+            share = remaining_share(window)
+            if window.get("unit") == "percent":
+                value = f"{share:g}% left" if share is not None else "—"
+            else:
+                currency = window.get("currency")
+                remaining = finite_number(window.get("remaining"))
+                limit = finite_number(window.get("limit"))
+                if remaining is not None and limit is not None and limit > 0:
+                    value = f"{format_amount(remaining, currency)} / {format_amount(limit, currency)} left"
+                else:
+                    value = "—"
+            extra = [part for part in (
+                format_runs_out(window.get("runsOutAt"), current),
+                format_reset(window.get("resetAt"), current),
+            ) if part]
+            suffix = f"  ({', '.join(extra)})" if extra else ""
+            label = str(window.get("label") or "Window")
+            lines.append(f"  {label:<14} {value}{suffix}")
+            shown = True
+        for balance in row.get("balances") or []:
+            amount = finite_number(balance.get("amount"), allow_negative=True)
+            rendered = format_amount(amount, balance.get("currency"), balance.get("unit")) if amount is not None else "—"
+            label = str(balance.get("label") or "Balance")
+            lines.append(f"  {label:<14} {rendered}")
+            shown = True
+        detail = row.get("detail")
+        if detail:
+            lines.append(f"  {detail}")
+        elif not shown:
+            lines.append(f"  {state}")
+    return "\n".join(lines)
+
+
 def main() -> int:
     arguments = sys.argv[1:]
     if "--list-providers" in arguments:
@@ -748,8 +862,11 @@ def main() -> int:
         else:
             print(list_providers())
         return 0
+    if "--text" in arguments:
+        print(text_report(snapshot()))
+        return 0
     if "--json" not in arguments:
-        print("Usage: limit-widget-helper --json | --list-providers", file=sys.stderr)
+        print("Usage: limit-widget-helper --json | --text | --list-providers", file=sys.stderr)
         return 2
     json.dump(snapshot(), sys.stdout, separators=(",", ":"))
     sys.stdout.write("\n")
