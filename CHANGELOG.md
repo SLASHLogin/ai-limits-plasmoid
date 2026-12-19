@@ -2,6 +2,9 @@
 
 ## 1.6.0
 
+- New: panel display modes (`all`, `tightest` provider only, or icons with
+  vertical level `bars`) in General settings, and reactive ComboBox binding for
+  both panel mode and popup reset text format across Defaults/Reset.
 - New: service status incidents from Statuspage.io and Google Workspace feeds
   (cached 4 minutes, opt out with `{"status": {"enabled": false}}`). Degraded
   service shows a muted monochrome warning icon beside the provider name in the
