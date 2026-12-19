@@ -86,6 +86,8 @@ class FakeTransport:
         if key not in self.routes:
             raise UnroutedRequest(f"unrouted request: {method} {url}")
         answer = self.routes[key]
+        if callable(answer):
+            answer = answer(method, url, dict(headers), body)
         if isinstance(answer, Exception):
             return sdk.Response(0, error="network request failed", url=url)
         status, payload, response_headers = 200, answer, {}
@@ -156,6 +158,8 @@ class ProviderTestCase(unittest.TestCase):
         env: Mapping[str, str] | None = None,
         files: Mapping[str, Any] | None = None,
         programs: Sequence[str] = (),
+        alive_pids: Sequence[int] | set[int] | None = None,
+        process_cmdlines: Mapping[int, bytes | None] | None = None,
         browser_cookie: str | None = None,
         now: datetime = FIXED_NOW,
     ) -> Any:
@@ -178,15 +182,20 @@ class ProviderTestCase(unittest.TestCase):
         self.transport = FakeTransport(routes or {})
         self.runner = FakeRunner(commands or {})
         available = set(programs) | {key.split(" ", 1)[0] for key in (commands or {})}
+        alive = set(alive_pids) if alive_pids is not None else None
+        cmdlines = dict(process_cmdlines) if process_cmdlines is not None else None
         return sdk.Context(
             self.provider,
             config or {},
             settings=settings or {},
             transport=self.transport,
+            loopback_transport_fn=self.transport,
             runner=self.runner,
             env=dict(env or {}),
             home=home,
             which=lambda name: f"/usr/bin/{name}" if name in available else None,
+            process_alive=(lambda pid: pid in alive) if alive is not None else sdk.default_process_alive,
+            process_cmdline=(lambda pid: cmdlines.get(pid)) if cmdlines is not None else sdk.default_process_cmdline,
             cookie_reader=(lambda domains, required: browser_cookie),
             now=lambda: now,
         )

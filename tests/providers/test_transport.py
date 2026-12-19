@@ -93,6 +93,58 @@ class SdkTransportTest(unittest.TestCase):
         for host in ("example.com", "8.8.8.8", "local", "", None):
             self.assertFalse(sdk.plain_http_allowed(host), host)
 
+    def test_loopback_transport_refuses_non_loopback_and_redirects(self):
+        from unittest import mock
+
+        with mock.patch.object(sdk, "_loopback_opener", side_effect=AssertionError("must refuse before connecting")):
+            for url in ("https://example.com/rpc", "http://10.0.0.2:4000/rpc", "file:///etc/passwd", "https://[::1"):
+                response = sdk.loopback_transport("POST", url, {}, b"{}", 1)
+                self.assertEqual(response.status, 0, url)
+                self.assertTrue((response.error or "").startswith("Refusing"), (url, response.error))
+        self.assertIsNone(sdk.NoRedirect().redirect_request(None, None, 302, "Found", {}, "https://elsewhere"))
+
+    def test_loopback_transport_catches_incomplete_read_on_http_error_body(self):
+        from http.client import IncompleteRead
+        from unittest import mock
+
+        class TruncatedError(HTTPError):
+            def read(self, *args, **kwargs):
+                raise IncompleteRead(b"partial")
+
+        closed = []
+
+        class FakeFp:
+            def close(self):
+                closed.append(True)
+
+        class Opener:
+            def open(self, request, timeout):
+                raise TruncatedError(request.full_url, 502, "Bad Gateway", {}, FakeFp())
+
+        with mock.patch.object(sdk, "_loopback_opener", return_value=Opener()):
+            response = sdk.loopback_transport("POST", "https://127.0.0.1:4443/rpc", {}, b"{}", 1)
+        self.assertEqual((response.status, response.body, response.error), (502, b"", None))
+        self.assertEqual(closed, [True])
+
+    def test_loopback_transport_catches_non_http_replies_and_uses_no_redirect(self):
+        from http.client import HTTPException
+        from unittest import mock
+
+        handlers = []
+
+        class Opener:
+            def open(self, request, timeout):
+                raise HTTPException("not HTTP")
+
+        def fake_build_opener(*given):
+            handlers.extend(given)
+            return Opener()
+
+        with mock.patch.object(sdk, "build_opener", side_effect=fake_build_opener):
+            response = sdk.loopback_transport("POST", "https://127.0.0.1:1/rpc", {}, b"{}", 1)
+        self.assertEqual((response.status, response.error), (0, "network request failed"))
+        self.assertEqual(len([h for h in handlers if isinstance(h, sdk.NoRedirect)]), 1)
+
 
 class HelperTransportTest(unittest.TestCase):
     def setUp(self):

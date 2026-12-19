@@ -1,9 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-<<<<<<< HEAD
-project(limit-widget VERSION 1.5.1 LANGUAGES NONE)
-=======
 project(limit-widget VERSION 1.6.0 LANGUAGES NONE)
->>>>>>> aa6ac06 (Isolate collector tests and check provider modules in CI)
 
 include(CTest)
 

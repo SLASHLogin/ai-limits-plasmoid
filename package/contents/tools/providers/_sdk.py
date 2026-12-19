@@ -35,23 +35,27 @@ numbers and short labels, never a key, token, or cookie.
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+import fcntl
 import json
 import math
 import os
 import shutil
+import ssl
 import subprocess
 import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterable, Mapping, Sequence
+from typing import Any, Callable, Iterable, Iterator, Mapping, Sequence
 import ipaddress
 from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, Request, build_opener
 
 TIMEOUT_SECONDS = 8
+LOOPBACK_TIMEOUT_SECONDS = 2
 COMMAND_TIMEOUT_SECONDS = 20
 USER_AGENT = "limit-widget/0.3"
 # For web consoles that serve a login page or a token-less shell to anything
@@ -605,6 +609,85 @@ def urllib_transport(method: str, url: str, headers: Mapping[str, str], body: by
         return Response(0, error="network request failed", url=url)
 
 
+class NoRedirect(HTTPRedirectHandler):
+    """Refuse every redirect, so a loopback request cannot be sent elsewhere."""
+
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+
+def _loopback_opener() -> Any:
+    """An opener for local desktop daemons on loopback only: bypasses any
+    configured proxy, refuses redirects, and accepts a self-signed loopback
+    certificate."""
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    return build_opener(ProxyHandler({}), NoRedirect(), HTTPSHandler(context=context))
+
+
+def loopback_transport(method: str, url: str, headers: Mapping[str, str], body: bytes | None, timeout: float) -> Response:
+    """Send a request strictly to a loopback host, bypassing proxies and
+    refusing redirects.
+
+    Intended for local desktop app servers (such as Antigravity's language
+    server) that bind 127.0.0.1 with a self-signed certificate. Non-loopback
+    URLs are refused before any connection is made.
+    """
+    try:
+        scheme, host, _port = origin(url)
+    except ValueError:
+        return Response(0, error="Refusing a malformed URL", url=url)
+    if scheme not in ("https", "http"):
+        return Response(0, error="Refusing a non-HTTP URL", url=url)
+    if not is_loopback(host):
+        return Response(0, error="Refusing a non-loopback URL", url=url)
+    try:
+        request = Request(url, headers=dict(headers), method=method, data=body)
+        with _loopback_opener().open(request, timeout=timeout) as response:
+            return Response(response.status, response.read(), dict(response.headers.items()), url=response.geturl())
+    except HTTPError as failure_response:
+        try:
+            payload = failure_response.read() if failure_response.fp else b""
+        except (OSError, HTTPException):
+            payload = b""
+        finally:
+            failure_response.close()
+        headers_out = dict(failure_response.headers.items()) if failure_response.headers else {}
+        return Response(failure_response.code, payload, headers_out, url=failure_response.geturl() or url)
+    except (OSError, URLError, TimeoutError, ValueError, HTTPException):
+        return Response(0, error="network request failed", url=url)
+
+
+def default_process_alive(pid: int) -> bool:
+    """Whether `pid` is a live process of this user.
+
+    A pid this user may not signal (PermissionError) belongs to someone else:
+    the daemon record outlived its server and the pid was reused.
+    """
+    if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except (OSError, OverflowError):
+        return False
+    return True
+
+
+def default_process_cmdline(pid: int) -> bytes | None:
+    """Raw /proc/<pid>/cmdline bytes, or None when procfs cannot be read."""
+    if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
+        return b""
+    try:
+        return Path(f"/proc/{pid}/cmdline").read_bytes()
+    except FileNotFoundError:
+        # On Linux with procfs mounted, a missing entry means the process
+        # exited between os.kill and open.
+        return b"" if Path("/proc").is_dir() else None
+    except OSError:
+        return None
+
+
 @dataclass
 class CommandResult:
     returncode: int
@@ -698,10 +781,13 @@ class Context:
         *,
         settings: Mapping[str, Any] | None = None,
         transport: Transport | None = None,
+        loopback_transport_fn: Transport | None = None,
         runner: Runner | None = None,
         env: Mapping[str, str] | None = None,
         home: Path | None = None,
         which: Callable[[str], str | None] | None = None,
+        process_alive: Callable[[int], bool] | None = None,
+        process_cmdline: Callable[[int], bytes | None] | None = None,
         cookie_reader: Callable[[Sequence[str], Sequence[str]], str | None] | None = None,
         now: Callable[[], datetime] | None = None,
     ) -> None:
@@ -711,10 +797,13 @@ class Context:
         # The file's global settings, e.g. {"browserCookies": {...}}.
         self.settings: dict[str, Any] = dict(settings or {})
         self._transport = transport or urllib_transport
+        self._loopback_transport = loopback_transport_fn or loopback_transport
         self._runner = runner or subprocess_runner
         self.env: Mapping[str, str] = env if env is not None else os.environ
         self.home = home or Path.home()
         self._which = which or shutil.which
+        self._process_alive = process_alive or default_process_alive
+        self._process_cmdline = process_cmdline or default_process_cmdline
         self._cookie_reader = cookie_reader
         self._now = now or (lambda: datetime.now(timezone.utc))
 
@@ -790,6 +879,35 @@ class Context:
             Path(temporary).unlink(missing_ok=True)
             raise
 
+    def write_in_place(self, value: str | Path, text: str) -> bool:
+        """Rewrite an existing file without replacing its inode.
+
+        Preserves hardlinks (such as a Codex auth file shared with a proxy)
+        and keeps the existing file's mode. False when it could not be written.
+        """
+        target = self.path(value)
+        data = text.encode("utf-8")
+        try:
+            descriptor = os.open(target, os.O_WRONLY)
+        except OSError:
+            return False
+        try:
+            with os.fdopen(descriptor, "wb") as stream:
+                stream.write(data)
+                stream.truncate(len(data))
+            return True
+        except OSError:
+            return False
+
+    @contextmanager
+    def file_lock(self, value: str | Path) -> Iterator[None]:
+        """Hold an exclusive advisory lock on `value` for the block's duration."""
+        lock_path = self.path(value)
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        with lock_path.open("a+", encoding="utf-8") as handle:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            yield
+
     # -- configuration and secrets -----------------------------------------
 
     def setting(self, key: str, env: Sequence[str] = (), default: Any = None) -> Any:
@@ -834,7 +952,7 @@ class Context:
         pasted = self.setting("cookie", env)
         if isinstance(pasted, str) and pasted:
             header = strip_cookie_prefix(pasted)
-            if header and has_session(header, required):
+            if header and "\r" not in header and "\n" not in header and has_session(header, required):
                 return header
             return None
         if source == "manual":
@@ -856,8 +974,9 @@ class Context:
 
     # -- network ------------------------------------------------------------
 
-    def request(
+    def _send(
         self,
+        transport: Transport,
         url: str,
         *,
         method: str = "GET",
@@ -882,7 +1001,10 @@ class Context:
         merged.update(headers or {})
         if params:
             url = url + ("&" if "?" in url else "?") + urlencode(params)
-        return self._transport(method.upper(), url, merged, body, timeout)
+        return transport(method.upper(), url, merged, body, timeout)
+
+    def request(self, url: str, **kwargs: Any) -> Response:
+        return self._send(self._transport, url, **kwargs)
 
     def get(self, url: str, **kwargs: Any) -> Response:
         return self.request(url, method="GET", **kwargs)
@@ -890,10 +1012,23 @@ class Context:
     def post(self, url: str, **kwargs: Any) -> Response:
         return self.request(url, method="POST", **kwargs)
 
+    def loopback_request(self, url: str, *, timeout: float = LOOPBACK_TIMEOUT_SECONDS, **kwargs: Any) -> Response:
+        """Send a request through the loopback-only transport."""
+        return self._send(self._loopback_transport, url, timeout=timeout, **kwargs)
+
+    def loopback_post(self, url: str, **kwargs: Any) -> Response:
+        return self.loopback_request(url, method="POST", **kwargs)
+
     # -- processes ------------------------------------------------------------
 
     def which(self, name: str) -> str | None:
         return self._which(name)
+
+    def process_alive(self, pid: int) -> bool:
+        return self._process_alive(pid)
+
+    def process_cmdline(self, pid: int) -> bytes | None:
+        return self._process_cmdline(pid)
 
     def run(
         self,
