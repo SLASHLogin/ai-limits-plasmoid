@@ -382,7 +382,7 @@ def normalize(raw: Any, spec: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(source_url, str) or not source_url.startswith(("https://", "http://")):
         source_url = spec["url"]
 
-    return {
+    record = {
         "id": spec["id"],
         "name": spec["name"],
         "shortName": spec["shortName"],
@@ -400,6 +400,9 @@ def normalize(raw: Any, spec: dict[str, Any]) -> dict[str, Any]:
         "detail": detail,
         "fetchedAt": fetched_at,
     }
+    if spec.get("independentPools") is True or raw.get("independentPools") is True:
+        record["independentPools"] = True
+    return record
 
 
 def run_source(command: Any) -> tuple[Any | None, str | None]:
@@ -1693,20 +1696,24 @@ def provider_directory() -> Path | None:
 
     Inside the widget package they sit next to this file. A CMake install also
     puts a copy of this file in <prefix>/bin, whose modules are the ones
-    installed with the package under <prefix>/share.
+    installed with the package under <prefix>/share. An explicit
+    LIMIT_WIDGET_PROVIDERS_DIR override is authoritative (matching
+    LIMIT_WIDGET_CODEXBAR), so pointing it at an absent path disables module
+    loading rather than silently falling back to bundled modules.
     """
+    override = os.environ.get("LIMIT_WIDGET_PROVIDERS_DIR")
+    if override is not None and override.strip():
+        directory = Path(override.strip())
+        if (directory / "__init__.py").is_file() and (directory / "_sdk.py").is_file():
+            return directory
+        return None
     here = Path(__file__).resolve().parent
     data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
-    candidates = [
-        os.environ.get("LIMIT_WIDGET_PROVIDERS_DIR"),
+    for directory in (
         here / "providers",
         here.parent / "share" / PLASMOID_PROVIDERS,
         data_home / PLASMOID_PROVIDERS,
-    ]
-    for candidate in candidates:
-        if not candidate:
-            continue
-        directory = Path(candidate)
+    ):
         if (directory / "__init__.py").is_file() and (directory / "_sdk.py").is_file():
             return directory
     return None
@@ -1746,20 +1753,23 @@ def provider_spec(module: ModuleType) -> dict[str, Any] | None:
     if not isinstance(name, str) or not name.strip():
         return None
     url = spec.get("url")
+    order = spec.get("order")
     return {
         **spec,
         "shortName": str(spec.get("shortName") or name[:1]).upper()[:2],
         "symbol": str(spec.get("symbol") or GENERIC_SYMBOL),
         "url": url if isinstance(url, str) and url.startswith("https://") else "",
         "defaultDetail": str(spec.get("defaultDetail") or f"Set up {name} to read usage"),
+        "alwaysShow": spec.get("alwaysShow") is True,
+        "order": order if isinstance(order, (int, float)) and not isinstance(order, bool) and math.isfinite(order) else None,
     }
 
 
 def load_provider_modules() -> list[tuple[dict[str, Any], ModuleType]]:
-    """Each provider module's (spec, module), sorted by id.
+    """Each provider module's (spec, module), ordered by (order, id).
 
     A module that fails to import is skipped rather than taking the whole
-    collector down with it; ids the native collectors own are skipped too.
+    collector down with it; ids the native collectors still own are skipped too.
     """
     directory = provider_directory()
     if directory is None:
@@ -1782,7 +1792,14 @@ def load_provider_modules() -> list[tuple[dict[str, Any], ModuleType]]:
         if spec is None or spec["id"] in native or spec["id"] in loaded:
             continue
         loaded[spec["id"]] = (spec, module)
-    return [loaded[key] for key in sorted(loaded)]
+    return sorted(
+        loaded.values(),
+        key=lambda item: (
+            0 if item[0]["order"] is not None else 1,
+            item[0]["order"] if item[0]["order"] is not None else 0,
+            item[0]["id"],
+        ),
+    )
 
 
 # Top-level keys in providers.json that carry global settings rather than
@@ -2048,10 +2065,10 @@ def snapshot() -> dict[str, Any]:
             if raw is None or (isinstance(raw, dict) and raw.get("state") == "unauthenticated" and provider_id in saved):
                 raw = saved.get(provider_id, raw)
             if raw is None:
-                # Not set up here. A provider the user did name in providers.json
-                # still gets a row, so a typo'd key reads as "not configured"
-                # rather than as nothing at all.
-                if not any(key != "enabled" for key in entry):
+                # Not set up here. Core modules (alwaysShow) and any provider
+                # the user named in providers.json still get a row, so a typo'd
+                # key reads as "not configured" rather than as nothing at all.
+                if not spec.get("alwaysShow") and not any(key != "enabled" for key in entry):
                     continue
                 raw = {"state": "unsupported", "detail": spec["defaultDetail"]}
             normalized = normalize(raw, spec)

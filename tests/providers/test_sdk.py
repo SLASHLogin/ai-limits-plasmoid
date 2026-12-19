@@ -230,6 +230,46 @@ class ContextTest(ProviderTestCase):
         self.assertEqual(ctx.which("tool"), "/usr/bin/tool")
         self.assertIsNone(ctx.run(["missing"]))
 
+    def test_cookie_rejects_newlines(self):
+        ctx = self.context(config={"cookie": "session=abc\r\nX: y"})
+        self.assertIsNone(ctx.cookie(["x.com"]))
+
+    def test_write_in_place_preserves_inode_and_file_lock_runs(self):
+        ctx = self.context(files={".auth.json": '{"token":"old"}'})
+        target = ctx.path("~/.auth.json")
+        link = ctx.path("~/.auth-link.json")
+        os.link(target, link)
+        inode_before = target.stat().st_ino
+        with ctx.file_lock("~/.auth.json.lock"):
+            self.assertTrue(ctx.write_in_place(target, '{"token":"new"}'))
+        self.assertEqual(target.stat().st_ino, inode_before)
+        self.assertEqual(link.read_text(), '{"token":"new"}')
+
+    def test_process_alive_rejects_invalid_non_positive_and_unowned_pids(self):
+        from unittest import mock
+
+        self.assertTrue(sdk.default_process_alive(os.getpid()))
+        self.assertFalse(sdk.default_process_alive(2 ** 40))
+        with mock.patch.object(os, "kill") as kill:
+            for bad in (True, False, 0, -1, -123):
+                self.assertFalse(sdk.default_process_alive(bad))
+            kill.assert_not_called()
+        with mock.patch.object(os, "kill", side_effect=PermissionError(1, "Operation not permitted")):
+            self.assertFalse(sdk.default_process_alive(1))
+
+    def test_context_loopback_post_and_process_inspection(self):
+        ctx = self.context(
+            routes={"POST https://127.0.0.1:4443/rpc": {"ok": True}},
+            alive_pids={42},
+            process_cmdlines={42: b"/opt/antigravity/language_server\x00"},
+        )
+        self.assertTrue(ctx.process_alive(42))
+        self.assertFalse(ctx.process_alive(99))
+        self.assertEqual(ctx.process_cmdline(42), b"/opt/antigravity/language_server\x00")
+        self.assertIsNone(ctx.process_cmdline(99))
+        response = ctx.loopback_post("https://127.0.0.1:4443/rpc", json_body={"a": 1})
+        self.assertEqual(response.data, {"ok": True})
+
 
 class LoaderTest(unittest.TestCase):
     """The helper's side: discovery, parallel fetch, and absent rows."""
@@ -353,6 +393,35 @@ class LoaderTest(unittest.TestCase):
     def test_zero_duration_label_does_not_emit_zero_window_minutes(self):
         item = _helper().normalize_window({"label": "0h", "used_percentage": 10}, "z", "0h")
         self.assertNotIn("windowMinutes", item)
+
+    def test_nonexistent_providers_dir_override_disables_module_loading(self):
+        from unittest import mock
+
+        helper = _helper()
+        with tempfile.TemporaryDirectory() as temp:
+            missing = str(Path(temp) / "no-providers")
+            with mock.patch.dict(os.environ, {"LIMIT_WIDGET_PROVIDERS_DIR": missing}):
+                self.assertIsNone(helper.provider_directory())
+                self.assertEqual(helper.load_provider_modules(), [])
+
+    def test_always_show_order_and_independent_pools_metadata(self):
+        first = (
+            "SPEC = {'id': 'zeta', 'name': 'Zeta', 'url': 'https://example.com', "
+            "'alwaysShow': True, 'order': 0, 'independentPools': True}\n"
+            "def fetch(ctx): return None\n"
+        )
+        second = (
+            "SPEC = {'id': 'alpha', 'name': 'Alpha', 'url': 'https://example.com', 'alwaysShow': True, 'order': 1}\n"
+            "def fetch(ctx): return None\n"
+        )
+        rows = self.run_helper({"zeta": first, "alpha": second}, extra_env={"LIMIT_WIDGET_DISABLE_AUTO": "1"})
+        ids = list(rows.keys())
+        self.assertIn("zeta", ids)
+        self.assertIn("alpha", ids)
+        self.assertLess(ids.index("zeta"), ids.index("alpha"))
+        self.assertEqual(rows["zeta"]["state"], "unsupported")
+        self.assertTrue(rows["zeta"].get("independentPools"))
+        self.assertNotIn("independentPools", rows["alpha"])
 
     def test_list_providers(self):
         completed = subprocess.run([sys.executable, str(HELPER), "--list-providers"], capture_output=True,
