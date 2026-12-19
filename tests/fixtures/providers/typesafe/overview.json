@@ -1,0 +1,13 @@
+{
+  "billing": {
+    "plan": "pay_as_you_go",
+    "cycleLabel": "Dec 1 – Dec 31",
+    "spent": 4.2,
+    "balance": 15.8,
+    "resetsInDays": 30,
+    "credits": [
+      {"amount": 10, "remaining": 5.8, "expiresAt": "2027-03-01T00:00:00Z"},
+      {"amount": 10, "remaining": 10, "expiresAt": "2027-06-01T00:00:00Z"}
+    ]
+  }
+}

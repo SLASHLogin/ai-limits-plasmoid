@@ -1,0 +1,4 @@
+{"start": "2026-12-01", "end": "2026-12-01", "days": [
+  {"day": "2026-12-01", "model": "lithos-large", "keyId": "key_a", "nanos": 1250000000},
+  {"day": "2026-12-01", "model": "lithos-small", "keyId": "key_b", "nanos": 250000000}
+]}

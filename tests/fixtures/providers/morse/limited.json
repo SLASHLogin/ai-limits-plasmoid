@@ -1,0 +1,11 @@
+{
+  "object": "key",
+  "id": "key_fixture",
+  "name": "example",
+  "prefix": "morse-test",
+  "status": "active",
+  "forward_settings": true,
+  "spend_limit": {"limit_micros": 5000000, "limit_credits": 500, "reset": "monthly", "spent_micros": 1250000, "spent_credits": 125, "resets_at": "2027-01-01T00:00:00Z"},
+  "account": {"rate_limit_rpm": 60, "concurrency_limit": 5},
+  "spend_remaining": {"micros": 3750000, "credits": 375}
+}

@@ -2,6 +2,13 @@
 
 ## 1.6.0
 
+- New: 29 media, audio, 3D, search, evaluation, and specialized AI app provider
+  modules (`abacus`, `aiand`, `aixy`, `cosmic`, `deepgram`, `elevenlabs`,
+  `exa`, `fal`, `flora`, `futureagi`, `higgsfield`, `langdock`, `linkup`,
+  `lithosai`, `meshy`, `morse`, `munito`, `museai`, `neuralwatt`, `opendesign`,
+  `parallel`, `replicate`, `sailresearch`, `sofya`, `soniox`, `tavily`,
+  `tripo`, `typesafe`, `zoommate`) with symbolic icons, offline tests, and
+  generated docs.
 - New: 17 regional AI cloud and coding plan provider modules (`alibaba`,
   `alibabatokenplan`, `doubao`, `kimi`, `longcat`, `manus`, `mimo`, `minimax`,
   `moonshot`, `qoder`, `qwencloud`, `sakana`, `siliconflow`, `stepfun`,

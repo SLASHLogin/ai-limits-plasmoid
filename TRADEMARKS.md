@@ -43,7 +43,11 @@ because this project does not hold them.
 | `package/contents/icons/devin-symbolic.svg` | Devin logo | Cognition AI, Inc. |
 | `package/contents/icons/devpass-symbolic.svg` | LLM Gateway logo | LLM Gateway |
 | `package/contents/icons/doubao-symbolic.svg` | Doubao logo | ByteDance |
+| `package/contents/icons/elevenlabs-symbolic.svg` | ElevenLabs logo | ElevenLabs |
+| `package/contents/icons/exa-symbolic.svg` | Exa logo | Exa Labs, Inc. |
+| `package/contents/icons/fal-symbolic.svg` | fal logo | Features & Labels, Inc. |
 | `package/contents/icons/fireworks-symbolic.svg` | Fireworks AI logo | Fireworks AI, Inc. |
+| `package/contents/icons/flora-symbolic.svg` | FLORA logo | FLORA |
 | `package/contents/icons/gemini-symbolic.svg` | Gemini logo | Google LLC |
 | `package/contents/icons/copilot-symbolic.svg` | GitHub mark | GitHub, Inc. |
 | `package/contents/icons/googleaiultra-symbolic.svg` | Google logo | Google LLC |
@@ -58,9 +62,11 @@ because this project does not hold them.
 | `package/contents/icons/kiro-symbolic.svg` | Kiro logo | Amazon.com, Inc. |
 | `package/contents/icons/longcat-symbolic.svg` | LongCat logo | Meituan |
 | `package/contents/icons/manus-symbolic.svg` | Manus logo | Butterfly Effect Pte. Ltd. |
+| `package/contents/icons/meshy-symbolic.svg` | Meshy logo | Meshy |
 | `package/contents/icons/minimax-symbolic.svg` | MiniMax logo | MiniMax |
 | `package/contents/icons/mistral-symbolic.svg` | Mistral mark | Mistral AI |
 | `package/contents/icons/moonshot-symbolic.svg` | Moonshot AI logo | Moonshot AI |
+| `package/contents/icons/museai-symbolic.svg` | Muse logo | Meta Platforms, Inc. |
 | `package/contents/icons/muse-symbolic.svg` | Muse logo | Meta Platforms, Inc. |
 | `package/contents/icons/notion-symbolic.svg` | Notion logo | Notion Labs, Inc. |
 | `package/contents/icons/nous-symbolic.svg` | Nous Research logo | Nous Research |
@@ -73,11 +79,15 @@ because this project does not hold them.
 | `package/contents/icons/poe-symbolic.svg` | Poe logo | Quora, Inc. |
 | `package/contents/icons/qoder-symbolic.svg` | Qoder logo | Alibaba Group |
 | `package/contents/icons/qwencloud-symbolic.svg` | Qwen logo | Alibaba Cloud |
+| `package/contents/icons/replicate-symbolic.svg` | Replicate logo | Replicate, Inc. |
 | `package/contents/icons/sakana-symbolic.svg` | Sakana AI logo | Sakana AI Co., Ltd. |
 | `package/contents/icons/siliconflow-symbolic.svg` | SiliconFlow logo | SiliconFlow |
 | `package/contents/icons/stepfun-symbolic.svg` | StepFun logo | StepFun |
 | `package/contents/icons/sub2api-symbolic.svg` | Sub2API logo | Sub2API project |
+| `package/contents/icons/tavily-symbolic.svg` | Tavily logo | Tavily |
 | `package/contents/icons/traecn-symbolic.svg` | Trae logo | ByteDance |
+| `package/contents/icons/tripo-symbolic.svg` | Tripo logo | VAST |
+| `package/contents/icons/typesafe-symbolic.svg` | TypeSafe logo | TypeSafe AI |
 | `package/contents/icons/v0-symbolic.svg` | v0 logo | Vercel Inc. |
 | `package/contents/icons/venice-symbolic.svg` | Venice logo | Venice.ai |
 | `package/contents/icons/vercel-symbolic.svg` | Vercel logo | Vercel Inc. |
