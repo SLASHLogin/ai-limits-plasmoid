@@ -22,6 +22,8 @@ KCM.SimpleKCM {
     property string cfg_resetTextFormat: "long"
     onCfg_panelModeChanged: panelMode.currentIndex = Math.max(0, panelMode.indexOfValue(page.cfg_panelMode))
     onCfg_resetTextFormatChanged: resetTextFormat.currentIndex = Math.max(0, resetTextFormat.indexOfValue(page.cfg_resetTextFormat))
+    property alias cfg_notifyThreshold: notifyThreshold.value
+    property alias cfg_notifyExhausted: notifyExhausted.checked
     // Not aliases: the checkbox list and the order buttons write these as
     // comma-separated strings.
     property string cfg_hiddenProviders: ""
@@ -177,6 +179,31 @@ KCM.SimpleKCM {
             valueRole: "value"
             Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_resetTextFormat))
             onActivated: page.cfg_resetTextFormat = currentValue
+        }
+
+        QQC2.SpinBox {
+            id: notifyThreshold
+            Kirigami.FormData.label: i18n("Notify below:")
+            from: 0
+            to: 50
+            stepSize: 5
+            value: 10
+            textFromValue: function (value, locale) {
+                return value === 0 ? i18n("Off") : String(value) + "%";
+            }
+            valueFromText: function (text, locale) {
+                var digits = String(text || "").replace(/[^0-9]/g, "");
+                if (!digits) {
+                    return 0;
+                }
+                return Math.max(from, Math.min(to, Number(digits)));
+            }
+        }
+
+        QQC2.CheckBox {
+            id: notifyExhausted
+            text: i18n("Notify when a window runs out and when it is usable again")
+            checked: true
         }
 
         ColumnLayout {

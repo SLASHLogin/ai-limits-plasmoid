@@ -8,6 +8,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
+import org.kde.notification
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.plasma.plasmoid
@@ -36,6 +37,20 @@ PlasmoidItem {
         var mode = String(Plasmoid.configuration.panelMode || "");
         return mode === "tightest" || mode === "bars" ? mode : "all";
     }
+    readonly property int notifyThreshold: {
+        var configured = Plasmoid.configuration.notifyThreshold;
+        if (configured === undefined || configured === null) {
+            return 10;
+        }
+        var value = Number(configured);
+        return isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : 0;
+    }
+    readonly property bool notifyExhausted: Plasmoid.configuration.notifyExhausted !== false
+    // Each window's last remaining share, "provider/window" → percent, so a
+    // refresh can tell a crossing from a value that was already low. Empty
+    // until the first refresh: starting the widget announces nothing.
+    property var lastShares: Object.create(null)
+    property bool sharesBaseline: false
     // What the popup's reset hint contains: the short duration until the
     // reset, the absolute date, or both. Anything unknown falls back to the
     // absolute date, which is what the hint has always shown.
@@ -538,6 +553,80 @@ PlasmoidItem {
         return i18n("R %1", label + time);
     }
 
+    // Compare a refresh with the previous one and notify on crossings:
+    // a window falling to the warning threshold, running out, and becoming
+    // usable again. Hidden providers stay quiet; so does a provider whose
+    // read failed, since a failure is not a change in the allowance.
+    function announceChanges(next) {
+        var first = !root.sharesBaseline;
+        var shares = Object.create(null);
+        for (var index = 0; index < next.length; index++) {
+            var provider = next[index];
+            var windows = provider && provider.windows && typeof provider.windows.length === "number" ? provider.windows : [];
+            var measured = provider && (provider.state === "ok" || provider.state === "stale" || provider.state === "rateLimited");
+            if (!measured) {
+                windows = [];
+            }
+            var measuredAny = windows.some(function (candidate) {
+                return root.remainingPercent(candidate) !== null;
+            });
+            // A read that measured nothing — a failure, or a rate limit
+            // answered without numbers — says nothing about the allowance:
+            // keep this provider's last shares, so a drop across it is still
+            // announced on the next read with numbers. A successful read
+            // replaces them, so a window that is gone does not linger.
+            if (provider && (!measured || (provider.state === "rateLimited" && !measuredAny))) {
+                var prefix = String(provider.id) + "/";
+                for (var kept in root.lastShares) {
+                    if (kept.indexOf(prefix) === 0) {
+                        shares[kept] = root.lastShares[kept];
+                    }
+                }
+            }
+            for (var position = 0; position < windows.length; position++) {
+                var item = windows[position];
+                var share = root.remainingPercent(item);
+                if (share === null) {
+                    continue;
+                }
+                var key = String(provider.id) + "/" + String(item.id);
+                shares[key] = share;
+                var before = root.lastShares[key];
+                if (first || before === undefined || !root.providerVisible(provider)) {
+                    continue;
+                }
+                var name = provider.name + (windows.length > 1 ? " " + root.periodLabel(item.label) : "");
+                var reset = typeof item.resetAt === "string" && item.resetAt
+                    ? i18n("Resets %1.", root.formatTimestamp(item.resetAt)) : "";
+                if (root.notifyExhausted && before > 0 && share <= 0) {
+                    root.notify(i18n("%1 is used up", name), reset, "dialog-error-symbolic");
+                } else if (root.notifyThreshold > 0 && before > root.notifyThreshold && share <= root.notifyThreshold && share > 0) {
+                    root.notify(i18n("%1: %2% left", name, Math.round(share)), reset, "dialog-warning-symbolic");
+                } else if (root.notifyExhausted && before <= 0 && share > 0) {
+                    root.notify(i18n("%1 is available again", name), i18n("%1% left.", Math.round(share)), "view-refresh-symbolic");
+                }
+            }
+        }
+        root.lastShares = shares;
+        root.sharesBaseline = true;
+    }
+
+    function notify(title, text, icon) {
+        var notification = notificationComponent.createObject(root, { title: title, text: text, iconName: icon });
+        if (notification) {
+            notification.sendEvent();
+        }
+    }
+
+    Component {
+        id: notificationComponent
+        Notification {
+            componentName: "plasma_workspace"
+            eventId: "notification"
+            autoDelete: true
+        }
+    }
+
     FontMetrics {
         id: compactFontMetrics
         font.pixelSize: 10
@@ -568,6 +657,7 @@ PlasmoidItem {
                 throw new Error("Invalid provider payload");
             }
             root.providers = payload.providers;
+            root.announceChanges(payload.providers);
             // Record what exists so the settings page can offer a checkbox for
             // providers it could not otherwise enumerate, such as any that only
             // appear through CodexBar.
