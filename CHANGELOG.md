@@ -2,6 +2,11 @@
 
 ## 1.7.0
 
+- Fixed: Copilot came and went when GitHub CLI held several logins, because
+  it followed `gh`'s active account. Pin one with
+  `{"providers": {"copilot": {"user": "octocat"}}}` in `providers.json`; its
+  token is used without switching `gh`. An account with no Copilot is now named
+  as such instead of "no premium-request quota".
 - Changed: "Hide providers with no usage yet" also hides them from the taskbar
   tooltip.
 - New: a setting, "Keep showing the remaining percentage in the panel", keeps
