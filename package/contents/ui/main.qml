@@ -29,6 +29,13 @@ PlasmoidItem {
     readonly property bool hideEmptyProviders: Plasmoid.configuration.hideEmptyProviders === true
     readonly property bool showExhaustedReset: Plasmoid.configuration.showExhaustedReset !== false
     readonly property bool showPace: Plasmoid.configuration.showPace !== false
+    // What the panel draws: every provider's values ("all"), only the
+    // provider closest to running out ("tightest"), or each provider's icon
+    // with a level bar instead of text ("bars").
+    readonly property string panelMode: {
+        var mode = String(Plasmoid.configuration.panelMode || "");
+        return mode === "tightest" || mode === "bars" ? mode : "all";
+    }
     // What the popup's reset hint contains: the short duration until the
     // reset, the absolute date, or both. Anything unknown falls back to the
     // absolute date, which is what the hint has always shown.
@@ -148,12 +155,27 @@ PlasmoidItem {
     // the popup but kept out of the panel. There can be dozens of them, and
     // the panel representation grows with every row it draws, so including
     // them would push the rest of the panel off a normal-width screen.
-    readonly property var panelProviders: orderedProviders.filter(function (provider) {
+    readonly property var panelCandidates: orderedProviders.filter(function (provider) {
         if (!root.providerVisible(provider) || String(provider.id || "").indexOf("codexbar:") === 0) {
             return false;
         }
         return !root.hideEmptyProviders || !root.providerIsEmpty(provider);
     })
+    readonly property var panelProviders: {
+        if (root.panelMode !== "tightest" || root.panelCandidates.length < 2) {
+            return root.panelCandidates;
+        }
+        var best = null;
+        var bestShare = 101;
+        root.panelCandidates.forEach(function (provider) {
+            var share = root.tightestShare(provider);
+            if (share !== null && share < bestShare) {
+                best = provider;
+                bestShare = share;
+            }
+        });
+        return best ? [best] : root.panelCandidates.slice(0, 1);
+    }
     readonly property string statusLine: {
         // "Available" means the provider reported a number to show: a share
         // of an allowance, or a prepaid balance when it has no allowance.
@@ -372,7 +394,24 @@ PlasmoidItem {
     // a cell would land on the widget's right edge and unbalance its
     // margins.
     function compactProviderWidth(provider) {
+        if (root.panelMode === "bars") {
+            return 16 + 3 + 4;
+        }
         return 16 + 3 + Math.ceil(compactFontMetrics.advanceWidth(root.panelValue(provider)));
+    }
+
+    // The lowest remaining share among a provider's windows, or null when
+    // none is measurable: what "tightest" ranks and "bars" fills.
+    function tightestShare(provider) {
+        var lowest = null;
+        var windows = provider && provider.windows && typeof provider.windows.length === "number" ? provider.windows : [];
+        for (var index = 0; index < windows.length; index++) {
+            var share = root.remainingPercent(windows[index]);
+            if (share !== null && (lowest === null || share < lowest)) {
+                lowest = share;
+            }
+        }
+        return lowest === null ? root.remainingPercent(provider) : lowest;
     }
 
     // The value the panel draws for one provider: the compact share, or —
@@ -625,9 +664,28 @@ PlasmoidItem {
                     }
 
                     QQC2.Label {
+                        visible: root.panelMode !== "bars"
                         text: root.panelValue(horizontalProvider.modelData)
                         font.pixelSize: 10
                         color: Kirigami.Theme.textColor
+                    }
+
+                    // "bars": the tightest window's remaining share as a
+                    // level, filled from the bottom; hollow when unknown.
+                    Rectangle {
+                        visible: root.panelMode === "bars"
+                        Layout.preferredWidth: 4
+                        Layout.preferredHeight: 16
+                        radius: 1
+                        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.3)
+                        Rectangle {
+                            readonly property var share: root.tightestShare(horizontalProvider.modelData)
+                            anchors.bottom: parent.bottom
+                            width: parent.width
+                            height: share === null ? 0 : Math.round(parent.height * share / 100)
+                            radius: 1
+                            color: Kirigami.Theme.textColor
+                        }
                     }
                 }
             }
@@ -672,9 +730,28 @@ PlasmoidItem {
                     }
 
                     QQC2.Label {
+                        visible: root.panelMode !== "bars"
                         text: root.panelValue(verticalProvider.modelData)
                         font.pixelSize: 9
                         color: Kirigami.Theme.textColor
+                    }
+
+                    // "bars": the tightest window's remaining share as a
+                    // level, filled from the bottom; hollow when unknown.
+                    Rectangle {
+                        visible: root.panelMode === "bars"
+                        Layout.preferredWidth: 4
+                        Layout.preferredHeight: 15
+                        radius: 1
+                        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.3)
+                        Rectangle {
+                            readonly property var share: root.tightestShare(verticalProvider.modelData)
+                            anchors.bottom: parent.bottom
+                            width: parent.width
+                            height: share === null ? 0 : Math.round(parent.height * share / 100)
+                            radius: 1
+                            color: Kirigami.Theme.textColor
+                        }
                     }
                 }
             }
