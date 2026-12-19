@@ -89,7 +89,9 @@ These are hard-won preferences from iterative visual review. Respect them.
   for Mistral's Month/Vibe, `100%/0%` for Codex's 5h/7d).
 - When a rolling window is exhausted (0%), the panel shows **only the time
   until reset** as a bare duration — no percentages, no "resets" word, no
-  period label. Example: `5H` or `7D` or `30min`.
+  period label. Example: `5H` or `7D` or `30min`. The opt-in
+  `exhaustedShowsPercent` setting keeps the percentage (`0%`) instead; the
+  reset then appears only in the popup's `R` hint.
 - Use the **biggest denominator** for durations: `3d`, `6h`, `30min`, `15s`.
 - **Capitalize** period labels: `5h` → `5H`, `7d` → `7D` (including per-model
   variants like `Opus 7D`).
