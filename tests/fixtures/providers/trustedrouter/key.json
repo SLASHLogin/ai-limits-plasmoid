@@ -1,0 +1,4 @@
+{"data": {"label": "fixture", "limit": 50.0, "limit_remaining": 37.5, "usage": 20.25, "usage_daily": 1.5, "usage_weekly": 6.0, "usage_monthly": 12.5,
+          "limit_microdollars": 50000000, "limit_remaining_microdollars": 37500000, "usage_microdollars": 20250000,
+          "usage_daily_microdollars": 1500000, "usage_weekly_microdollars": 6000000, "usage_monthly_microdollars": 12500000,
+          "limit_reset": "monthly"}}

@@ -7,7 +7,7 @@ import json
 import sqlite3
 import unittest
 
-from testkit import ProviderTestCase, load
+from testkit import ProviderTestCase, fixture, load
 
 opencode = load("_opencode")
 SCHEMA = ("CREATE TABLE credential (id TEXT, integration_id TEXT, label TEXT, value TEXT, connector_id TEXT, "
@@ -15,7 +15,7 @@ SCHEMA = ("CREATE TABLE credential (id TEXT, integration_id TEXT, label TEXT, va
 
 
 class OpenCodeKeysTest(ProviderTestCase):
-    provider = ""
+    provider = "openrouter"
 
     def store(self, ctx, rows, name="opencode.db"):
         path = ctx.data_home / "opencode" / name
@@ -61,6 +61,18 @@ class OpenCodeKeysTest(ProviderTestCase):
         ctx = self.context(env={"OPENCODE_DB": "my?mode=rwc#1%.db"})
         self.store(ctx, [("openrouter", {"type": "key", "key": "sk-or-special"}, 1, 0)], name="my?mode=rwc#1%.db")
         self.assertEqual(opencode.stored_key(ctx, "openrouter"), "sk-or-special")
+
+    def test_openrouter_uses_the_stored_key(self):
+        ctx = self.context(routes={
+            "GET https://openrouter.ai/api/v1/key": fixture("openrouter/key.json"),
+            "GET https://openrouter.ai/api/v1/credits": fixture("openrouter/credits.json"),
+        })
+        self.store(ctx, [("openrouter", {"type": "key", "key": "sk-or-stored"}, None, 0)])
+        self.assertEqual(self.fetch(ctx)["state"], "ok")
+        self.assertEqual(self.transport.header(0, "Authorization"), "Bearer sk-or-stored")
+
+    def test_no_store_means_not_configured(self):
+        self.assertIsNone(self.fetch(self.context()))
 
 
 if __name__ == "__main__":

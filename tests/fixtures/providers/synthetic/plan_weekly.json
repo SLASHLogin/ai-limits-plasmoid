@@ -1,0 +1,5 @@
+{
+  "subscription": {"limit": 500, "requests": 0, "renewsAt": "2026-12-01T15:15:05.743Z"},
+  "search": {"hourly": {"limit": 250, "requests": 20, "renewsAt": "2026-12-01T12:15:05.743Z"}},
+  "planWeeklyLimit": {"nextRegenAt": "2026-12-03T08:00:00.000Z", "percentRemaining": 0.5, "nextRegenPercent": 2}
+}
