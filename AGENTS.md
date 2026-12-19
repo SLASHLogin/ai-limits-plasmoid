@@ -12,10 +12,11 @@ package; the UI is QML.
 
 ```
 package/contents/
-├── tools/limit-widget-helper     # Python collector: entry point + 4 native providers
-├── tools/providers/              # One module per further provider (SPEC + fetch)
-│   ├── _sdk.py                   # Context, records, HTTP/CLI/cookie access
-│   └── _cookies.py               # Browser cookie lookup hook (stub until opt-in import lands)
+├── tools/limit-widget-helper     # Python collector: generic loader, normalizer, CLI
+├── tools/providers/              # One module per provider (SPEC + fetch)
+│   ├── _sdk.py                   # Context, records, HTTP/loopback/CLI/lock/cookie access
+│   ├── _cookies.py               # Browser cookie lookup hook (stub until opt-in import lands)
+│   └── <id>.py                   # codex, claude, copilot, mistral, antigravity, ...
 ├── ui/main.qml                   # PlasmoidItem — panel + popup
 ├── ui/ProviderRow.qml            # One provider row (popup)
 ├── ui/config/ConfigGeneral.qml   # Settings page (KCM.SimpleKCM)
@@ -139,12 +140,14 @@ These are hard-won preferences from iterative visual review. Respect them.
 
 ## Helper / collector conventions
 
-- The entry point is `package/contents/tools/limit-widget-helper`. Codex,
-  Claude, Copilot, and Mistral live in it; every other provider (including
-  Antigravity) is one module in `package/contents/tools/providers/`, written
-  against `_sdk.py`.
-- A provider module returns `None` when nothing is set up on the machine, and
-  then gets no row at all. Only providers the user configured appear.
+- `package/contents/tools/limit-widget-helper` is a thin generic orchestrator
+  (module discovery, parallel execution, normalization, CodexBar interop, CLI).
+- **Every** provider — including Codex, Claude, Copilot, Mistral, and
+  Antigravity — is a self-contained module in `package/contents/tools/providers/`,
+  exporting `SPEC` and `fetch(ctx)` against `_sdk.py`.
+- Core providers declare `"alwaysShow": True` and `"order"` so they keep their
+  default popup rows before sign-in; optional provider modules return `None`
+  when nothing is set up on the machine and get no row at all.
 - Module ids are **CodexBar's provider ids**, so the optional CodexBar rows
   dedupe against them.
 - Stdlib only. Everything external (network, env, files, subprocesses,
