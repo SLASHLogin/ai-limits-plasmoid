@@ -2,6 +2,10 @@
 
 ## 1.6.0
 
+- New: opt-in browser cookie import for web-session providers, supporting
+  Firefox and Chromium-family browsers (Chrome, Chromium, Brave, Edge,
+  Vivaldi, Opera) via KWallet or Secret Service (`browserCookies.enabled: true`
+  in `providers.json`; a pasted cookie always wins).
 - New: `limit-widget-helper --text` prints the snapshot for a terminal: each
   provider's windows, balances, resets, and incidents.
 - Changed: migrated all five providers (Codex/ChatGPT, Claude Code, GitHub

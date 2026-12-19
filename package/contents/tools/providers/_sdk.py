@@ -960,7 +960,7 @@ class Context:
         if not self.browser_cookies_enabled() or self._cookie_reader is None:
             return None
         header = self._cookie_reader(list(domains), list(required))
-        if header and has_session(header, required):
+        if header and "\r" not in header and "\n" not in header and has_session(header, required):
             return header
         return None
 
