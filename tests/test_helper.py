@@ -38,6 +38,7 @@ def isolated_env(root):
         "XDG_CACHE_HOME": str(root / "cache"),
         "LIMIT_WIDGET_PROVIDERS_DIR": str(PROVIDER_MODULES),
         "LIMIT_WIDGET_CODEXBAR": str(root / "no-codexbar"),
+        "LIMIT_WIDGET_NO_STATUS": "1",
     })
     return env
 

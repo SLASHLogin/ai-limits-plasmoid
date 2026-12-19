@@ -178,14 +178,23 @@ PlasmoidItem {
         // As in the panel: an exhausted window makes the percentages
         // unusable, so the tooltip shows the time until the reset alone.
         var reset = root.panelReset(provider);
+        var body;
         if (reset) {
-            return provider.name + ": " + reset;
+            body = reset;
+        } else {
+            var value = root.compactValue(provider);
+            // The panel itself has no room for a word, so spell the direction out
+            // for allowance shares: an unlabelled "99%" reads as consumption, while
+            // a prepaid balance (or overdraft like "-$5.00") stands on its own.
+            body = value.indexOf("%") !== -1 ? value + " " + i18n("left") : value;
         }
-        var value = root.compactValue(provider);
-        // The panel itself has no room for a word, so spell the direction out
-        // for allowance shares: an unlabelled "99%" reads as consumption, while
-        // a prepaid balance (or overdraft like "-$5.00") stands on its own.
-        var body = value.indexOf("%") !== -1 ? value + " " + i18n("left") : value;
+        if (provider.status && typeof provider.status.indicator === "string"
+                && provider.status.indicator.length > 0
+                && provider.status.indicator !== "none"
+                && provider.status.indicator !== "unknown"
+                && provider.status.description) {
+            body += " (" + provider.status.description + ")";
+        }
         return provider.name + ": " + body;
     }).join("  ·  ")
     // The width of what the panel actually draws — panelProviders, not every
@@ -373,6 +382,13 @@ PlasmoidItem {
     function panelValue(provider) {
         var reset = root.panelReset(provider);
         return reset ? reset : root.compactValue(provider);
+    }
+
+    // A major outage or worse on the provider's status page: the panel marks
+    // its icon, since a degraded service explains numbers that stop moving.
+    function seriousIncident(provider) {
+        var status = provider && provider.status;
+        return !!status && (status.indicator === "major" || status.indicator === "critical");
     }
 
     // The time until the closest reset of an exhausted rolling window, in
@@ -591,6 +607,21 @@ PlasmoidItem {
                         isMask: true
                         color: Kirigami.Theme.textColor
                         Accessible.name: horizontalProvider.modelData.name
+
+                        // An outage on the provider's status page.
+                        Rectangle {
+                            visible: root.seriousIncident(horizontalProvider.modelData)
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.rightMargin: -2
+                            anchors.topMargin: -2
+                            width: 6
+                            height: 6
+                            radius: 3
+                            color: Kirigami.Theme.textColor
+                            border.width: 1
+                            border.color: Kirigami.Theme.backgroundColor
+                        }
                     }
 
                     QQC2.Label {
@@ -623,6 +654,21 @@ PlasmoidItem {
                         isMask: true
                         color: Kirigami.Theme.textColor
                         Accessible.name: verticalProvider.modelData.name
+
+                        // An outage on the provider's status page.
+                        Rectangle {
+                            visible: root.seriousIncident(verticalProvider.modelData)
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.rightMargin: -2
+                            anchors.topMargin: -2
+                            width: 6
+                            height: 6
+                            radius: 3
+                            color: Kirigami.Theme.textColor
+                            border.width: 1
+                            border.color: Kirigami.Theme.backgroundColor
+                        }
                     }
 
                     QQC2.Label {

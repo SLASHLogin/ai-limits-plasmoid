@@ -220,6 +220,54 @@ Item {
                 elide: Text.ElideRight
             }
 
+            // A service incident on the provider's status page: a quiet
+            // warning for degraded service or maintenance, full-colour error
+            // for an outage. Hover names it; a click opens the status page.
+            Kirigami.Icon {
+                id: statusBadge
+                readonly property var incident: row.provider && row.provider.status ? row.provider.status : null
+                readonly property string indicator: statusBadge.incident && typeof statusBadge.incident.indicator === "string"
+                    ? statusBadge.incident.indicator
+                    : ""
+                readonly property bool serious: statusBadge.indicator === "major" || statusBadge.indicator === "critical"
+                readonly property bool clickable: !!statusBadge.incident
+                    && typeof statusBadge.incident.url === "string"
+                    && /^https?:\/\/[^\s/]+[^\s]*$/i.test(statusBadge.incident.url)
+                visible: !row.compact && statusBadge.indicator.length > 0
+                    && statusBadge.indicator !== "none" && statusBadge.indicator !== "unknown"
+                Layout.preferredWidth: 13
+                Layout.preferredHeight: 13
+                source: Qt.resolvedUrl("../icons/" + (statusBadge.serious ? "status-error-symbolic.svg" : "status-warning-symbolic.svg"))
+                isMask: true
+                // Monochrome: degraded service is secondary-text grey; an outage is full text colour.
+                color: statusBadge.serious ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                Accessible.name: statusBadge.incident && statusBadge.incident.description
+                    ? String(statusBadge.incident.description)
+                    : i18n("Service incident")
+
+                HoverHandler {
+                    id: statusHover
+                    cursorShape: statusBadge.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
+                }
+                TapHandler {
+                    onTapped: {
+                        if (statusBadge.clickable) {
+                            Qt.openUrlExternally(statusBadge.incident.url);
+                        }
+                    }
+                }
+                QQC2.ToolTip.visible: statusHover.hovered
+                QQC2.ToolTip.text: statusBadge.Accessible.name
+                QQC2.ToolTip.delay: 300
+            }
+
+            // Keep the status badge anchored next to the provider name even on
+            // error/rate-limited rows where the value label is hidden.
+            Item {
+                visible: !(row.hasValue || row.balances.length > 0)
+                Layout.fillWidth: true
+            }
+
             QQC2.Label {
                 visible: row.hasValue || row.balances.length > 0
                 // The value fills whatever width is left and elides, so a

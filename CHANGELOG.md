@@ -2,6 +2,11 @@
 
 ## 1.6.0
 
+- New: service status incidents from Statuspage.io and Google Workspace feeds
+  (cached 4 minutes, opt out with `{"status": {"enabled": false}}`). Degraded
+  service shows a muted monochrome warning icon beside the provider name in the
+  popup; major/critical outages show a full-contrast monochrome error icon,
+  mark the provider's panel icon, and include the incident summary in the tooltip.
 - New: Providers settings page (`ConfigProviders.qml`) listing every supported
   provider from `--list-providers --json`, searchable, active providers first,
   with copyable setup instructions and links to each usage page.
