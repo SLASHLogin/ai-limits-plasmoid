@@ -52,29 +52,32 @@ is already Plasma 6 Applets, so they would spend slots on reach you have.
 ## Description
 
 ```
-AI subscription usage limits in a monochrome panel widget: ChatGPT,
-Claude Code, GitHub Copilot, Mistral Vibe, and Antigravity in one view.
+AI usage limits in one monochrome Plasma 6 panel widget: ChatGPT, Claude Code,
+GitHub Copilot, Mistral Vibe, Antigravity, plus 110+ further providers
+(Gemini, OpenRouter, DeepSeek, Grok, Kimi, Kiro, Warp, Perplexity, and more)
+built in — with nothing extra to install.
 
-Install: download the .plasmoid, then
-  kpackagetool6 --type Plasma/Applet --install ai-limits-1.1.0.plasmoid
+Install: use "Get New Widgets" in Plasma, or download the .plasmoid and run:
+  kpackagetool6 --type Plasma/Applet --install ai-limits-1.7.0.plasmoid
 Add "AI Limits" via Edit Panel -> Add Widgets. Needs only Plasma 6 and
-Python 3 - the collector ships inside the package, so nothing has to be on
+Python 3 — the collector ships inside the package, so nothing has to be on
 PATH.
 
-Collection is entirely local. It reads the sign-ins the Codex, Claude Code,
-GitHub, and Vibe CLIs already store and contacts only those providers
-directly. No telemetry, no server of its own. Unknown values stay "-", never
-zero.
+Features:
+- Panel modes: all values, tightest provider only, level bars, or LCD-style
+  segment meters
+- Remaining or used display mode across panel, tooltip, popup, and
+  notifications
+- Even-use pace notches, per-window burndown/burn-up charts, projected run-out
+  times, service status incidents, and desktop notifications
+- Per-provider visibility, custom order, and hide-unused filtering
 
-Claude usage is read live from the endpoint behind Claude Code's /usage, so
-nothing needs to be running. Mistral's monthly allowances are read from the
-Admin console with a pasted session cookie. Antigravity's model quota is
-asked of the running app over 127.0.0.1, so it shows while the app is open.
+Collection is entirely local. It reuses the sign-ins your provider CLIs
+already store, API keys you configure, and (only if you opt in) local browser
+sessions, contacting only the providers themselves. No telemetry, no server of
+its own. Unknown values stay "—", never zero.
 
-Optional: install the CodexBar CLI and the widget also shows the providers it
-reports - Cursor, Gemini, Grok, OpenRouter and more.
-
-Contributions are very welcome, especially for providers not yet supported:
+Contributions are very welcome, especially for new providers and translations:
 github.com/SLASHLogin/ai-limits-plasmoid
 ```
 

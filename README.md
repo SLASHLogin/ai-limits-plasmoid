@@ -245,8 +245,9 @@ Open the widget's settings (**Configure AI Limits…**). There you can:
 
 - switch providers off and reorder them;
 - show usage as used instead of remaining;
-- hide providers with no usage yet from the panel;
-- show only the provider closest to running out, or icons with level bars;
+- hide providers with no usage yet from the panel and tooltip;
+- keep showing the percentage on exhausted windows in the panel instead of the reset countdown;
+- show only the provider closest to running out, icons with level bars, or icons with segment meters;
 - set the warning threshold for notifications, or turn notifications off;
 - change the refresh interval (1–60 minutes, five by default). **Refresh** in
   the popup updates at once; `limit-widget-helper --text` prints the same
@@ -266,7 +267,9 @@ window to its reset — full at the start, empty at the reset.
 
 The pace needs to know when the window started. Rolling windows know their
 length (`5H`, `7D`); monthly allowances start one calendar month before their
-reset. A window without either gets no pace.
+reset. A window without either gets no pace. With **Show usage as used instead
+of remaining** enabled, the bars, pace notches, and charts flip to consumption
+together (`0%` at the start, `100%` at the reset).
 
 ### The pace notch
 

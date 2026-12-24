@@ -51,7 +51,7 @@ these projects are.
   will run out before it resets.
 - **Status incidents.** Statuspage.io and Google Workspace, as CodexBar polls
   them.
-- **Panel modes.** Every provider, only the tightest, or level bars.
+- **Panel modes.** Every provider, only the tightest, level bars, or segment meters.
 - **Notifications.** Threshold, exhausted, and available again.
 - **Spend.** Balances and money allowances render as amounts; spend without an
   allowance is a row's detail.
